@@ -68,7 +68,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rt{flex:1 0 96px;min-height:56px;border-radius:11px;background:rgba(255,255,255,.07);border:2px solid transparent;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 10px;text-align:left}
 .rt b{font-size:14px;display:flex;align-items:center;gap:6px}
 .rt i{width:14px;height:6px;border-radius:2px;display:inline-block}
-.rt small{font-size:11px;color:var(--mute);white-space:nowrap}
+.rt small{font-size:11px;color:var(--mute);line-height:1.3}
 .rt.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
 .md{flex:1;height:44px;border-radius:11px;background:rgba(255,255,255,.07);font-weight:600;border:2px solid transparent}
 .md.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
@@ -373,14 +373,14 @@ const TIPS={view:'',bull:'点一下要拆的道路、建筑或设施',zone:'选�
  straight:'按住拖动画直路，松手建成；点一下已有道路可改成当前类型',curve0:'第一下：从起点拖出弯道方向，松手',curve1:'第二下：拖到终点，松手建成',free:'用手指随意画出路线，松手建成'};
 function tipUpd(){if(tool==='view'){$('#tip').textContent=advise();return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';$('#tip').textContent=s}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
-$('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d} · ¥${t.price}/米</small></button>`).join('');
+$('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
 $('#modes').innerHTML=[['straight','直线'],['curve','曲线'],['free','自由']].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');
 $('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;rtype=b.dataset.k;document.querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
 $('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;document.querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
 let zsel='rl',ssel='wind';
 $('#zones').innerHTML=[...Object.entries(ZT).map(([k,z])=>`<button class="zb${k===zsel?' on':''}" data-k="${k}"><i style="background:${z.c}"></i>${z.n}</button>`),`<button class="zb" data-k="0"><i style="background:transparent;outline:2px solid #ff6b6b"></i>清除分区</button>`].join('');
 $('#zones').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zsel=b.dataset.k==='0'?0:b.dataset.k;document.querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b))};
-$('#svcs').innerHTML=Object.entries(SV).map(([k,v])=>`<button class="rt${k===ssel?' on':''}" data-k="${k}"><b>${v.n}</b><small>¥${fmt(v.cost)} · ${v.d2}</small></button>`).join('');
+$('#svcs').innerHTML=Object.entries(SV).map(([k,v])=>`<button class="rt${k===ssel?' on':''}" data-k="${k}"><b>${v.n}</b><small>¥${fmt(v.cost)}<br>${v.d2}</small></button>`).join('');
 $('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;ssel=b.dataset.k;$('#svcs').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b))};
 document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 $('#undo').onclick=undo;$('#cancel').onclick=()=>resetDraw();
