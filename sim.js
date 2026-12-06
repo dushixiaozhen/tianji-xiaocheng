@@ -244,11 +244,11 @@ class City{
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
   Object.assign(this.st,{pop,jC,jI,jO});const wk=pop*0.6,cl=v=>clamp(v,-1,1);
-  this.dem={R:cl(((jC+jI+jO)*1.1+50-wk)/(wk*0.5+50)),C:cl((pop*0.12+15-jC)/(pop*0.12+15)),I:cl((pop*0.22+20-jI)/(pop*0.22+20)),O:cl((pop*0.1-30-jO)/(pop*0.1+20))}}
+  const pen=this.traffic?clamp((this.traffic.ratio-1.8)*0.5,0,0.6):0;this.dem={R:cl(((jC+jI+jO)*1.1+50-wk)/(wk*0.5+50)-pen),C:cl((pop*0.12+15-jC)/(pop*0.12+15)),I:cl((pop*0.22+20-jI)/(pop*0.22+20)),O:cl((pop*0.1-30-jO)/(pop*0.1+20))}}
  /* 过一天；返回画面是否需要重建 */
  tick(){this.day++;this.alloc();this.stats();let ch=false;
-  for(const[id,b]of this.bld){if(!b.conn||!b.pw||!b.wt){b.bad++;if(b.bad>45&&!b.ab){b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
-   else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.zn==='c'){b.goods=(b.goods??120)-1;const sh=b.goods<=0?1:0;if(sh!==(b.short||0)){b.short=sh;ch=true}}if(!b.short&&b.lv<3&&this.dem[ZT[b.zn].k]>0&&Math.random()<0.006&&this.lvCap(b)>b.lv){b.lv++;ch=true}}}
+  for(const[id,b]of this.bld){if(!b.conn||!b.pw||!b.wt||(b.short&&b.goods<-30)){b.bad++;if(b.bad>45&&!b.ab){b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
+   else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.zn==='c'){b.goods=Math.max(-200,(b.goods??120)-1);const sh=b.goods<=0?1:0;if(sh!==(b.short||0)){b.short=sh;ch=true}}if(!b.short&&b.lv<3&&this.dem[ZT[b.zn].k]>0&&Math.random()<0.006&&this.lvCap(b)>b.lv){b.lv++;ch=true}}}
   const sp=this.st.pwS-this.st.pwU,sw=this.st.wtS-this.st.wtU;
   if(sp>0.6&&sw>0.6){const cand=this.cells.filter(c=>c.d===1&&c.zone&&!c.b&&this.conn.has(c.seg));
    for(let k=0;k<3+Math.floor(cand.length/60)&&cand.length;k++){const c=cand[Math.floor(Math.random()*cand.length)];if(c.b)continue;const d=this.dem[ZT[c.zone].k];if(d<=0||Math.random()>d+0.15)continue;if(this.tryBuild(c))ch=true}}
@@ -290,7 +290,9 @@ const laneOff=(t,l)=>RT[t].oneway?(l+0.5)*LANEW-RT[t].lanes*LANEW/2:(l+0.5)*LANE
 class Heap{constructor(){this.a=[]}push(x){const a=this.a;a.push(x);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p].c<=a[i].c)break;[a[p],a[i]]=[a[i],a[p]];i=p}}
  pop(){const a=this.a,top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l].c<a[m].c)m=l;if(r<a.length&&a[r].c<a[m].c)m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m}}return top}get size(){return this.a.length}}
 class Traffic{
- constructor(city){this.city=city;this.veh=[];this.vid=1;this.t=0;this.st={done:0,gaveUp:0,noRoute:0,jams:0};this.segSt=new Map();this.pick=null;this.pickT=-99;this.spawnT=0;this.rebuild()}
+ get ratio(){return this.cm&&this.cf?this.cm/this.cf:1}
+
+ constructor(city){this.city=city;this.nodeQ=new Map();this.veh=[];this.vid=1;this.t=0;this.st={done:0,gaveUp:0,noRoute:0,jams:0};this.segSt=new Map();this.pick=null;this.pickT=-99;this.spawnT=0;this.rebuild()}
  rebuild(){const net=this.city.net;this.adj=new Map();this.arc=new Map();this.busy=new Map();
   for(const n of net.nodes.values())this.adj.set(n.id,[]);
   for(const s of net.segs.values()){this.arc.set(s.id,{at:arcAt(net.curveOf(s),s.len),len:s.len});this.adj.get(s.a).push({seg:s.id,to:s.b,dir:1});if(!RT[s.type].oneway)this.adj.get(s.b).push({seg:s.id,to:s.a,dir:-1})}
@@ -298,6 +300,7 @@ class Traffic{
   const ok=p=>{const s=net.segs.get(p.seg);return s&&(p.dir===1?s.a===p.from&&s.b===p.to:s.b===p.from&&s.a===p.to&&!RT[s.type].oneway)};
   this.veh=this.veh.filter(v=>v.path.every(ok));for(const v of this.veh){const L=this.arc.get(v.path[v.i].seg).len;if(v.s>L)v.s=L;v.lane=Math.min(v.lane,lanesDir(net.segs.get(v.path[v.i].seg).type)-1)}this.pickT=-99}
  spd(s){return RT[s.type].speed/3.6*SIMSPD}
+ isBusy(n,seg){return(this.busy.get(n+'|'+seg)||0)>this.t||(this.busy.get(n)||0)>this.t}
  cong(sid,dir){const g=this.segSt.get(sid+'|'+dir);if(!g)return 1;const s=this.city.net.segs.get(sid);const cap=Math.max(1,s.len/9*lanesDir(s.type));return 1+3*Math.min(1.5,g.n/cap)}
  /* 起点、终点：{seg,s} 表示路段上某位置，{node} 表示路口（岛外入口） */
  route(A,B){const net=this.city.net,best=new Map(),prev=new Map(),h=new Heap();
@@ -326,30 +329,32 @@ class Traffic{
   else return;if(!a||!b||a===b)return;
   const A=a==='out'?{node:this.ent}:this.posOnSeg(a),B=b==='out'?{node:this.ent}:this.posOnSeg(b);if(!A||!B||(A.node&&!A.node)||(B.node!==undefined&&!B.node))return;
   const path=this.route(A,B);if(!path){this.st.noRoute++;return}
-  const s=this.city.net.segs.get(path[0].seg);this.veh.push({id:this.vid++,type,purpose,dst:b==='out'?0:b.id,path,i:0,s:path[0].s0,lane:Math.floor(Math.random()*lanesDir(s.type)),v:0,wait:0,len:type==='truck'?9:4.6,born:this.t,col:Math.floor(Math.random()*8)})}
+  let free=4;for(const q of path){const g=this.city.net.segs.get(q.seg);free+=Math.max(0,(q.end??this.arc.get(q.seg).len)-q.s0)/this.spd(g)+1}
+  const s=this.city.net.segs.get(path[0].seg);this.veh.push({id:this.vid++,type,purpose,free,src:a==='out'?0:a.id,dst:b==='out'?0:b.id,path,i:0,s:path[0].s0,lane:Math.floor(Math.random()*lanesDir(s.type)),v:0,wait:0,len:type==='truck'?9:4.6,born:this.t,col:Math.floor(Math.random()*8)})}
  update(dt){if(dt<=0)return;this.t+=dt;const net=this.city.net;
   if(this.t-this.pickT>2)this.weights();
   const P=this.pick,target=P?Math.min(MAXV,Math.round((this.city.st.pop+this.city.st.jC+this.city.st.jI+this.city.st.jO)*0.06)):0;
   this.spawnT+=dt;while(this.spawnT>0.08){this.spawnT-=0.08;if(this.veh.length<target)this.spawn()}
   const Q=new Map();for(const v of this.veh){const p=v.path[v.i],k=p.seg+'|'+p.dir+'|'+v.lane;(Q.get(k)||Q.set(k,[]).get(k)).push(v)}
   for(const q of Q.values())q.sort((a,b)=>b.s-a.s);
-  const seg=new Map();
+  const seg=new Map(),nq=new Map();
   const gone=new Set();
   for(const q of Q.values())for(let k=0;k<q.length;k++){const v=q[k],p=v.path[v.i],s=net.segs.get(p.seg),L=this.arc.get(p.seg).len,last=v.i===v.path.length-1,vmax=this.spd(s);
    let gap=k?q[k-1].s-q[k-1].len-v.s:Infinity;
    if(!k&&!last){const nx=v.path[v.i+1],ns=net.segs.get(nx.seg),nl=Math.min(v.lane,lanesDir(ns.type)-1),nq=Q.get(nx.seg+'|'+nx.dir+'|'+nl);let room=Infinity;if(nq&&nq.length)room=nq[nq.length-1].s-nq[nq.length-1].len;
-    const node=net.nodes.get(p.to),jn=node&&node.segs.size>=3,blocked=jn&&(this.busy.get(p.to)||0)>this.t&&L-v.s<6;gap=blocked?L-v.s-1:L-v.s+room}
+    const node=net.nodes.get(p.to),jn=node&&node.segs.size>=3,blocked=jn&&this.isBusy(p.to,p.seg)&&L-v.s<6;gap=blocked?L-v.s-1:L-v.s+room}
    if(last)gap=Math.min(gap,v.path[v.i].end-v.s+3);
    const tv=Math.min(vmax,Math.max(0,(gap-2)/1.1));v.v+=clamp(tv-v.v,-12*dt,4*dt);if(v.v<0)v.v=0;v.s+=v.v*dt;
    v.wait=v.v<0.6?v.wait+dt:0;
    if(last&&v.s>=v.path[v.i].end-0.5){this.arrive(v);gone.add(v);continue}
    if(v.wait>45){this.st.gaveUp++;gone.add(v);continue}
-   if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.segs.size>=3){if((this.busy.get(p.to)||0)>this.t){v.s=L;continue}this.busy.set(p.to,this.t+0.55/Math.max(1,lanesDir(s.type)))}
+   if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.segs.size>=3){if(this.isBusy(p.to,p.seg)){v.s=L;continue}this.busy.set(p.to+'|'+p.seg,this.t+0.5/Math.max(1,lanesDir(s.type)));this.busy.set(p.to,this.t+0.12)}
     v.s-=L;v.i++;const ns=net.segs.get(v.path[v.i].seg);v.lane=Math.floor(Math.random()*lanesDir(ns.type))}
+   if(v.v<0.6&&!last&&L-v.s<25){const n=p.to;nq.set(n,(nq.get(n)||0)+1)}
    const sk=p.seg+'|'+p.dir,g=seg.get(sk)||seg.set(sk,{n:0,vs:0,vm:vmax}).get(sk);g.n++;g.vs+=v.v}
   if(gone.size)this.veh=this.veh.filter(v=>!gone.has(v));
-  this.segSt=seg;let jams=0;for(const g of seg.values())if(g.n>=4&&g.vs/g.n<g.vm*0.3)jams++;this.st.jams=jams}
- arrive(v){this.st.done++;if(v.purpose==='goods'&&v.dst){const b=this.city.bld.get(v.dst);if(b)b.goods=120}}
+  this.segSt=seg;this.nodeQ=nq;let jams=0;for(const g of seg.values())if(g.n>=4&&g.vs/g.n<g.vm*0.3)jams++;this.st.jams=jams}
+ arrive(v){this.st.done++;if(v.purpose==='work'&&v.free>1){const k=0.05;this.cm=(this.cm??v.free)*(1-k)+(this.t-v.born)*k;this.cf=(this.cf??v.free)*(1-k)+v.free*k}if(v.purpose==='goods'&&v.dst){const b=this.city.bld.get(v.dst);if(b)b.goods=120}}
  pos(v){const p=v.path[v.i],a=this.arc.get(p.seg);if(!a)return null;const s=clamp(p.dir===1?v.s:a.len-v.s,0,a.len),q=a.at(s),fx=q.tx*p.dir,fz=q.tz*p.dir,o=laneOff(this.city.net.segs.get(p.seg).type,v.lane);
   return{x:q.x-fz*o,z:q.z+fx*o,ang:Math.atan2(fx,fz)}}
  segInfo(id){let n=0,vs=0,vm=1;for(const d of[1,-1]){const g=this.segSt.get(id+'|'+d);if(g){n+=g.n;vs+=g.vs;vm=g.vm}}return{n,kmh:n?Math.round(vs/n/SIMSPD*3.6):null,ratio:n?vs/n/vm:1}}
