@@ -346,12 +346,14 @@ class Traffic{
  get ratio(){return this.cm&&this.cf?this.cm/this.cf:1}
 
  constructor(city){this.city=city;this.nodeQ=new Map();this.appQ=new Map();this.veh=[];this.vid=1;this.t=0;this.st={done:0,gaveUp:0,noRoute:0,jams:0};this.segSt=new Map();this.pick=null;this.pickT=-99;this.spawnT=0;this.rebuild()}
- rebuild(){const net=this.city.net;this.adj=new Map();this.arc=new Map();this.busy=new Map();
+ rebuild(){const net=this.city.net,old=this.arc?this.veh.map(v=>{try{return this.pos(v)}catch(e){return null}}):[];this.adj=new Map();this.arc=new Map();this.busy=new Map();
   for(const n of net.nodes.values())this.adj.set(n.id,[]);
-  for(const s of net.segs.values()){this.arc.set(s.id,{at:arcAt(net.curveOf(s),s.len),len:s.len});this.adj.get(s.a).push({seg:s.id,to:s.b,dir:1});if(!RT[s.type].oneway)this.adj.get(s.b).push({seg:s.id,to:s.a,dir:-1})}
+  for(const s of net.segs.values()){this.arc.set(s.id,{at:arcAt(net.curveOf(s),s.len),len:s.len,type:s.type});this.adj.get(s.a).push({seg:s.id,to:s.b,dir:1});if(!RT[s.type].oneway)this.adj.get(s.b).push({seg:s.id,to:s.a,dir:-1})}
   let ent=null;for(const s of net.segs.values())if(s.locked)for(const id of[s.a,s.b]){const n=net.nodes.get(id);if(!ent||n.x<ent.x)ent=n}this.ent=ent?ent.id:0;
   const ok=p=>{const s=net.segs.get(p.seg);return s&&(p.dir===1?s.a===p.from&&s.b===p.to:s.b===p.from&&s.a===p.to&&!RT[s.type].oneway)};
-  this.veh=this.veh.filter(v=>v.path.every(ok));for(const v of this.veh){const L=this.arc.get(v.path[v.i].seg).len;if(v.s>L)v.s=L;v.lane=Math.min(v.lane,lanesDir(net.segs.get(v.path[v.i].seg).type)-1)}this.pickT=-99}
+  const keep=[];this.veh.forEach((v,i)=>{if(v.path.every(ok)){keep.push(v);return}const q=old[i];if(!q)return;const g=net.pick(q,8);if(!g)return;const h=distPoly(q,g.poly),A={seg:g.id,s:clamp((h.i+h.f)/g.pn,0,1)*g.len};
+   if(v.type==='bus'){v.lane=0;if(this.busLegRaw(v,A))keep.push(v);return}
+   const d=v.dst?this.city.bld.get(v.dst):null,B=v.dst?(d&&this.posOnSeg(d)):{node:this.ent};if(!B)return;const path=this.route(A,B,v.type==='truck');if(!path)return;Object.assign(v,{path,i:0,s:path[0].s0,lane:0});keep.push(v)});this.veh=keep;for(const v of this.veh){const L=this.arc.get(v.path[v.i].seg).len;if(v.s>L)v.s=L;v.lane=Math.min(v.lane,lanesDir(net.segs.get(v.path[v.i].seg).type)-1)}this.pickT=-99}
  spd(s){return RT[s.type].speed/3.6*SIMSPD}
  isBusy(n,seg){const nd=this.city.net.nodes.get(n);if(nd&&nd.light&&nd.segs.size>=3){const ph=this.phase(nd);if(this.lightGroup(nd,seg)!==ph){let other=0;for(const id of nd.segs)if(id!==seg&&this.lightGroup(nd,id)===ph)other+=this.appQ.get(n+'|'+id)||0;if(other)return true}return(this.busy.get(n+'|'+seg)||0)>this.t}
   return(this.busy.get(n+'|'+seg)||0)>this.t||(this.busy.get(n)||0)>this.t}
@@ -429,10 +431,11 @@ class Traffic{
   this.veh=this.veh.filter(v=>v.type!=='bus'||C.lines.has(v.line))}
  trainPos(L,tr){const C=this.city,i=Math.floor(tr.p)%L.stops.length,a=C.stopPos(L.stops[i]),b=C.stopPos(L.stops[(i+1)%L.stops.length]);if(!a||!b)return null;const f=tr.p-Math.floor(tr.p);return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,ang:Math.atan2(b.x-a.x,b.z-a.z)}}
  stopOn(st){const s=this.city.net.segs.get(st.seg);if(!s)return null;const h=distPoly(st,s.poly);return{seg:s.id,s:clamp((h.i+h.f)/s.pn,0,1)*s.len}}
+ busLegRaw(v,A){const L=this.city.lines.get(v.line);if(!L)return false;const st=this.city.stops.get(L.stops[v.next]);if(!st||!this.city.net.segs.get(st.seg))return false;const B=this.stopOn(st);if(!B)return false;const path=this.route(A,B);if(!path)return false;Object.assign(v,{path,i:0,s:path[0].s0,lane:0});return true}
  busLeg(v,A){const L=this.city.lines.get(v.line);if(!L)return false;const st=this.city.stops.get(L.stops[v.next]);if(!st)return false;const B=this.stopOn(st);if(!B)return false;let path=this.route(A,B);
   if(!path){v.next=(v.next+1)%L.stops.length;return false}Object.assign(v,{path,i:0,s:path[0].s0,lane:0});if(!this.veh.includes(v))this.veh.push(v);return true}
  arrive(v){if(v.type==='bus'){const L=this.city.lines.get(v.line);if(!L)return;const p=v.path[v.path.length-1],A={seg:p.seg,s:p.dir===1?p.end:this.arc.get(p.seg).len-p.end};v.next=(v.next+1)%L.stops.length;v.wait=0;v.v=0;v.dwell=3;return this.busLeg(v,A)?'keep':undefined}this.st.done++;if(v.purpose==='work'&&v.free>1){const k=0.05;this.cm=(this.cm??v.free)*(1-k)+(this.t-v.born)*k;this.cf=(this.cf??v.free)*(1-k)+v.free*k}if(v.purpose==='goods'&&v.dst){const b=this.city.bld.get(v.dst);if(b)b.goods=120}}
- pos(v){const p=v.path[v.i],a=this.arc.get(p.seg);if(!a)return null;const s=clamp(p.dir===1?v.s:a.len-v.s,0,a.len),q=a.at(s),fx=q.tx*p.dir,fz=q.tz*p.dir,o=laneOff(this.city.net.segs.get(p.seg).type,v.lane);
+ pos(v){const p=v.path[v.i],a=this.arc.get(p.seg);if(!a)return null;const s=clamp(p.dir===1?v.s:a.len-v.s,0,a.len),q=a.at(s),fx=q.tx*p.dir,fz=q.tz*p.dir,o=laneOff(a.type,v.lane);
   return{x:q.x-fz*o,z:q.z+fx*o,ang:Math.atan2(fx,fz)}}
  segInfo(id){let n=0,vs=0,vm=1;for(const d of[1,-1]){const g=this.segSt.get(id+'|'+d);if(g){n+=g.n;vs+=g.vs;vm=g.vm}}return{n,kmh:n?Math.round(vs/n/SIMSPD*3.6):null,ratio:n?vs/n/vm:1}}
 }
