@@ -165,7 +165,8 @@ const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90
 /* ---------- 几何缓冲 ---------- */
 class GB{constructor(){this.p=[];this.nm=[];this.ix=[];this.v=0}
  vert(x,y,z,nx,ny,nz){this.p.push(x,y,z);this.nm.push(nx,ny,nz);return this.v++}
- tri(a,b,c){this.ix.push(a,b,c)}
+ tri(a,b,c){const P=this.p,N=this.nm,ax=P[a*3],ay=P[a*3+1],az=P[a*3+2],ux=P[b*3]-ax,uy=P[b*3+1]-ay,uz=P[b*3+2]-az,vx=P[c*3]-ax,vy=P[c*3+1]-ay,vz=P[c*3+2]-az;
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*N[a*3]+ny*N[a*3+1]+nz*N[a*3+2]<0)this.ix.push(a,c,b);else this.ix.push(a,b,c)}
  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nm,3));g.setIndex(this.ix);return g}}
 function sampler(c,len){const n=clamp(Math.ceil(len/2),8,1200),P=[],S=[0];for(let i=0;i<=n;i++){const t=i/n,p=Bz.pt(c,t),d=Bz.tan(c,t);P.push({x:p.x,z:p.z,tx:d.x,tz:d.z});if(i)S.push(S[i-1]+V.d(P[i-1],P[i]))}
  const L=S[n];return{L,P,S,at(s){s=clamp(s,0,L);let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m]<=s)lo=m;else hi=m}
@@ -286,7 +287,7 @@ const ARCH={
 };
 const WALL={rl:['#efe6d6','#e8d9c2','#f3efe8','#dfe5e8','#ecd5c4'],rh:['#d9d4cb','#cbc7c0','#e6e1d8','#c9cfd6'],c:['#d8e6f2','#efe6d8','#dcdcdc','#f2e2d2'],i:['#c9bea4','#b9b3a5','#a8a59c'],o:['#a9c6e0','#8fb0d2','#bccfe2','#86a6c6']};
 const ROOFC=['#a2533f','#7c4a3a','#56616e','#8a6a4a','#6b5a4e'];
-const bodyMat=new THREE.MeshLambertMaterial({map:winTex}),roofMat=new THREE.MeshLambertMaterial({color:0xffffff});
+const bodyMat=new THREE.MeshLambertMaterial({map:winTex}),roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
 const pools={};
 function pool(key,geo,mat,need){let p=pools[key];if(p&&p.cap>=need)return p.m;if(p){scene.remove(p.m);p.m.dispose&&p.m.dispose()}
  const cap=Math.max(16,need*2),m=new THREE.InstancedMesh(geo,mat,cap);for(let k=0;k<cap;k++)m.setColorAt(k,new THREE.Color(1,1,1));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);pools[key]={m,cap,geo};return m}
