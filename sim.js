@@ -173,9 +173,9 @@ const ZT={
  o:{n:'办公',c:'#a58cf0',dep:3,per:[0,7,11,16],k:'O'}
 };
 const SV={
- wind:{n:'风力发电机',w:1,d:1,cost:2500,up:150,power:6,d2:'发电 6 兆瓦'},
- coal:{n:'燃煤电厂',w:4,d:4,cost:20000,up:1200,power:45,d2:'发电 45 兆瓦，有污染'},
- pump:{n:'水泵站',w:2,d:2,cost:6000,up:400,water:60,d2:'供水 60，要建在水边'}
+ wind:{n:'风力发电机',w:1,d:1,cost:2500,up:80,power:6,d2:'发电 6 兆瓦'},
+ coal:{n:'燃煤电厂',w:4,d:4,cost:20000,up:700,power:45,d2:'发电 45 兆瓦，有污染'},
+ pump:{n:'水泵站',w:2,d:2,cost:6000,up:220,water:60,d2:'供水 60，要建在水边'}
 };
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
@@ -256,7 +256,7 @@ class City{
   if(this.day%30===0)this.monthly();
   return ch}
  monthly(){const s=this.st;let up=0;for(const v of this.svc.values())up+=SV[v.type].up;let rl=0;for(const g of this.net.segs.values())if(!g.locked)rl+=g.len;
-  s.inc=Math.round(s.pop*1.8+s.jC*2.4+s.jI*2.0+s.jO*3.0);s.exp=Math.round(up+rl*0.03);this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
+  s.inc=Math.round(s.pop*2.4+s.jC*3+s.jI*2.5+s.jO*3.5);s.exp=Math.round(up+rl*0.02);this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
  /* 公共设施：贴着最近的道路放 */
  planSvc(type,p){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost};const ns=this.nearSeg(p,50,true);if(!ns){R.reason='要建在道路旁边';return R}
   const s=ns.s,c=this.net.curveOf(s),t=(ns.q.i+ns.q.f)/s.pn,q=Bz.pt(c,t),tg=Bz.tan(c,t),n={x:-tg.z,z:tg.x},side=Math.sign((p.x-q.x)*n.x+(p.z-q.z)*n.z)||1;
