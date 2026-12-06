@@ -142,15 +142,15 @@ document.body.prepend(renderer.domElement);const canvas=renderer.domElement;
 const SKY=new THREE.Color('#b9d9ea');
 const scene=new THREE.Scene();scene.background=SKY;scene.fog=new THREE.Fog(SKY,800,4000);
 const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,1,10000);
-scene.add(new THREE.HemisphereLight(0xe8f4ff,0x5a744a,0.7));
-const sun=new THREE.DirectionalLight(0xfff1dc,0.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
+scene.add(new THREE.HemisphereLight(0xdfeeff,0x4a5f3c,0.5));
+const sun=new THREE.DirectionalLight(0xfff1dc,0.72);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
 
 // 地面：岛屿高度 + 顶点颜色
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90)+0.3*Math.sin(x/37-z/53);
 {
  const g=new THREE.PlaneGeometry(4000,4000,400,400).rotateX(-Math.PI/2);const pos=g.attributes.position,cols=new Float32Array(pos.count*3);
- const grassA=new THREE.Color('#6a9a4f'),grassB=new THREE.Color('#8ab865'),sand=new THREE.Color('#cdbb8a'),under=new THREE.Color('#6f8466'),c=new THREE.Color();
+ const grassA=new THREE.Color('#5b8a44'),grassB=new THREE.Color('#77a356'),sand=new THREE.Color('#cdbb8a'),under=new THREE.Color('#6f8466'),c=new THREE.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);pos.setY(i,h);
   c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));
   if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h<-1.2)c.copy(under);
