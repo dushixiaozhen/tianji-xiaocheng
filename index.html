@@ -159,15 +159,14 @@ const sun=new THREE.DirectionalLight(0xfff1dc,0.72);sun.castShadow=true;sun.shad
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90)+0.3*Math.sin(x/37-z/53);
 {
- const g=new THREE.PlaneGeometry(4000,4000,400,400).rotateX(-Math.PI/2);const pos=g.attributes.position,cols=new Float32Array(pos.count*3);
+ const g=new THREE.PlaneGeometry(4000,4000,400,400).rotateX(-Math.PI/2);const pos=g.attributes.position,cols=new Float32Array(pos.count*3),base=new Float32Array(pos.count*3);
  const grassA=new THREE.Color('#5b8a44'),grassB=new THREE.Color('#77a356'),sand=new THREE.Color('#cdbb8a'),under=new THREE.Color('#6f8466'),c=new THREE.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);pos.setY(i,h);
   c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));
-  if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h<-1.2)c.copy(under);
-  const inMap=Math.abs(x)<=1500&&Math.abs(z)<=1500,start=Math.abs(x)<=500&&Math.abs(z)<=500;
-  if(!start)c.multiplyScalar(inMap?0.8:0.72);
-  cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+  if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h<-1.2)c.copy(under);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}
  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
+ window.__colorGround=un=>{for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),inMap=Math.abs(x)<=1500&&Math.abs(z)<=1500,ti=Math.floor((x+1500)/1000),tj=Math.floor((z+1500)/1000),own=inMap&&un.has(ti+','+tj),k=own?1:inMap?0.8:0.72;
+  cols[i*3]=base[i*3]*k;cols[i*3+1]=base[i*3+1]*k;cols[i*3+2]=base[i*3+2]*k}g.attributes.color.needsUpdate=true};
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);
  const w=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#3a7fae',specular:'#b8e2ff',shininess:70}));w.position.y=-1.2;scene.add(w);
 }
@@ -251,10 +250,14 @@ function updateTrees(){let a=0,b=0,c=0;const col=new THREE.Color();
  trunk.count=a;coneT.count=b;ballT.count=c;for(const m of[trunk,coneT,ballT]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
 
 /* ---------- 地块边界 ---------- */
-{const gb=new GB(),gb2=new GB();for(let i=0;i<=3;i++){const v=-1500+i*1000;for(const[a,b]of[[{x:v,z:-1500},{x:v,z:1500}],[{x:-1500,z:v},{x:1500,z:v}]]){const S=sampler(Bz.straight(a,b),3000);dashed(gb2,S,0,S.L,0,1.5,14,10,0.5)}}
- for(const[a,b]of[[{x:-500,z:-500},{x:500,z:-500}],[{x:500,z:-500},{x:500,z:500}],[{x:500,z:500},{x:-500,z:500}],[{x:-500,z:500},{x:-500,z:-500}]]){const S=sampler(Bz.straight(a,b),1000);strip(gb,S,0,S.L,0,2.4,0.55,10)}
- scene.add(new THREE.Mesh(gb.geo(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.7,side:THREE.DoubleSide})));
+const ownB=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.7,side:THREE.DoubleSide}));scene.add(ownB);
+{const gb2=new GB();for(let i=0;i<=3;i++){const v=-1500+i*1000;for(const[a,b]of[[{x:v,z:-1500},{x:v,z:1500}],[{x:-1500,z:v},{x:1500,z:v}]]){const S=sampler(Bz.straight(a,b),3000);dashed(gb2,S,0,S.L,0,1.5,14,10,0.5)}}
  scene.add(new THREE.Mesh(gb2.geo(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.25,side:THREE.DoubleSide})))}
+function drawOwned(){const un=net.unlocked,gb=new GB(),has=(i,j)=>un.has(i+','+j);
+ for(const k of un){const[i,j]=k.split(',').map(Number),x0=-1500+i*1000,z0=-1500+j*1000;
+  const E=[[!has(i,j-1),{x:x0,z:z0},{x:x0+1000,z:z0}],[!has(i+1,j),{x:x0+1000,z:z0},{x:x0+1000,z:z0+1000}],[!has(i,j+1),{x:x0,z:z0+1000},{x:x0+1000,z:z0+1000}],[!has(i-1,j),{x:x0,z:z0},{x:x0,z:z0+1000}]];
+  for(const[e,a,b]of E)if(e){const S=sampler(Bz.straight(a,b),1000);strip(gb,S,0,S.L,0,2.4,0.55,10)}}
+ ownB.geometry.dispose();ownB.geometry=gb.geo();window.__colorGround&&window.__colorGround(un)}
 
 /* ---------- 预览层 ---------- */
 const ghost=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:'#5ef08a',transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}));ghost.renderOrder=3;ghost.frustumCulled=false;scene.add(ghost);
@@ -453,8 +456,24 @@ function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool===
 const HELP=`<ul><li><b>移动地图</b>：任何时候单指快速滑动都是移动地图，双指捏合缩放、转动旋转</li><li><b>建造</b>：手指按住不动，等黄色圈缩小，再拖动就是修路、刷分区；点一下也能建设施、拆除</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>设施</b>：电、水先行；人口过 150 后还要污水排放口和垃圾填埋场。消防、警察、医院、学校有服务范围（放置时显示黄圈），住宅要有其中两种才能升 2 级，四种齐全才能升 3 级；没有消防覆盖的建筑容易着火烧毁</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货。浏览时点右下角“车流”：路变红是堵车，红圈是排队最长的路口；点一条路能看到这些车的完整路线和目的地。堵得厉害时居民不愿搬来，商店缺货久了会倒闭。解决办法：修更多路分流、升级成多车道主干道、用单行道组织车流</li><li><b>交通</b>：先在路边放公交站或建地铁站，再选“新建线路”依次点车站、点完成。车站附近的居民会坐公交地铁上班购物，路上的车就少了。浏览时打开“车流”也能看到线路</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-$('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 5 步原型：修路、分区、水电、车流，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;$('#rich').onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
- $('#rs').onclick=()=>{modal(`<h2>重新开始？</h2><p>现在修的路会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}};
+let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);
+function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
+ const tabs=`<div class="brow" style="margin:6px 0 12px">${[['budget','预算'],['land','地块'],['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px">${n}</button>`).join('')}</div>`;
+ let body='';
+ if(tab==='budget'){body=`<p style="font-size:13px">调税率：越高收入越多，但这类建筑的需求下降。默认 9%。</p>`+[['R','住宅'],['C','商业'],['I','工业'],['O','办公']].map(([k,n])=>`<label style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px"><span style="width:40px">${n}</span><input type="range" min="1" max="29" step="1" value="${T[k]}" data-tax="${k}" style="flex:1"><b style="width:40px;text-align:right" id="tx${k}">${T[k]}%</b></label>`).join('')+
+  `<table style="width:100%;font-size:13px;margin-top:10px;border-collapse:collapse">${[['住宅税',st.iR],['商业税',st.iC],['工业税',st.iI],['办公税',st.iO],['公交地铁票价',st.tInc]].map(([n,v])=>`<tr><td style="color:#9fb0bf">${n}</td><td style="text-align:right;color:#6be38a">${f(v)}</td></tr>`).join('')}${[['道路维护',st.eRoad],['设施维护',st.eSvc],['公交地铁运营',st.tExp],['贷款还款',st.eLoan]].map(([n,v])=>`<tr><td style="color:#9fb0bf">${n}</td><td style="text-align:right;color:#ff6b6b">-${f(v).replace('-','')}</td></tr>`).join('')}<tr><td><b>上月净收入</b></td><td style="text-align:right"><b>${f(city.lastNet)}</b></td></tr></table>`+
+  `<p style="margin-top:14px"><b>贷款</b>（最多 3 笔，分 60 个月还）</p>${city.loans.map(L=>`<p style="font-size:13px">¥${fmt(L.amt)} · 每月还 ¥${fmt(L.pay)} · 还剩 ${L.left} 个月</p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">目前没有贷款</p>'}<div class="brow" style="flex-wrap:wrap">${[[0,'5 万 · 利率 5%'],[1,'20 万 · 利率 7%'],[2,'80 万 · 利率 9%']].map(([i,n])=>`<button class="big sec" data-loan="${i}" style="height:40px;font-size:13px">${n}</button>`).join('')}</div>`}
+ else if(tab==='land'){const al=city.tilesAllowed(),own=net.unlocked.size,next=[300,800,1500,3000,5000,8000,12000,18000][own-1];
+  body=`<p style="font-size:14px">已拥有 ${own} 块，人口允许 ${al} 块。${own>=al&&next?`人口达到 ${fmt(next)} 可以再买一块。`:''}下一块价格 ¥${fmt(city.tilePrice())}。</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">`+
+  [0,1,2].map(j=>[0,1,2].map(i=>{const why=city.canBuyTile(i,j),o=net.unlocked.has(i+','+j);return`<button class="big ${o?'':'sec'}" data-tile="${i},${j}" style="height:64px;font-size:12px;${o?'background:#3ccf6e;color:#10301c':''}">${o?'已拥有':why?why:'购买'}</button>`}).join('')).join('')+`</div><p style="font-size:12px;color:#9fb0bf">中间那块是起始地块，只能买和已拥有地块相邻的。</p>`}
+ else body=`${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
+ modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
+ $('#mbox').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openMenu(b.dataset.tab));
+ $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});
+ $('#mbox').querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{if(city.takeLoan(+b.dataset.loan)){hud();save();toast('贷款到账');openMenu('budget')}else toast('最多 3 笔贷款',true)});
+ $('#mbox').querySelectorAll('[data-tile]').forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.tile.split(',').map(Number),why=city.canBuyTile(i,j);if(why){toast(why,true);return}pushUndo();city.buyTile(i,j);afterChange(true);toast('买下新地块');openMenu('land')});
+ const rb=$('#rich');if(rb)rb.onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
+ const rs=$('#rs');if(rs)rs.onclick=()=>{modal(`<h2>重新开始？</h2><p>现在的城市会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}}
 
 /* ================= 修路 ================= */
 let D={stage:0,a:null,ctrl:null,b:null,pts:null},plan=null;
@@ -494,7 +513,7 @@ function bullUp(){const h=bullHit;bullHit=null;clearGhost();ghostBox.visible=fal
  if(h.stop){pushUndo();city.removeStop(h.stop.id);afterChange();drawTransit();toast('已拆除公交站');return}
  if(h.seg){if(h.seg.locked){toast('城际公路不能拆',true);return}pushUndo();net.removeSeg(h.seg.id);afterChange(false,true);toast('已拆除道路');return}
  pushUndo();if(h.bld){city.removeBld(h.bld.id);toast('已拆除，分区还在，会重新长出建筑')}else{city.removeSvc(h.svc.id);toast('已拆除'+SV[h.svc.type].n)}afterChange()}
-function afterChange(full,roads){richUp();if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();drawTransit();if(tool==='pt')drawLinesList();hud();save();if(full)resetDraw()}
+function afterChange(full,roads){richUp();if(full)drawOwned();if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();drawTransit();if(tool==='pt')drawLinesList();hud();save();if(full)resetDraw()}
 
 /* ---------- 分区和设施 ---------- */
 let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
@@ -598,7 +617,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 /* ================= 启动 ================= */
 const had=load();if(!had)fresh();
 updCam();afterChange(true);updUndo();setTool('view');
-if(!had)modal(`<h2>天际小城</h2><p>第 5 步原型：城际公路从西边跨海进岛。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
+if(!had)modal(`<h2>天际小城</h2><p>第 6 步原型：城际公路从西边跨海进岛。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
 const SPD=[0,1,2,4],SPL=['暂停','1×','2×','4×'];let spd=1;$('#speed').onclick=()=>{spd=(spd+1)%4;$('#speed').textContent=SPL[spd]};
 let acc=0,prevT=performance.now();
 (function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;
