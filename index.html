@@ -128,7 +128,8 @@ $('#load').remove();
 const {RT,Bz,V,Net,City,ZT,SV,fitFree,height,isWater,clamp,distPoly,rectPts}=SIM;
 
 /* ================= 状态 ================= */
-const SK='tianji-v3';
+const SK='tianji-v3';let rich=true;try{rich=localStorage.getItem('tianji-rich')!=='0'}catch(e){}
+const richUp=()=>{if(rich&&city)city.money=Math.max(city.money,99999999)};
 let city,net,undoStack=[];
 function save(){try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){}}
 function load(){try{const o=JSON.parse(localStorage.getItem(SK));if(!o||!o.net)return false;city=City.load(o);net=city.net;return true}catch(e){return false}}
@@ -372,7 +373,7 @@ function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)
 let tool='view',rtype='small',dmode='straight';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 let toastT;function toast(s,bad){const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2000)}
-function hud(){const st=city.st;$('#money').textContent=(city.money<0?'-¥':'¥')+fmt(Math.abs(city.money));$('#money').style.color=city.money<0?'var(--bad)':'';
+function hud(){richUp();const st=city.st;$('#money').textContent=(city.money<0?'-¥':'¥')+fmt(Math.abs(city.money));$('#money').style.color=city.money<0?'var(--bad)':'';
  const ne=$('#net');ne.textContent=city.day>=30?(city.lastNet>=0?'+':'')+fmt(city.lastNet)+'/月':'';ne.style.color=city.lastNet>=0?'var(--good)':'var(--bad)';
  $('#pop').textContent=fmt(st.pop);$('#date').textContent=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月`;
  for(const k of['R','C','I','O']){const e=$('#d'+k),d=city.dem[k];e.style.height=Math.max(8,Math.abs(d)*100)+'%';e.style.opacity=d>0?1:0.3}
@@ -423,7 +424,7 @@ function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool===
 const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；先点选设施，再在地图上路边按住拖动、松手建成。水泵站建在河边或海边的路旁，可以伸进水里</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货；路不够会堵车，商店收不到货会缺货。浏览时点右下角“车流”看哪里堵</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-$('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 3 步原型：修路、分区、水电、车流，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;
+$('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 3 步原型：修路、分区、水电、车流，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;$('#rich').onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
  $('#rs').onclick=()=>{modal(`<h2>重新开始？</h2><p>现在修的路会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}};
 
 /* ================= 修路 ================= */
@@ -462,7 +463,7 @@ function bullAt(p){bullHit=p?city.pickAt(p):null;ghostBox.visible=false;clearGho
 function bullUp(){const h=bullHit;bullHit=null;clearGhost();ghostBox.visible=false;chip(null);if(!h)return;
  if(h.seg){if(h.seg.locked){toast('城际公路不能拆',true);return}pushUndo();net.removeSeg(h.seg.id);afterChange(false,true);toast('已拆除道路');return}
  pushUndo();if(h.bld){city.removeBld(h.bld.id);toast('已拆除，分区还在，会重新长出建筑')}else{city.removeSvc(h.svc.id);toast('已拆除'+SV[h.svc.type].n)}afterChange()}
-function afterChange(full,roads){if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();hud();save();if(full)resetDraw()}
+function afterChange(full,roads){richUp();if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();hud();save();if(full)resetDraw()}
 
 /* ---------- 分区和设施 ---------- */
 let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
