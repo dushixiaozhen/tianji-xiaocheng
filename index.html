@@ -82,6 +82,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #flow{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:5;height:44px;padding:0 16px;border-radius:22px;font-weight:600;display:none}
 #hold{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid var(--acc);pointer-events:none;z-index:8;display:none;transform:scale(1.6);opacity:.2}
 #hold.go{transition:transform .38s linear,opacity .38s linear;transform:scale(.6);opacity:1}
+#north{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 144px);z-index:5;height:40px;padding:0 14px;border-radius:20px;font-weight:600;font-size:13px;display:none}
 #flow.on{color:var(--acc);outline:2px solid var(--acc)}
 #info{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 112px);width:220px;padding:12px 14px;display:none;z-index:6}
 #info h3{margin:0 0 6px;font-size:16px}
@@ -117,7 +118,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <button class="tool" id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>撤销</button>
   </div>
 </div>
-<button id="flow" class="pn">车流</button>
+<button id="flow" class="pn">车流</button><button id="north" class="pn" aria-label="视角回正">视角回正</button>
 <div id="hold"></div>
 <div id="info" class="pn"></div>
 <div id="toast" class="pn"></div>
@@ -385,9 +386,9 @@ function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));flowMesh.geometry.dispose();flowMesh.geometry=geo}
 
 /* ================= 镜头 ================= */
-const cam={tx:-260,tz:-20,dist:520,yaw:0.85};
+const cam={tx:-260,tz:-20,dist:520,yaw:0.85,tilt:0};
 function updCam(){cam.dist=clamp(cam.dist,25,2800);cam.tx=clamp(cam.tx,-1700,1700);cam.tz=clamp(cam.tz,-1700,1700);
- const f=Math.log(cam.dist/25)/Math.log(2800/25),p=0.42+f*0.82;
+ const f=Math.log(cam.dist/25)/Math.log(2800/25);cam.tilt=clamp(cam.tilt,-0.45,0.4);const p=clamp(0.42+f*0.82+cam.tilt,0.22,1.45);
  camera.position.set(cam.tx+Math.sin(cam.yaw)*Math.cos(p)*cam.dist,Math.sin(p)*cam.dist,cam.tz+Math.cos(cam.yaw)*Math.cos(p)*cam.dist);camera.lookAt(cam.tx,0,cam.tz);
  camera.near=Math.max(0.5,cam.dist*0.02);camera.far=cam.dist*8+4000;camera.updateProjectionMatrix();
  scene.fog.near=cam.dist*1.6;scene.fog.far=cam.dist*6+1500;
@@ -464,8 +465,8 @@ $('#zones').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zsel=b.data
 $('#svcs').innerHTML=Object.entries(SV).filter(([k,v])=>!v.hide).map(([k,v])=>`<button class="rt${k===ssel?' on':''}" data-k="${k}"><b>${v.n}</b><small>¥${fmt(v.cost)}<br>${v.d2}</small></button>`).join('');$('#svcs').style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:34vh;overflow-y:auto';
 $('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;ssel=b.dataset.k;$('#svcs').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b))};
 document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
-$('#undo').onclick=undo;$('#flow').onclick=()=>{flowOn=!flowOn;$('#flow').classList.toggle('on',flowOn);drawFlow();drawTransit();toast(flowOn?'绿色畅通，黄色缓慢，红色堵车':'已关闭车流显示')};$('#cancel').onclick=()=>resetDraw();
-function setTool(t){tool=t;$('#flow').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+$('#undo').onclick=undo;$('#north').onclick=()=>{cam.yaw=0.85;cam.tilt=0;updCam();toast('视角已回正')};$('#flow').onclick=()=>{flowOn=!flowOn;$('#flow').classList.toggle('on',flowOn);drawFlow();drawTransit();toast(flowOn?'绿色畅通，黄色缓慢，红色堵车':'已关闭车流显示')};$('#cancel').onclick=()=>resetDraw();
+function setTool(t){tool=t;$('#flow').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
 function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
  const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
  if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
@@ -476,7 +477,7 @@ function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool===
  for(const v of on){for(const q of v.path)rs.add(q.seg);pc[v.purpose]++;const d=v.dst&&city.bld.get(v.dst);if(d)dests.push({x:d.x,z:d.z,r:5})}
  rs.delete(s.id);setGhost([net.curveOf(s),...[...rs].map(id=>net.segs.get(id)).filter(Boolean).map(g=>net.curveOf(g))],T.w+2*T.side+1,'#ffd166',dests.slice(0,40));
  const tf=city.traffic.segInfo(s.id);e.innerHTML=`<h3>${T.n}</h3><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>路上车辆</span><b>${tf.n} 辆</b></p><p><span>平均车速</span><b>${tf.kmh===null?'—':tf.kmh+' 公里/时'}</b></p>${on.length?`<p><span>去做什么</span><b>${[['上班',pc.work],['购物',pc.shop],['送货',pc.goods+pc.export]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ')}</b></p><p style="display:block;color:var(--mute);font-size:12px">黄色是这些车的完整路线，黄点是目的地</p>`:''}<p><span>限速</span><b>${T.speed} 公里/时</b></p>${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
-const HELP=`<ul><li><b>移动地图</b>：任何时候单指快速滑动都是移动地图，双指捏合缩放、转动旋转</li><li><b>建造</b>：手指按住不动，等黄色圈缩小，再拖动就是修路、刷分区；点一下也能建设施、拆除</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>设施</b>：电、水先行；人口过 150 后还要污水排放口和垃圾填埋场。消防、警察、医院、学校有服务范围（放置时显示黄圈），住宅要有其中两种才能升 2 级，四种齐全才能升 3 级；没有消防覆盖的建筑容易着火烧毁</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货。浏览时点右下角“车流”：路变红是堵车，红圈是排队最长的路口；点一条路能看到这些车的完整路线和目的地。堵得厉害时居民不愿搬来，商店缺货久了会倒闭。解决办法：修更多路分流、升级成多车道主干道、用单行道组织车流</li><li><b>交通</b>：先在路边放公交站或建地铁站，再选“新建线路”依次点车站、点完成。车站附近的居民会坐公交地铁上班购物，路上的车就少了。浏览时打开“车流”也能看到线路</li><li><b>公园和地标</b>：在“设施”里，提升周围地价，让楼升得更高</li><li><b>红绿灯</b>：在“道路”里选“红绿灯”，点路口安装</li><li><b>政策</b>：菜单 → 政策</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
+const HELP=`<ul><li><b>移动地图</b>：单指快速滑动移动地图。双指：捏合缩放、转动旋转、一起上下推是调俯仰角度，系统会自动判断你想做哪一种，不会混在一起。转乱了点右下角“视角回正”</li><li><b>建造</b>：手指按住不动，等黄色圈缩小，再拖动就是修路、刷分区；点一下也能建设施、拆除</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>设施</b>：电、水先行；人口过 150 后还要污水排放口和垃圾填埋场。消防、警察、医院、学校有服务范围（放置时显示黄圈），住宅要有其中两种才能升 2 级，四种齐全才能升 3 级；没有消防覆盖的建筑容易着火烧毁</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货。浏览时点右下角“车流”：路变红是堵车，红圈是排队最长的路口；点一条路能看到这些车的完整路线和目的地。堵得厉害时居民不愿搬来，商店缺货久了会倒闭。解决办法：修更多路分流、升级成多车道主干道、用单行道组织车流</li><li><b>交通</b>：先在路边放公交站或建地铁站，再选“新建线路”依次点车站、点完成。车站附近的居民会坐公交地铁上班购物，路上的车就少了。浏览时打开“车流”也能看到线路</li><li><b>公园和地标</b>：在“设施”里，提升周围地价，让楼升得更高</li><li><b>红绿灯</b>：在“道路”里选“红绿灯”，点路口安装</li><li><b>政策</b>：菜单 → 政策</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
 let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);
@@ -628,13 +629,23 @@ canvas.addEventListener('pointermove',e=>{
  const pr=ptr.get(e.pointerId);moved+=Math.abs(e.clientX-pr.x)+Math.abs(e.clientY-pr.y);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(mode==='hold'){if(moved>10){clearTimeout(holdT);holdHide();mode='pan';panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}}
  else if(mode==='pan'){panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}
- else if(mode==='rotate'){cam.yaw-=(e.clientX-last.x)*0.006;last={x:e.clientX,y:e.clientY};updCam()}
+ else if(mode==='rotate'){cam.yaw-=(e.clientX-last.x)*0.006;cam.tilt-=(e.clientY-last.y)*0.004;last={x:e.clientX,y:e.clientY};updCam()}
  else if(mode==='draw')drawMove(e);
  else if(mode==='bull')bullAt(gp(e));
  else if(mode==='zone')zonePaint(gp(e));
  else if(mode==='svc')svcAt(gp(e));
  else if(mode==='pt')ptAt(gp(e));
- else if(mode==='gesture'&&ptr.size===2){const g=gInfo();cam.dist*=gest.d/g.d;let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;updCam();panBy(gest.mx,gest.my,g.mx,g.my);gest=g}});
+ else if(mode==='gesture'&&ptr.size===2){const g=gInfo(),pts=[...ptr.values()];let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+  const zr=Math.log(gest.d/g.d),dmx=g.mx-gest.mx,dmy=g.my-gest.my;
+  if(!gest.lock){gest.az=(gest.az||0)+zr;gest.ar=(gest.ar||0)+da;gest.ay=(gest.ay||0)+dmy;gest.ax=(gest.ax||0)+dmx;
+   const pv=gest.prev||pts;const same=(pts[0].y-pv[0].y)*(pts[1].y-pv[1].y)>0;
+   if(Math.abs(gest.az)>0.07)gest.lock='zoom';else if(Math.abs(gest.ar)>0.14)gest.lock='rot';else if(Math.abs(gest.ay)>22&&Math.abs(gest.ay)>Math.abs(gest.ax)*1.5&&same)gest.lock='tilt';else if(Math.hypot(gest.ax,gest.ay)>22)gest.lock='pan'}
+  const g0=groundAt(g.mx,g.my);
+  if(gest.lock==='zoom'){cam.dist*=Math.exp(zr);updCam();const g1=groundAt(g.mx,g.my);if(g0&&g1){cam.tx+=g0.x-g1.x;cam.tz+=g0.z-g1.z;updCam()}panBy(gest.mx,gest.my,g.mx,g.my)}
+  else if(gest.lock==='rot'){cam.yaw-=da;updCam();const g1=groundAt(g.mx,g.my);if(g0&&g1){cam.tx+=g0.x-g1.x;cam.tz+=g0.z-g1.z;updCam()}}
+  else if(gest.lock==='tilt'){cam.tilt-=dmy*0.004;updCam()}
+  else if(gest.lock==='pan')panBy(gest.mx,gest.my,g.mx,g.my);
+  Object.assign(gest,{d:g.d,ang:g.ang,mx:g.mx,my:g.my,prev:pts.map(p=>({...p}))})}});
 function up(e){if(!ptr.has(e.pointerId))return;const isUp=e.type==='pointerup';
  if(ptr.size===1&&mode==='hold'){clearTimeout(holdT);holdHide();if(isUp){startBuild(e);moved=0}else mode=null}
  if(ptr.size===1){if(mode==='draw'){if(isUp)drawUp(e);else if(!(dmode==='curve'&&D.stage===1))resetDraw()}
