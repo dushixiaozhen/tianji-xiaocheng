@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>天际小城</title>
+<style>
+/* VOICE: 硬核城建模拟，界面像真正上架的手游，克制、清楚
+   IDEA: 一座岛上的城市规划沙盘，从一条城际公路开始
+   PICTURE: 全屏 3D 地图本身
+   COLOUR and TYPE: 草绿地面、蓝色河海，深色半透明面板，亮黄强调
+   LAYOUT: 顶部数据，顶部下方提示，底部工具栏，修路时多一层道路选项 */
+:root{--panel:rgba(16,24,33,.86);--ink:#f2f5f7;--mute:#9fb0bf;--acc:#ffd166;--bad:#ff6b6b;--good:#6be38a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#b9d9ea;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none;position:fixed;inset:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pn{background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;color:#1d3a4d;font-size:16px">正在加载 3D 引擎…</div>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 8px 0;display:flex;gap:8px;z-index:5;pointer-events:none}
+#hud>*{pointer-events:auto}
+#stats{flex:1;display:flex;gap:14px;align-items:center;padding:8px 12px;flex-wrap:wrap;row-gap:2px}
+.st span{display:block;font-size:11px;color:var(--mute)}
+.st b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb{min-width:52px;height:auto;padding:0 12px;border-radius:14px;font-weight:600}
+.side{display:flex;flex-direction:column;gap:6px}.side .hb{flex:1;min-height:30px}
+#net{font-style:normal;font-size:10px}
+#rci{display:flex;gap:4px;align-items:flex-end;margin-left:auto}
+.bar{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;color:var(--mute)}
+.bar div{width:8px;height:26px;background:rgba(255,255,255,.12);border-radius:3px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;transition:height .4s}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);padding:7px 14px;font-size:13px;max-width:calc(100% - 16px);width:max-content;text-align:center;z-index:4;pointer-events:none}
+#chip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 112px);padding:8px 8px 8px 14px;font-weight:600;font-size:14px;display:none;align-items:center;gap:10px;z-index:6;white-space:nowrap;max-width:calc(100% - 16px)}
+#chip.bad #ctext{color:var(--bad)}
+#chip button{height:34px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.14);font-weight:600}
+@media(max-width:520px){#stats{gap:10px;padding:7px 10px}.st b{font-size:14px}}
+</style>
+<div id="hud">
+  <div id="stats" class="pn">
+    <div class="st"><span>资金 <em id="net"></em></span><b id="money">¥0</b></div>
+    <div class="st"><span>人口</span><b id="pop">0</b></div>
+    <div class="st"><span>日期</span><b id="date">1年1月</b></div>
+    <div id="rci" title="需求：住宅、商业、工业、办公"><div class="bar"><div><i id="dR" style="background:#6bd17a"></i></div>住</div><div class="bar"><div><i id="dC" style="background:#5aa8ef"></i></div>商</div><div class="bar"><div><i id="dI" style="background:#f0c04c"></i></div>工</div><div class="bar"><div><i id="dO" style="background:#a58cf0"></i></div>办</div></div>
+  </div>
+  <div class="side"><button class="pn hb" id="speed">1×</button><button class="pn hb" id="menuBtn">菜单</button></div>
+</div>
+<div id="tip" class="pn"></div>
+<div id="chip" class="pn"><span id="ctext"></span><button id="cancel">取消</button></div>
+
+<style>
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 8px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#bottom>*{pointer-events:auto;max-width:100%}
+#sub,.sub{display:none;flex-direction:column;gap:6px;padding:8px;width:min(560px,100%)}
+.zg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.zb{height:44px;border-radius:11px;background:rgba(255,255,255,.07);border:2px solid transparent;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.zb i{width:12px;height:12px;border-radius:3px}
+.zb.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
+#util{font-size:12px;color:var(--mute);text-align:center}#util b{color:var(--ink)}#util .no{color:var(--bad)}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.rt{flex:1 0 96px;min-height:56px;border-radius:11px;background:rgba(255,255,255,.07);border:2px solid transparent;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 10px;text-align:left}
+.rt b{font-size:14px;display:flex;align-items:center;gap:6px}
+.rt i{width:14px;height:6px;border-radius:2px;display:inline-block}
+.rt small{font-size:11px;color:var(--mute);white-space:nowrap}
+.rt.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
+.md{flex:1;height:44px;border-radius:11px;background:rgba(255,255,255,.07);font-weight:600;border:2px solid transparent}
+.md.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
+#tools{display:flex;gap:4px;padding:6px;border-radius:16px;overflow-x:auto;scrollbar-width:none}
+.tool{flex:none;width:58px;height:54px;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:13px;border:2px solid transparent}
+.tool svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool.on{border-color:var(--acc);background:rgba(255,209,102,.12);color:var(--acc)}
+.tool:disabled{opacity:.35}
+@media(max-width:380px){.tool{width:54px}}
+#info{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 112px);width:220px;padding:12px 14px;display:none;z-index:6}
+#info h3{margin:0 0 6px;font-size:16px}
+#info p{margin:3px 0;display:flex;justify-content:space-between;gap:10px;font-size:13px}
+#info p span{color:var(--mute)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 156px);padding:8px 16px;font-weight:600;display:none;z-index:7;max-width:calc(100% - 16px);text-align:center}
+#modal{position:fixed;inset:0;background:rgba(8,14,20,.5);display:none;place-items:center;z-index:9;padding:16px}
+#mbox{max-width:400px;width:100%;padding:22px;max-height:90vh;overflow:auto}
+#mbox h2{margin:0 0 6px;font-size:28px;line-height:1.1}
+#mbox p{margin:6px 0;color:#d6dee5;font-size:15px}
+#mbox ul{margin:10px 0 16px;padding-left:18px;color:#d6dee5;font-size:14px}
+#mbox li{margin:5px 0}
+.big{flex:1;height:46px;border-radius:12px;font-weight:700;font-size:15px;background:var(--acc);color:#1b2430}
+.big.sec{background:rgba(255,255,255,.12);color:var(--ink)}
+.big.warn{background:var(--bad);color:#fff}
+.brow{display:flex;gap:8px}
+</style>
+<div id="bottom">
+  <div id="sub" class="pn">
+    <div class="row" id="types"></div>
+    <div class="row" id="modes"></div>
+  </div>
+  <div id="zsub" class="pn sub"><div class="zg" id="zones"></div></div>
+  <div id="usub" class="pn sub"><div class="row" id="svcs"></div><div id="util"></div></div>
+  <div id="tools" class="pn">
+    <button class="tool on" data-t="view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>浏览</button>
+    <button class="tool" data-t="road"><svg viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2"/></svg>道路</button>
+    <button class="tool" data-t="zone"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>分区</button>
+    <button class="tool" data-t="svc"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>水电</button>
+    <button class="tool" data-t="bull"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>拆除</button>
+    <button class="tool" id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>撤销</button>
+  </div>
+</div>
+<div id="info" class="pn"></div>
+<div id="toast" class="pn"></div>
+<div id="modal"><div class="pn" id="mbox"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sim.js"></script>
+<script>
+{
+function main(){
+const $=s=>document.querySelector(s);
+if(!window.THREE||!window.SIM){$('#load').textContent='加载失败，请检查网络后刷新';return}
+$('#load').remove();
+const {RT,Bz,V,Net,City,ZT,SV,fitFree,height,isWater,clamp,distPoly,rectPts}=SIM;
+
+/* ================= 状态 ================= */
+const SK='tianji-v3';
+let city,net,undoStack=[];
+function save(){try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(SK));if(!o||!o.net)return false;city=City.load(o);net=city.net;return true}catch(e){return false}}
+function fresh(){city=City.fresh();net=city.net;undoStack=[]}
+function pushUndo(){undoStack.push(JSON.stringify(city.serialize()));if(undoStack.length>20)undoStack.shift();updUndo()}
+function undo(){const s=undoStack.pop();if(!s)return;city=City.load(JSON.parse(s));net=city.net;afterChange(true);updUndo();toast('已撤销')}
+const updUndo=()=>{$('#undo').disabled=!undoStack.length};
+
+/* ================= 场景 ================= */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);const canvas=renderer.domElement;
+const SKY=new THREE.Color('#b9d9ea');
+const scene=new THREE.Scene();scene.background=SKY;scene.fog=new THREE.Fog(SKY,800,4000);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,1,10000);
+scene.add(new THREE.HemisphereLight(0xe8f4ff,0x5a744a,0.7));
+const sun=new THREE.DirectionalLight(0xfff1dc,0.95);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
+
+// 地面：岛屿高度 + 顶点颜色
+const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90)+0.3*Math.sin(x/37-z/53);
+{
+ const g=new THREE.PlaneGeometry(4000,4000,400,400).rotateX(-Math.PI/2);const pos=g.attributes.position,cols=new Float32Array(pos.count*3);
+ const grassA=new THREE.Color('#6a9a4f'),grassB=new THREE.Color('#8ab865'),sand=new THREE.Color('#cdbb8a'),under=new THREE.Color('#6f8466'),c=new THREE.Color();
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);pos.setY(i,h);
+  c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));
+  if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h<-1.2)c.copy(under);
+  const inMap=Math.abs(x)<=1500&&Math.abs(z)<=1500,start=Math.abs(x)<=500&&Math.abs(z)<=500;
+  if(!start)c.multiplyScalar(inMap?0.8:0.72);
+  cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+ g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);
+ const w=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#3a7fae',specular:'#b8e2ff',shininess:70}));w.position.y=-1.2;scene.add(w);
+}
+
+/* ---------- 几何缓冲 ---------- */
+class GB{constructor(){this.p=[];this.nm=[];this.ix=[];this.v=0}
+ vert(x,y,z,nx,ny,nz){this.p.push(x,y,z);this.nm.push(nx,ny,nz);return this.v++}
+ tri(a,b,c){this.ix.push(a,b,c)}
+ geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nm,3));g.setIndex(this.ix);return g}}
+function sampler(c,len){const n=clamp(Math.ceil(len/2),8,1200),P=[],S=[0];for(let i=0;i<=n;i++){const t=i/n,p=Bz.pt(c,t),d=Bz.tan(c,t);P.push({x:p.x,z:p.z,tx:d.x,tz:d.z});if(i)S.push(S[i-1]+V.d(P[i-1],P[i]))}
+ const L=S[n];return{L,P,S,at(s){s=clamp(s,0,L);let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m]<=s)lo=m;else hi=m}
+  const f=(s-S[lo])/((S[hi]-S[lo])||1),a=P[lo],b=P[hi];let tx=a.tx+(b.tx-a.tx)*f,tz=a.tz+(b.tz-a.tz)*f;const l=Math.hypot(tx,tz)||1;
+  return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,tx:tx/l,tz:tz/l}}}}
+function strip(gb,S,s0,s1,off,w,y,step){if(s1-s0<0.05)return;step=step||2;const n=Math.max(1,Math.ceil((s1-s0)/step));let pv=null;
+ for(let k=0;k<=n;k++){const q=S.at(s0+(s1-s0)*k/n),nx=-q.tz,nz=q.tx;
+  const l=gb.vert(q.x+nx*(off+w/2),y,q.z+nz*(off+w/2),0,1,0),r=gb.vert(q.x+nx*(off-w/2),y,q.z+nz*(off-w/2),0,1,0);
+  if(pv){gb.tri(pv[0],pv[1],l);gb.tri(pv[1],r,l)}pv=[l,r]}}
+function dashed(gb,S,m0,m1,off,w,dash,gap,y){for(let s=m0;s+dash<=m1;s+=dash+gap)strip(gb,S,s,s+dash,off,w,y,dash/2)}
+function disc(gb,x,z,r,y){const c=gb.vert(x,y,z,0,1,0),n=28,f=gb.v;for(let k=0;k<n;k++){const a=k/n*Math.PI*2;gb.vert(x+Math.cos(a)*r,y,z+Math.sin(a)*r,0,1,0)}for(let k=0;k<n;k++)gb.tri(c,f+k,f+(k+1)%n)}
+function wall(gb,a,b,off,yt,yb){const na={x:-a.tz,z:a.tx},nb={x:-b.tz,z:b.tx},sg=Math.sign(off);
+ const p=[gb.vert(a.x+na.x*off,yt,a.z+na.z*off,na.x*sg,0,na.z*sg),gb.vert(b.x+nb.x*off,yt,b.z+nb.z*off,nb.x*sg,0,nb.z*sg),gb.vert(a.x+na.x*off,yb,a.z+na.z*off,na.x*sg,0,na.z*sg),gb.vert(b.x+nb.x*off,yb,b.z+nb.z*off,nb.x*sg,0,nb.z*sg)];
+ gb.tri(p[0],p[2],p[1]);gb.tri(p[1],p[2],p[3])}
+function arrow(gb,q,off,y){const nx=-q.tz,nz=q.tx,cx=q.x+nx*off,cz=q.z+nz*off;
+ const v=[[0,2.6],[-0.9,0.6],[-0.3,0.6],[-0.3,-2],[0.3,-2],[0.3,0.6],[0.9,0.6]].map(([l,f])=>gb.vert(cx+q.tx*f+nx*l,y,cz+q.tz*f+nz*l,0,1,0));
+ gb.tri(v[0],v[1],v[6]);gb.tri(v[2],v[3],v[4]);gb.tri(v[2],v[4],v[5])}
+
+/* ---------- 道路网格 ---------- */
+const mats={side:'#bdbab1',asph:'#3b3e44',hasph:'#4a4d53',white:'#efefe9',yellow:'#efc13a',conc:'#a3a29c'};
+const roadMeshes={};for(const k in mats){const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({color:mats[k],side:THREE.DoubleSide}));m.receiveShadow=true;if(k==='conc')m.castShadow=true;m.frustumCulled=false;scene.add(m);roadMeshes[k]=m}
+const pillarM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:'#a8a7a1'}),3000);pillarM.castShadow=true;pillarM.count=0;pillarM.frustumCulled=false;scene.add(pillarM);
+const Y={side:0.14,asph:0.22,mark:0.3};
+const m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),pv3=new THREE.Vector3(),sv3=new THREE.Vector3();
+function nodeRadius(nd){const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
+ if(ids.length<3)return 0;let r=mh+1;const dirs=ids.map(id=>net.outDir(id,nd.id));
+ for(let a=0;a<dirs.length;a++)for(let b=a+1;b<dirs.length;b++){const ang=Math.acos(clamp(dirs[a].x*dirs[b].x+dirs[a].z*dirs[b].z,-1,1))/2;if(ang>0.05&&ang<1.5)r=Math.max(r,mh/Math.tan(ang))}
+ return Math.min(r,32)}
+function buildRoads(){
+ const B={};for(const k in mats)B[k]=new GB();let pc=0;const rad=new Map();
+ for(const nd of net.nodes.values())rad.set(nd.id,nodeRadius(nd));
+ for(const s of net.segs.values()){const T=RT[s.type],S=sampler(net.curveOf(s),s.len),L=S.L,ra=rad.get(s.a),rb=rad.get(s.b);
+  const s0=Math.min(ra,L*0.45),s1=L-Math.min(rb,L*0.45),hw=T.w/2;
+  if(T.side)strip(B.side,S,s0,s1,0,T.w+2*T.side,Y.side);
+  strip(s.type==='hwy'?B.hasph:B.asph,S,s0,s1,0,T.w,Y.asph);
+  const cw=T.side?4.5:0,m0=s0+(ra?cw:0),m1=s1-(rb?cw:0),y=Y.mark;
+  if(s.type==='small')dashed(B.yellow,S,m0,m1,0,0.15,4,4,y);
+  else if(s.type==='main'){strip(B.yellow,S,m0,m1,0.22,0.15,y,3);strip(B.yellow,S,m0,m1,-0.22,0.15,y,3);dashed(B.white,S,m0,m1,3.7,0.15,4,6,y);dashed(B.white,S,m0,m1,-3.7,0.15,4,6,y);strip(B.white,S,m0,m1,hw-0.5,0.15,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.15,y,3)}
+  else if(s.type==='one'){dashed(B.white,S,m0,m1,0,0.15,4,6,y)}
+  else{dashed(B.white,S,m0,m1,2,0.15,6,9,y);dashed(B.white,S,m0,m1,-2,0.15,6,9,y);strip(B.white,S,m0,m1,hw-0.5,0.2,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.2,y,3)}
+  if(T.oneway){const offs=s.type==='hwy'?[-4,0,4]:[-2,2];for(let d=m0+12;d<m1-8;d+=45)for(const o of offs)arrow(B.white,S.at(d),o,y)}
+  if(T.side){for(const[on,a,b]of[[ra,s0+0.8,s0+3.8],[rb,s1-3.8,s1-0.8]]){if(!on)continue;for(let o=-hw+0.9;o<=hw-0.9;o+=1.4)strip(B.white,S,a,b,o,0.7,y,3)}}
+  // 桥
+  const P=S.P,tw=hw+T.side;let lastP=-99;
+  for(let k=1;k<P.length;k++){const wa=height(P[k-1].x,P[k-1].z)<-0.4,wb=height(P[k].x,P[k].z)<-0.4;if(!(wa&&wb))continue;
+   wall(B.conc,P[k-1],P[k],tw,Y.side,-1.1);wall(B.conc,P[k-1],P[k],-tw,Y.side,-1.1);
+   if(S.S[k]-lastP>28&&pc<3000){lastP=S.S[k];const q=P[k],gh=height(q.x,q.z);qt.setFromAxisAngle(UP,Math.atan2(q.tx,q.tz));m4.compose(pv3.set(q.x,gh,q.z),qt,sv3.set(T.w*0.6,-gh-1.1,1.8));pillarM.setMatrixAt(pc++,m4)}}
+ }
+ for(const nd of net.nodes.values()){const ids=[...nd.segs];if(!ids.length)continue;let ah=0,sd=0,hwOnly=true;
+  for(const id of ids){const t=RT[net.segs.get(id).type];ah=Math.max(ah,t.w/2);sd=Math.max(sd,t.side);if(net.segs.get(id).type!=='hwy')hwOnly=false}
+  const r=rad.get(nd.id)||ah;if(sd)disc(B.side,nd.x,nd.z,r+sd,Y.side);disc(hwOnly?B.hasph:B.asph,nd.x,nd.z,r,Y.asph)}
+ for(const k in B){roadMeshes[k].geometry.dispose();roadMeshes[k].geometry=B[k].geo()}
+ pillarM.count=pc;pillarM.instanceMatrix.needsUpdate=true;
+}
+
+/* ---------- 树 ---------- */
+const treePts=[];for(let k=0;treePts.length<5200&&k<30000;k++){const x=(hash(k*1.31)-0.5)*3400,z=(hash(k*2.73+5)-0.5)*3400;if(noise(x,z)<0.35&&hash(k*7.1)>0.04)continue;if(height(x,z)<-0.05)continue;if(Math.abs(z+40)<14&&x<-370)continue;treePts.push({x,z,s:0.8+hash(k*3.3)*0.7,k:hash(k*9.7)<0.55})}
+const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22,0.32,2.2,5).translate(0,1.1,0),new THREE.MeshLambertMaterial({color:'#6b5039'}),treePts.length);
+const coneT=new THREE.InstancedMesh(new THREE.ConeGeometry(2.1,6,7).translate(0,4.6,0),new THREE.MeshLambertMaterial({color:'#3f6f3a'}),treePts.length);
+const ballT=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5,0).translate(0,4.3,0),new THREE.MeshLambertMaterial({color:'#5b8f43'}),treePts.length);
+for(const m of[trunk,coneT,ballT]){m.castShadow=true;m.frustumCulled=false;scene.add(m)}
+function updateTrees(){let a=0,b=0,c=0;const col=new THREE.Color();
+ for(let i=0;i<treePts.length;i++){const t=treePts[i];let hide=false;
+  for(const s of net.segs.values()){const lim=RT[s.type].w/2+RT[s.type].side+3;if(t.x<s.bb.x0-lim||t.x>s.bb.x1+lim||t.z<s.bb.z0-lim||t.z>s.bb.z1+lim)continue;if(distPoly(t,s.poly).d<lim){hide=true;break}}
+  if(!hide&&city){for(const c of city.cellsNear(t,5.5))if(c.zone||c.b){hide=true;break}if(!hide)for(const v of city.svc.values())if(SIM.inRect(t,v,3)){hide=true;break}}
+  if(hide)continue;m4.compose(pv3.set(t.x,0,t.z),qt.setFromAxisAngle(UP,i),sv3.set(t.s,t.s*(0.9+hash(i)*0.4),t.s));trunk.setMatrixAt(a++,m4);
+  if(t.k){coneT.setMatrixAt(b,m4);coneT.setColorAt(b++,col.setHSL(0.3+hash(i*2)*0.04,0.35,0.26+hash(i*3)*0.08))}else{ballT.setMatrixAt(c,m4);ballT.setColorAt(c++,col.setHSL(0.24+hash(i*2)*0.06,0.38,0.32+hash(i*3)*0.1))}}
+ trunk.count=a;coneT.count=b;ballT.count=c;for(const m of[trunk,coneT,ballT]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+
+/* ---------- 地块边界 ---------- */
+{const gb=new GB(),gb2=new GB();for(let i=0;i<=3;i++){const v=-1500+i*1000;for(const[a,b]of[[{x:v,z:-1500},{x:v,z:1500}],[{x:-1500,z:v},{x:1500,z:v}]]){const S=sampler(Bz.straight(a,b),3000);dashed(gb2,S,0,S.L,0,1.5,14,10,0.5)}}
+ for(const[a,b]of[[{x:-500,z:-500},{x:500,z:-500}],[{x:500,z:-500},{x:500,z:500}],[{x:500,z:500},{x:-500,z:500}],[{x:-500,z:500},{x:-500,z:-500}]]){const S=sampler(Bz.straight(a,b),1000);strip(gb,S,0,S.L,0,2.4,0.55,10)}
+ scene.add(new THREE.Mesh(gb.geo(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.7,side:THREE.DoubleSide})));
+ scene.add(new THREE.Mesh(gb2.geo(),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.25,side:THREE.DoubleSide})))}
+
+/* ---------- 预览层 ---------- */
+const ghost=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:'#5ef08a',transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}));ghost.renderOrder=3;ghost.frustumCulled=false;scene.add(ghost);
+const marks=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:0.9,depthWrite:false,side:THREE.DoubleSide}));marks.renderOrder=4;marks.frustumCulled=false;scene.add(marks);
+function setGhost(curves,w,color,mk){const gb=new GB();for(const c of curves){const S=sampler(c,Bz.len(c));strip(gb,S,0,S.L,0,w,0.6,2)}ghost.geometry.dispose();ghost.geometry=gb.geo();ghost.material.color.set(color);
+ const g2=new GB();const r=Math.max(1.6,cam.dist*0.008);for(const m of(mk||[])){if(m.line){const S=sampler(Bz.straight(m.a,m.b),V.d(m.a,m.b)+0.01);dashed(g2,S,0,S.L,0,r*0.5,r*2,r*1.5,0.7)}else disc(g2,m.x,m.z,m.r||r,0.7)}
+ marks.geometry.dispose();marks.geometry=g2.geo()}
+const clearGhost=()=>setGhost([],0,'#fff',[]);
+
+/* ---------- 分区格子、建筑、公共设施 ---------- */
+const winTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
+ g.fillStyle='#5f7184';g.fillRect(12,16,40,30);g.fillStyle='#8193a6';g.fillRect(12,16,40,8);g.fillStyle='#e9e6df';g.fillRect(0,58,64,6);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t})();
+const EST=14;
+function archGeo(parts){const P=[],U=[];const tri=(a,b,c,ua,ub,uc)=>{P.push(...a,...b,...c);U.push(...ua,...ub,...uc)};
+ const quad=(a,b,c,d,ua,ub,uc,ud)=>{tri(a,b,c,ua,ub,uc);tri(a,c,d,ua,uc,ud)};const T0=[0.03,0.03];
+ for(const p of parts){if(p.roof){const[x0,x1,y0,h,z0,z1]=p.roof,zm=(z0+z1)/2,y1=y0+h;
+   quad([x0,y0,z0],[x1,y0,z0],[x1,y1,zm],[x0,y1,zm],T0,T0,T0,T0);quad([x1,y0,z1],[x0,y0,z1],[x0,y1,zm],[x1,y1,zm],T0,T0,T0,T0);
+   tri([x0,y0,z1],[x0,y0,z0],[x0,y1,zm],T0,T0,T0);tri([x1,y0,z0],[x1,y0,z1],[x1,y1,zm],T0,T0,T0);continue}
+  const[x0,x1,y0,y1,z0,z1]=p.b,fu=v=>v*EST/3.6,fv=v=>v/3.3,W=x1-x0,D=z1-z0;
+  quad([x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[0,fv(y0)],[0,fv(y1)],[fu(W),fv(y1)],[fu(W),fv(y0)]);
+  quad([x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[x0,y0,z1],[0,fv(y0)],[0,fv(y1)],[fu(W),fv(y1)],[fu(W),fv(y0)]);
+  quad([x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0],[0,fv(y0)],[0,fv(y1)],[fu(D),fv(y1)],[fu(D),fv(y0)]);
+  quad([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[0,fv(y0)],[0,fv(y1)],[fu(D),fv(y1)],[fu(D),fv(y0)]);
+  quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],T0,T0,T0,T0)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return g}
+const B=(x0,x1,y0,y1,z0,z1)=>({b:[x0,x1,y0,y1,z0,z1]}),RF=(x0,x1,y0,h,z0,z1)=>({roof:[x0,x1,y0,h,z0,z1]});
+const ARCH={
+ rl:[[[B(-.34,.34,0,3.2,-.12,.36)],[RF(-.37,.37,3.2,2.4,-.15,.39)],3.2+2.4],[[B(-.3,.2,0,3.2,-.1,.36),B(.2,.42,0,2.6,-.25,.1)],[RF(-.33,.23,3.2,2.2,-.13,.39)],5.4],
+     [[B(-.38,.38,0,6,-.18,.38)],[RF(-.41,.41,6,2.6,-.21,.41)],8.6],[[B(-.36,.3,0,6,-.15,.4),B(.3,.44,0,3,-.2,.2)],[RF(-.39,.33,6,2.4,-.18,.43)],8.4],
+     [[B(-.4,.4,0,6.2,-.22,.4),B(-.42,-.05,0,3.2,-.4,-.22)],[RF(-.43,.43,6.2,2.8,-.25,.43)],9],[[B(-.42,.42,0,6.4,-.2,.42)],[RF(-.45,.45,6.4,3,-.23,.45)],9.4]],
+ rh:[[[B(-.42,.42,0,13,-.38,.4),B(-.15,.15,13,15.5,-.1,.1)],null,15.5],[[B(-.4,.4,0,12,-.36,.42)],null,12],
+     [[B(-.42,.42,0,26,-.38,.4),B(-.12,.12,26,29,-.1,.1)],null,29],[[B(-.44,.44,0,16,-.4,.42),B(-.32,.32,16,28,-.28,.3)],null,28],
+     [[B(-.36,.36,0,46,-.34,.36),B(-.18,.18,46,50,-.15,.15)],null,50],[[B(-.44,.44,0,8,-.4,.42),B(-.3,.3,8,54,-.26,.3)],null,54]],
+ c:[[[B(-.45,.45,0,4.6,-.38,.42)],null,4.6],[[B(-.45,.1,0,5.2,-.38,.42),B(.1,.45,0,4,-.38,.42)],null,5.2],
+    [[B(-.45,.45,0,10,-.4,.42)],null,10],[[B(-.45,.45,0,6,-.4,.42),B(-.3,.45,6,12,-.2,.42)],null,12],
+    [[B(-.46,.46,0,6,-.42,.44),B(-.3,.3,6,26,-.25,.3)],null,26],[[B(-.46,.46,0,22,-.4,.44)],null,22]],
+ i:[[[B(-.44,.44,0,6,-.3,.44),B(.3,.36,0,13,.32,.38)],null,13],[[B(-.44,.2,0,7,-.3,.44),B(.24,.44,0,4,-.2,.3)],null,7],
+    [[B(-.45,.45,0,8,-.35,.45),B(-.45,-.05,8,10,-.1,.3),B(.32,.38,0,16,.34,.4)],null,16],[[B(-.45,.45,0,9,-.35,.45),B(.3,.38,0,17,-.3,-.22)],null,17],
+    [[B(-.46,.46,0,11,-.4,.46),B(.3,.37,0,22,.34,.41),B(.16,.23,0,20,.34,.41)],null,22],[[B(-.46,.46,0,12,-.4,.46),B(-.2,.2,12,15,-.1,.3)],null,15]],
+ o:[[[B(-.4,.4,0,18,-.36,.4)],null,18],[[B(-.42,.42,0,5,-.4,.42),B(-.32,.32,5,20,-.28,.32)],null,20],
+    [[B(-.4,.4,0,34,-.36,.4),B(-.2,.2,34,38,-.15,.15)],null,38],[[B(-.42,.42,0,8,-.4,.42),B(-.3,.3,8,36,-.26,.3)],null,36],
+    [[B(-.36,.36,0,58,-.32,.36),B(-.24,.24,58,64,-.2,.24)],null,64],[[B(-.42,.42,0,10,-.4,.42),B(-.3,.3,10,52,-.26,.3),B(-.18,.18,52,60,-.14,.18)],null,60]]
+};
+const WALL={rl:['#efe6d6','#e8d9c2','#f3efe8','#dfe5e8','#ecd5c4'],rh:['#d9d4cb','#cbc7c0','#e6e1d8','#c9cfd6'],c:['#d8e6f2','#efe6d8','#dcdcdc','#f2e2d2'],i:['#c9bea4','#b9b3a5','#a8a59c'],o:['#a9c6e0','#8fb0d2','#bccfe2','#86a6c6']};
+const ROOFC=['#a2533f','#7c4a3a','#56616e','#8a6a4a','#6b5a4e'];
+const bodyMat=new THREE.MeshLambertMaterial({map:winTex}),roofMat=new THREE.MeshLambertMaterial({color:0xffffff});
+const pools={};
+function pool(key,geo,mat,need){let p=pools[key];if(p&&p.cap>=need)return p.m;if(p){scene.remove(p.m);p.m.dispose&&p.m.dispose()}
+ const cap=Math.max(16,need*2),m=new THREE.InstancedMesh(geo,mat,cap);for(let k=0;k<cap;k++)m.setColorAt(k,new THREE.Color(1,1,1));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);pools[key]={m,cap,geo};return m}
+const archCache={};function arch(zn,lv,v){const k=zn+lv+v;if(!archCache[k]){const a=ARCH[zn][(lv-1)*2+v];archCache[k]={body:archGeo(a[0]),roof:a[1]?archGeo(a[1]):null,h:a[2]}}return archCache[k]}
+const padM=pool('pad',new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0xffffff}),1000);padM.castShadow=false;
+const cellM=pool('cell',new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,depthWrite:false}),3000);cellM.castShadow=cellM.receiveShadow=false;cellM.renderOrder=1;
+const markM=pool('mark',new THREE.OctahedronGeometry(2.2),new THREE.MeshBasicMaterial({color:0xffffff}),500);markM.castShadow=false;
+const col3=new THREE.Color();
+function putI(m,n,x,y,z,ang,sx,sy,sz,c){qt.setFromAxisAngle(UP,ang);m4.compose(pv3.set(x,y,z),qt,sv3.set(sx,sy,sz));m.setMatrixAt(n,m4);if(c)m.setColorAt(n,col3.set(c))}
+function doneI(m,n){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+const bTop=new Map();
+function drawCells(){let n=0;const show=tool==='zone';
+ if(cellM.count===undefined)return;const need=city.cells.length;const cm=pool('cell',pools.cell.geo,cellM.material,need);
+ for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:'#ffffff')}
+ doneI(cm,n)}
+function drawBuildings(){const groups={};for(const b of city.bld.values()){const k=b.zn+b.lv+(b.v%2);(groups[k]||(groups[k]=[])).push(b)}
+ for(const k in pools){if(/^(b|r)_/.test(k)&&!groups[k.slice(2)])doneI(pools[k].m,0)}
+ bTop.clear();
+ for(const k in groups){const arr=groups[k],b0=arr[0],a=arch(b0.zn,b0.lv,b0.v%2),bm=pool('b_'+k,a.body,bodyMat,arr.length),rm=a.roof?pool('r_'+k,a.roof,roofMat,arr.length):null;let n=0;
+  for(const b of arr){const wc=b.ab?'#6f6b66':WALL[b.zn][(b.id*7+b.v)%WALL[b.zn].length];putI(bm,n,b.x,0.1,b.z,b.ang,b.W,1,b.D,wc);if(rm)putI(rm,n,b.x,0.1,b.z,b.ang,b.W,1,b.D,b.ab?'#55524e':ROOFC[(b.id*3)%ROOFC.length]);n++;bTop.set(b.id,a.h)}
+  doneI(bm,n);if(rm)doneI(rm,n)}
+ const pm=pool('pad',pools.pad.geo,padM.material,city.bld.size);let n=0;
+ for(const b of city.bld.values())putI(pm,n++,b.x,0.09,b.z,b.ang,b.W-0.6,1,b.D-0.6,b.zn==='rl'?'#86b764':b.zn==='i'?'#a39d90':'#bdbbb3');doneI(pm,n);
+ drawMarks()}
+function drawMarks(){const mm=pool('mark',pools.mark.geo,markM.material,city.bld.size+city.svc.size);let n=0;
+ for(const b of city.bld.values()){if(b.ab||(b.conn&&b.pw&&b.wt))continue;putI(mm,n++,b.x,(bTop.get(b.id)||8)+6,b.z,0,1,1.3,1,!b.conn?'#c8c8c8':!b.pw?'#ffd166':'#5ab8ff')}
+ for(const s of city.svc.values())if(!s.conn)putI(mm,n++,s.x,30,s.z,0,1.4,1.8,1.4,'#c8c8c8');doneI(mm,n)}
+/* 公共设施模型（真实尺寸，正面朝路） */
+const svcObjs=new Map(),blades=[];
+const mesh=(geo,c,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m};
+const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d).translate(0,h/2,0);
+function makeSvc(s){const g=new THREE.Group();const pad=new THREE.Mesh(new THREE.PlaneGeometry(s.W-0.6,s.D-0.6).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#b3b1a9'}));pad.position.y=0.1;pad.receiveShadow=true;g.add(pad);
+ if(s.type==='wind'){g.add(mesh(new THREE.CylinderGeometry(0.45,0.9,34,10).translate(0,17,0),'#eef0f0',0,0,0));g.add(mesh(BX(1.4,1.6,3.6),'#e6e8e8',0,33.6,0.4));
+  const hub=new THREE.Group();hub.position.set(0,34.4,-1.6);for(let k=0;k<3;k++){const bl=mesh(new THREE.BoxGeometry(0.5,15,0.15).translate(0,7.5,0),'#f4f5f5',0,0,0);bl.rotation.z=k*Math.PI*2/3;hub.add(bl)}g.add(hub);blades.push(hub)}
+ else if(s.type==='coal'){g.add(mesh(BX(16,12,14),'#9a9890',-6,0,-6));g.add(mesh(BX(16,5,6),'#7e7c76',-6,12,-8));
+  for(const[x,z]of[[7,-7],[7,7]])g.add(mesh(new THREE.CylinderGeometry(4.4,6,20,18,1,true).translate(0,10,0),'#cfccc4',x,0,z));
+  g.add(mesh(new THREE.CylinderGeometry(0.9,1.3,44,10).translate(0,22,0),'#b24a3c',-11,0,8));g.add(mesh(BX(10,3,8),'#2e2c2a',-5,0,8))}
+ else{g.add(mesh(BX(10,5,7),'#c7d3dc',0,0,-2));g.add(mesh(new THREE.CylinderGeometry(0.7,0.7,14,8).rotateX(Math.PI/2).translate(0,1,0),'#7d8a93',2,0,8))}
+ g.position.set(s.x,0,s.z);g.rotation.y=s.ang;return g}
+function drawSvcs(){for(const[id,g]of svcObjs)if(!city.svc.has(id)){scene.remove(g);svcObjs.delete(id)}blades.length=0;
+ for(const s of city.svc.values()){let g=svcObjs.get(s.id);if(!g){g=makeSvc(s);scene.add(g);svcObjs.set(s.id,g)}g.traverse(o=>{if(o.parent===g&&o.isGroup)blades.push(o)})}}
+function drawCity(){drawCells();drawBuildings();drawSvcs()}
+const ghostBox=new THREE.Mesh(BX(1,1,1),new THREE.MeshBasicMaterial({color:'#5ef08a',transparent:true,opacity:0.45,depthWrite:false}));ghostBox.visible=false;ghostBox.renderOrder=3;scene.add(ghostBox);
+
+/* ================= 镜头 ================= */
+const cam={tx:-260,tz:-20,dist:520,yaw:0.85};
+function updCam(){cam.dist=clamp(cam.dist,25,2800);cam.tx=clamp(cam.tx,-1700,1700);cam.tz=clamp(cam.tz,-1700,1700);
+ const f=Math.log(cam.dist/25)/Math.log(2800/25),p=0.42+f*0.82;
+ camera.position.set(cam.tx+Math.sin(cam.yaw)*Math.cos(p)*cam.dist,Math.sin(p)*cam.dist,cam.tz+Math.cos(cam.yaw)*Math.cos(p)*cam.dist);camera.lookAt(cam.tx,0,cam.tz);
+ camera.near=Math.max(0.5,cam.dist*0.02);camera.far=cam.dist*8+4000;camera.updateProjectionMatrix();
+ scene.fog.near=cam.dist*1.6;scene.fog.far=cam.dist*6+1500;
+ const sz=clamp(cam.dist*0.95,60,1600);sun.position.set(cam.tx+sz*0.5,sz*1.2+200,cam.tz+sz*0.35);sun.target.position.set(cam.tx,0,cam.tz);
+ Object.assign(sun.shadow.camera,{left:-sz,right:sz,top:sz,bottom:-sz,near:1,far:sz*4+600});sun.shadow.camera.updateProjectionMatrix()}
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(UP,0),ndc=new THREE.Vector2();
+function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const v=ray.ray.intersectPlane(plane,new THREE.Vector3());return v?{x:v.x,z:v.z}:null}
+function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
+
+/* ================= 界面 ================= */
+let tool='view',rtype='small',dmode='straight';
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+let toastT;function toast(s,bad){const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2000)}
+function hud(){const st=city.st;$('#money').textContent=(city.money<0?'-¥':'¥')+fmt(Math.abs(city.money));$('#money').style.color=city.money<0?'var(--bad)':'';
+ const ne=$('#net');ne.textContent=city.day>=30?(city.lastNet>=0?'+':'')+fmt(city.lastNet)+'/月':'';ne.style.color=city.lastNet>=0?'var(--good)':'var(--bad)';
+ $('#pop').textContent=fmt(st.pop);$('#date').textContent=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月`;
+ for(const k of['R','C','I','O']){const e=$('#d'+k),d=city.dem[k];e.style.height=Math.max(8,Math.abs(d)*100)+'%';e.style.opacity=d>0?1:0.3}
+ const pOK=st.pwU<=st.pwS-0.6||!city.bld.size,wOK=st.wtU<=st.wtS-0.6||!city.bld.size;
+ $('#util').innerHTML=`电力 <b class="${st.pwS-st.pwU<0.6?'no':''}">${st.pwU.toFixed(1)} / ${st.pwS} 兆瓦</b> · 供水 <b class="${st.wtS-st.wtU<0.6?'no':''}">${st.wtU.toFixed(1)} / ${st.wtS}</b>`;
+ if(tool==='view')$('#tip').textContent=advise()}
+function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.bld.values()){if(b.ab)ab++;else{if(!b.conn)nc++;else if(!b.pw)np++;else if(!b.wt)nw++}}
+ const zoned=city.cells.some(c=>c.zone),hasP=[...city.svc.values()].some(s=>SV[s.type].power),hasW=[...city.svc.values()].some(s=>SV[s.type].water);
+ if(net.segs.size<=1)return '先选“道路”，从城际公路的尽头开始修路';
+ if(!zoned)return '选“分区”，沿着道路刷住宅区';
+ if(!hasP)return '居民需要电：选“水电”，在路边建风力发电机或电厂';
+ if(!hasW)return '还缺水：在挨着河边或海边的路旁建水泵站';
+ if(st.pwS-st.pwU<0.6)return '电力不够了，新建筑停止增长，再建发电设施';
+ if(st.wtS-st.wtU<0.6)return '供水不够了，新建筑停止增长，再建水泵站';
+ if(nc)return `${nc} 栋建筑没连上城际公路，会被废弃`;
+ if(ab)return `${ab} 栋建筑已废弃，检查水电和道路`;
+ if(city.money<0)return '资金是负数了，先别扩建，等税收';
+ const d=city.dem,top=Object.entries(d).sort((a,b)=>b[1]-a[1])[0];
+ if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
+ return '城市在成长，看右上角哪种需求高就补哪种'}
+const TIPS={view:'',bull:'点一下要拆的道路、建筑或设施',zone:'选好类型，手指在道路两旁涂抹；离路越近的格子越先长出建筑',svc:'选好设施，按住拖到路边，松手建成',
+ straight:'按住拖动画直路，松手建成；点一下已有道路可改成当前类型',curve0:'第一下：从起点拖出弯道方向，松手',curve1:'第二下：拖到终点，松手建成',free:'用手指随意画出路线，松手建成'};
+function tipUpd(){if(tool==='view'){$('#tip').textContent=advise();return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';$('#tip').textContent=s}
+function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
+$('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d} · ¥${t.price}/米</small></button>`).join('');
+$('#modes').innerHTML=[['straight','直线'],['curve','曲线'],['free','自由']].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;rtype=b.dataset.k;document.querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
+$('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;document.querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
+let zsel='rl',ssel='wind';
+$('#zones').innerHTML=[...Object.entries(ZT).map(([k,z])=>`<button class="zb${k===zsel?' on':''}" data-k="${k}"><i style="background:${z.c}"></i>${z.n}</button>`),`<button class="zb" data-k="0"><i style="background:transparent;outline:2px solid #ff6b6b"></i>清除分区</button>`].join('');
+$('#zones').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zsel=b.dataset.k==='0'?0:b.dataset.k;document.querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b))};
+$('#svcs').innerHTML=Object.entries(SV).map(([k,v])=>`<button class="rt${k===ssel?' on':''}" data-k="${k}"><b>${v.n}</b><small>¥${fmt(v.cost)} · ${v.d2}</small></button>`).join('');
+$('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;ssel=b.dataset.k;$('#svcs').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b))};
+document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+$('#undo').onclick=undo;$('#cancel').onclick=()=>resetDraw();
+function setTool(t){tool=t;document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
+ const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
+ if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
+  e.innerHTML=`<h3>${z.n} · ${b.lv} 级</h3><p><span>${z.k==='R'?'居民':'岗位'}</span><b>${n}</b></p><p><span>电力</span>${yn(b.pw)}</p><p><span>供水</span>${yn(b.wt)}</p><p><span>连到城际公路</span>${yn(b.conn)}</p><p><span>地价</span><b>${city.landValue(b)}</b></p><p><span>状态</span><b>${b.ab?'已废弃':'正常'}</b></p>`;e.style.display='block';return}
+ if(h.svc){const v=h.svc,T=SV[v.type];showBox(v,'#ffd166',6);e.innerHTML=`<h3>${T.n}</h3><p><span>作用</span><b>${T.power?'发电 '+T.power+' 兆瓦':'供水 '+T.water}</b></p><p><span>维护费</span><b>¥${fmt(T.up)}/月</b></p><p><span>连到城际公路</span>${yn(v.conn)}</p>`;e.style.display='block';return}
+ const s=h.seg;
+ const T=RT[s.type],w=net.waterLen(s);ghostBox.visible=false;setGhost([net.curveOf(s)],T.w+2*T.side+1,'#ffd166');
+ e.innerHTML=`<h3>${T.n}</h3><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>限速</span><b>${T.speed} 公里/时</b></p>${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
+const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；风电和电厂发电，水泵站要建在挨着水的路边</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
+function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
+function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
+$('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 2 步原型：修路、分区、水电，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;
+ $('#rs').onclick=()=>{modal(`<h2>重新开始？</h2><p>现在修的路会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}};
+
+/* ================= 修路 ================= */
+let D={stage:0,a:null,ctrl:null,b:null,pts:null},plan=null;
+const snapR=()=>Math.max(6,cam.dist*0.03);
+function resetDraw(){D={stage:0,a:null,ctrl:null,b:null,pts:null};plan=null;if(tool!=='view')clearGhost();chip(null);tipUpd()}
+function snapEnd(p){const s=net.snap(p,snapR());if(s.node||s.seg||!D.a)return s;const dx=p.x-D.a.x,dz=p.z-D.a.z,L=Math.hypot(dx,dz),an=Math.atan2(dz,dx),st=Math.PI/12,sn=Math.round(an/st)*st;
+ return Math.abs(an-sn)<0.035?{x:D.a.x+Math.cos(sn)*L,z:D.a.z+Math.sin(sn)*L}:s}
+function curves(){if(!D.a)return[];
+ if(dmode==='straight')return D.b?[Bz.straight(D.a,D.b)]:[];
+ if(dmode==='curve')return D.stage===1&&D.b?[[{x:D.a.x,z:D.a.z},D.ctrl,{x:D.b.x,z:D.b.z}]]:[];
+ if(!D.pts||D.pts.length<3)return[];const pts=D.pts.slice();pts[0]={x:D.a.x,z:D.a.z};if(D.b)pts[pts.length-1]={x:D.b.x,z:D.b.z};return fitFree(pts)}
+function endSnap(){if(D.b)return D.b;const cs=curves();const e=cs[cs.length-1][2];return{x:e.x,z:e.z}}
+function updPlan(){const cs=curves(),T=RT[rtype],mk=[];
+ if(D.a)mk.push({x:D.a.x,z:D.a.z,r:(D.a.node||D.a.seg)?Math.max(3,cam.dist*0.012):0});
+ if(D.b&&(D.b.node||D.b.seg))mk.push({x:D.b.x,z:D.b.z,r:Math.max(3,cam.dist*0.012)});
+ if(dmode==='curve'&&D.ctrl){mk.push({line:1,a:D.a,b:D.ctrl});if(D.b)mk.push({line:1,a:D.ctrl,b:D.b});mk.push({x:D.ctrl.x,z:D.ctrl.z})}
+ const fm=mk.filter(m=>m.line||m.r!==0);
+ if(!cs.length){plan=null;setGhost([],0,'#fff',fm);if(dmode==='curve'&&D.stage===1)chip('拖到终点后松手',false,true);else chip(null);return}
+ plan=net.planBuild(cs,rtype,D.a,endSnap());const ok=plan.ok&&plan.cost<=city.money;
+ setGhost(cs,T.w+2*T.side,ok?'#5ef08a':'#ff4d4d',fm);
+ const base=`${T.n} · ${fmt(plan.len)} 米${plan.bridge>1?` · 桥 ${fmt(plan.bridge)} 米`:''} · ¥${fmt(plan.cost)}`;
+ chip(plan.ok?(plan.cost>city.money?'资金不足 · '+base:base):plan.reason,!ok,dmode==='curve')}
+function commit(){updPlan();const p=plan;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
+ if(city.roadHitsSvc(p.curves,p.type)){toast('会穿过公共设施，先拆掉设施',true);return}
+ pushUndo();net.applyPlan(p);city.money-=p.cost;afterChange(false,true);toast(`建成 ${RT[p.type].n} ${fmt(p.len)} 米`)}
+function upgradeAt(p){const s=net.pick(p,4);if(!s){toast('按住拖动来修路');return}if(s.locked){toast('城际公路不能改',true);return}const T=RT[rtype];
+ if(s.type===rtype){if(T.oneway){pushUndo();net.reverse(s.id);afterChange(false,true);toast('已调转行驶方向')}else toast('这段已经是'+T.n);return}
+ if(Bz.minR(net.curveOf(s))<T.minR){toast('这段弯太急，不能改成'+T.n,true);return}
+ const cost=Math.round(s.len*T.price*0.6);if(cost>city.money){toast('资金不足',true);return}
+ pushUndo();net.setType(s.id,rtype);city.money-=cost;afterChange(false,true);toast(`已改成${T.n}，花费 ¥${fmt(cost)}`)}
+let bullHit=null;
+function bullAt(p){bullHit=p?city.pickAt(p):null;ghostBox.visible=false;clearGhost();chip(null);if(!bullHit)return;
+ if(bullHit.seg){const g=bullHit.seg,T=RT[g.type];setGhost([net.curveOf(g)],T.w+2*T.side+1,g.locked?'#999':'#ff4d4d');chip(g.locked?'城际公路不能拆':`拆除 ${T.n} ${fmt(g.len)} 米`,g.locked);return}
+ const o=bullHit.bld||bullHit.svc;showBox(o,'#ff4d4d',bullHit.bld?(bTop.get(o.id)||8)+1:8);chip('拆除 '+(bullHit.bld?ZT[o.zn].n+'建筑':SV[o.type].n))}
+function bullUp(){const h=bullHit;bullHit=null;clearGhost();ghostBox.visible=false;chip(null);if(!h)return;
+ if(h.seg){if(h.seg.locked){toast('城际公路不能拆',true);return}pushUndo();net.removeSeg(h.seg.id);afterChange(false,true);toast('已拆除道路');return}
+ pushUndo();if(h.bld){city.removeBld(h.bld.id);toast('已拆除，分区还在，会重新长出建筑')}else{city.removeSvc(h.svc.id);toast('已拆除'+SV[h.svc.type].n)}afterChange()}
+function afterChange(full,roads){if(roads||full){buildRoads();if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();hud();save();if(full)resetDraw()}
+
+/* ---------- 分区和设施 ---------- */
+let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
+function zonePaint(p){if(!p)return;const n=city.paint([p],brushR(),zsel);zoneN+=n;setGhost([],0,'#fff',[{x:p.x,z:p.z,r:brushR()}]);if(n){drawCells();drawBuildings()}}
+function zoneDone(){if(zoneN){updateTrees();hud();save()}else{undoStack.pop();updUndo()}zoneN=0}
+let svcPlan=null;
+function svcAt(p){if(!p)return;svcPlan=city.planSvc(ssel,p);const T=SV[ssel];if(!svcPlan.b){ghostBox.visible=false;chip(svcPlan.reason,true);return}
+ const ok=svcPlan.ok&&T.cost<=city.money;showBox(svcPlan.b,ok?'#5ef08a':'#ff4d4d',ssel==='wind'?34:ssel==='coal'?20:6);
+ chip(svcPlan.ok?(T.cost>city.money?'资金不足 · ':'')+`${T.n} · ¥${fmt(T.cost)}${svcPlan.kill.length?` · 会拆掉 ${svcPlan.kill.length} 栋建筑`:''}`:svcPlan.reason,!ok)}
+function svcUp(){const p=svcPlan;svcPlan=null;ghostBox.visible=false;chip(null);if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
+ pushUndo();city.applySvc(p);afterChange();toast('建成'+SV[p.type].n)}
+
+/* ================= 触控 ================= */
+const ptr=new Map();let mode=null,last=null,gest=null,moved=0;
+const gp=e=>groundAt(e.clientX,e.clientY);
+function gInfo(){const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
+function drawDown(e){const p=gp(e);if(!p)return;
+ if(dmode==='curve'&&D.stage===1){D.b=net.snap(p,snapR());updPlan();return}
+ D.a=net.snap(p,snapR());D.b=null;D.ctrl=null;D.pts=[{x:D.a.x,z:D.a.z}];D.stage=0;updPlan()}
+function drawMove(e){const p=gp(e);if(!p||!D.a)return;
+ if(dmode==='straight')D.b=snapEnd(p);
+ else if(dmode==='curve'){if(D.stage===0)D.ctrl={x:p.x,z:p.z};else D.b=net.snap(p,snapR())}
+ else{const l=D.pts[D.pts.length-1];if(V.d(p,l)>=3)D.pts.push({x:p.x,z:p.z});D.b=net.snap(p,snapR());if(!D.b.node&&!D.b.seg)D.b=null}
+ updPlan()}
+function drawUp(e){
+ if(moved<8&&!(dmode==='curve'&&D.stage===1)){resetDraw();const p=gp(e);if(p)upgradeAt(p);return}
+ if(dmode==='curve'&&D.stage===0){if(D.ctrl&&V.d(D.a,D.ctrl)>5){D.stage=1;updPlan();tipUpd();return}resetDraw();return}
+ commit()}
+canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptr.size===1){moved=0;last={x:e.clientX,y:e.clientY};const ms=e.pointerType==='mouse';
+  if(ms&&e.button===2)mode='rotate';else if(ms&&e.button===1)mode='pan';else if(tool==='view')mode='pan';
+  else if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zonePaint(gp(e))}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
+ else if(ptr.size===2){if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){clearGhost();zoneDone()}mode='gesture';gest=gInfo()}
+ else mode='none'});
+canvas.addEventListener('pointermove',e=>{
+ if(!ptr.has(e.pointerId)){if(e.pointerType==='mouse'&&tool==='road'&&dmode==='curve'&&D.stage===1){const p=gp(e);if(p){D.b=net.snap(p,snapR());updPlan()}}return}
+ const pr=ptr.get(e.pointerId);moved+=Math.abs(e.clientX-pr.x)+Math.abs(e.clientY-pr.y);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(mode==='pan'){panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}
+ else if(mode==='rotate'){cam.yaw-=(e.clientX-last.x)*0.006;last={x:e.clientX,y:e.clientY};updCam()}
+ else if(mode==='draw')drawMove(e);
+ else if(mode==='bull')bullAt(gp(e));
+ else if(mode==='zone')zonePaint(gp(e));
+ else if(mode==='svc')svcAt(gp(e));
+ else if(mode==='gesture'&&ptr.size===2){const g=gInfo();cam.dist*=gest.d/g.d;let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;updCam();panBy(gest.mx,gest.my,g.mx,g.my);gest=g}});
+function up(e){if(!ptr.has(e.pointerId))return;const isUp=e.type==='pointerup';
+ if(ptr.size===1){if(mode==='draw'){if(isUp)drawUp(e);else if(!(dmode==='curve'&&D.stage===1))resetDraw()}
+  else if(mode==='bull'){if(isUp)bullUp();else bullAt(null)}
+  else if(mode==='zone'){clearGhost();zoneDone()}
+  else if(mode==='svc'){if(isUp)svcUp();else{svcPlan=null;ghostBox.visible=false;chip(null)}}
+  else if(mode==='pan'&&isUp&&moved<8&&tool==='view'){const p=gp(e);showInfo(p?city.pickAt(p):null)}}
+ ptr.delete(e.pointerId);if(!ptr.size)mode=null;else if(mode==='gesture')mode='none'}
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist*=1+e.deltaY*0.0012;updCam();if(D.a)updPlan()},{passive:false});
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;updCam()});
+
+/* ================= 启动 ================= */
+const had=load();if(!had)fresh();
+updCam();afterChange(true);updUndo();setTool('view');
+if(!had)modal(`<h2>天际小城</h2><p>第 2 步原型：城际公路从西边跨海进岛。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
+const SPD=[0,1,2,4],SPL=['暂停','1×','2×','4×'];let spd=1;$('#speed').onclick=()=>{spd=(spd+1)%4;$('#speed').textContent=SPL[spd]};
+let acc=0,prevT=performance.now();
+(function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;
+ if(SPD[spd]){acc+=dt*SPD[spd]*2;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
+ for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
+ renderer.render(scene,camera);requestAnimationFrame(loop)})();
+}
+try{main()}catch(err){const l=document.querySelector('#load');if(l)l.textContent='出错了：'+err.message;console.error(err)}
+}
+</script>
+</body>
+</html>

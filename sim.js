@@ -1,0 +1,287 @@
+// 天际小城 · 模拟层（只管“算”，不碰画面）
+// 道路网络、曲线几何、地形规则。可原样被任何渲染层调用。
+(function(G){
+'use strict';
+
+/* ---------- 道路类型 ---------- */
+const RT={
+ small:{n:'小路',d:'双向两车道',w:8,side:2.5,lanes:2,oneway:false,price:25,minR:10,speed:40},
+ main:{n:'主干道',d:'双向四车道',w:15,side:3,lanes:4,oneway:false,price:60,minR:22,speed:60},
+ one:{n:'单行道',d:'单向两车道',w:8,side:2.5,lanes:2,oneway:true,price:30,minR:10,speed:50},
+ hwy:{n:'高速',d:'单向三车道',w:12,side:0,lanes:3,oneway:true,price:120,minR:60,speed:100}
+};
+const MINANG=25*Math.PI/180;
+
+/* ---------- 几何工具 ---------- */
+const V={lerp:(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}),d:(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+function polyLen(p){let L=0;for(let i=1;i<p.length;i++)L+=V.d(p[i-1],p[i]);return L}
+function bbox(p,m){let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;for(const q of p){if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.z<z0)z0=q.z;if(q.z>z1)z1=q.z}return{x0:x0-m,z0:z0-m,x1:x1+m,z1:z1+m}}
+const bbOver=(a,b)=>a.x0<=b.x1&&b.x0<=a.x1&&a.z0<=b.z1&&b.z0<=a.z1;
+function segX(p1,p2,p3,p4){const d=(p2.x-p1.x)*(p4.z-p3.z)-(p2.z-p1.z)*(p4.x-p3.x);if(Math.abs(d)<1e-9)return null;
+ const u=((p3.x-p1.x)*(p4.z-p3.z)-(p3.z-p1.z)*(p4.x-p3.x))/d,v=((p3.x-p1.x)*(p2.z-p1.z)-(p3.z-p1.z)*(p2.x-p1.x))/d;
+ return u>=0&&u<1&&v>=0&&v<1?{u,v}:null}
+function distPoly(p,poly){let best={d:Infinity,i:0,f:0};for(let i=1;i<poly.length;i++){const a=poly[i-1],b=poly[i],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1e-9;
+ const f=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/l2,0,1),x=a.x+dx*f,z=a.z+dz*f,d=Math.hypot(p.x-x,p.z-z);if(d<best.d)best={d,i:i-1,f,x,z}}return best}
+
+const Bz={
+ pt(c,t){const u=1-t;return{x:u*u*c[0].x+2*u*t*c[1].x+t*t*c[2].x,z:u*u*c[0].z+2*u*t*c[1].z+t*t*c[2].z}},
+ tan(c,t){const u=1-t;let x=2*u*(c[1].x-c[0].x)+2*t*(c[2].x-c[1].x),z=2*u*(c[1].z-c[0].z)+2*t*(c[2].z-c[1].z);
+  if(Math.hypot(x,z)<1e-9){x=c[2].x-c[0].x;z=c[2].z-c[0].z}const l=Math.hypot(x,z)||1;return{x:x/l,z:z/l}},
+ split(c,t){const a=V.lerp(c[0],c[1],t),b=V.lerp(c[1],c[2],t),m=V.lerp(a,b,t);return[[c[0],a,m],[m,b,c[2]]]},
+ sub(c,t0,t1){if(t0>0){c=Bz.split(c,t0)[1];t1=(t1-t0)/(1-t0)}if(t1<1)c=Bz.split(c,t1)[0];return c},
+ poly(c,n){const o=[];for(let i=0;i<=n;i++)o.push(Bz.pt(c,i/n));return o},
+ len(c){return polyLen(Bz.poly(c,32))},
+ minR(c){const ddx=2*(c[2].x-2*c[1].x+c[0].x),ddz=2*(c[2].z-2*c[1].z+c[0].z);let m=Infinity;
+  for(let i=0;i<=24;i++){const t=i/24,u=1-t,dx=2*u*(c[1].x-c[0].x)+2*t*(c[2].x-c[1].x),dz=2*u*(c[1].z-c[0].z)+2*t*(c[2].z-c[1].z),sp=Math.hypot(dx,dz);
+   if(sp<1e-6)return 0;const k=Math.abs(dx*ddz-dz*ddx)/(sp*sp*sp);if(k>1e-9)m=Math.min(m,1/k)}return m},
+ straight:(a,b)=>[{x:a.x,z:a.z},V.lerp(a,b,0.5),{x:b.x,z:b.z}],
+ through:(a,m,b)=>[{x:a.x,z:a.z},{x:2*m.x-(a.x+b.x)/2,z:2*m.z-(a.z+b.z)/2},{x:b.x,z:b.z}]
+};
+
+/* 自由画线：平滑采样点，拟合成一串二次曲线 */
+function fitFree(pts,piece=45){
+ if(pts.length<2)return[];
+ const sm=pts.map((p,i)=>{if(i===0||i===pts.length-1)return p;let x=0,z=0,n=0;for(let k=Math.max(0,i-2);k<=Math.min(pts.length-1,i+2);k++){x+=pts[k].x;z+=pts[k].z;n++}return{x:x/n,z:z/n}});
+ const cum=[0];for(let i=1;i<sm.length;i++)cum.push(cum[i-1]+V.d(sm[i-1],sm[i]));
+ const L=cum[cum.length-1];if(L<1)return[];
+ const n=Math.max(1,Math.round(L/piece)),at=s=>{let i=1;while(i<cum.length-1&&cum[i]<s)i++;const f=(s-cum[i-1])/((cum[i]-cum[i-1])||1);return V.lerp(sm[i-1],sm[i],clamp(f,0,1))};
+ const out=[];for(let k=0;k<n;k++){const a=at(L*k/n),m=at(L*(k+0.5)/n),b=at(L*(k+1)/n);out.push(Bz.through(a,m,b))}
+ return out}
+
+/* ---------- 地形（岛屿、河流、海岸） ---------- */
+const sm01=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const riverX=z=>230+120*Math.sin(z/330)+40*Math.sin(z/120+1);
+const coastX=z=>1150+70*Math.sin(z/210)+30*Math.sin(z/77);
+function height(x,z){let h=0;
+ const dr=Math.abs(x-riverX(z));if(dr<50)h=Math.min(h,-4*sm01((50-dr)/14));
+ const ds=x-coastX(z);if(ds>-10)h=Math.min(h,-5*sm01((ds+10)/50));
+ const e=Math.max(Math.abs(z)-(1650+40*Math.sin(x/190)),-x-(1700+40*Math.sin(z/170)));if(e>-20)h=Math.min(h,-5*sm01((e+20)/60));
+ return h}
+const isWater=p=>height(p.x,p.z)<-0.6;
+const TILE=1000;
+function tileOf(p){return{i:Math.floor((p.x+1500)/TILE),j:Math.floor((p.z+1500)/TILE)}}
+
+/* ---------- 道路网络 ---------- */
+class Net{
+ constructor(){this.nodes=new Map();this.segs=new Map();this.nid=1;this.unlocked=new Set(['1,1'])}
+ inBounds(p){const t=tileOf(p);return t.i>=0&&t.j>=0&&t.i<3&&t.j<3&&this.unlocked.has(t.i+','+t.j)}
+ addNode(x,z){const id=this.nid++;this.nodes.set(id,{id,x,z,segs:new Set()});return id}
+ nodeAt(x,z){for(const n of this.nodes.values())if(Math.hypot(n.x-x,n.z-z)<1)return n.id;return this.addNode(x,z)}
+ curveOf(s){const a=this.nodes.get(s.a),b=this.nodes.get(s.b);return[{x:a.x,z:a.z},{x:s.cx,z:s.cz},{x:b.x,z:b.z}]}
+ _cache(s){const c=this.curveOf(s);s.len=Bz.len(c);s.pn=clamp(Math.ceil(s.len/8),12,160);s.poly=Bz.poly(c,s.pn);s.bb=bbox(s.poly,0)}
+ addSeg(a,b,ctrl,type,locked){const id=this.nid++,s={id,a,b,cx:ctrl.x,cz:ctrl.z,type,locked:!!locked};this.segs.set(id,s);
+  this.nodes.get(a).segs.add(id);this.nodes.get(b).segs.add(id);this._cache(s);return s}
+ removeSeg(id,keep){const s=this.segs.get(id);if(!s)return;this.segs.delete(id);
+  for(const n of[s.a,s.b]){const nd=this.nodes.get(n);if(!nd)continue;nd.segs.delete(id);if(!keep&&!nd.segs.size)this.nodes.delete(n)}}
+ between(a,b){for(const id of this.nodes.get(a).segs){const s=this.segs.get(id);if((s.a===a&&s.b===b)||(s.a===b&&s.b===a))return s}return null}
+ outDir(id,node){const s=this.segs.get(id),c=this.curveOf(s);if(s.a===node)return Bz.tan(c,0);const t=Bz.tan(c,1);return{x:-t.x,z:-t.z}}
+ setType(id,type){const s=this.segs.get(id);s.type=type;this._cache(s)}
+ reverse(id){const s=this.segs.get(id);[s.a,s.b]=[s.b,s.a];this._cache(s)}
+ waterLen(s){let w=0;for(let i=1;i<s.poly.length;i++)if(isWater(V.lerp(s.poly[i-1],s.poly[i],0.5)))w+=V.d(s.poly[i-1],s.poly[i]);return w}
+ stats(){let len=0,junc=0;for(const s of this.segs.values())len+=s.len;for(const n of this.nodes.values())if(n.segs.size>=3)junc++;return{len,junc}}
+
+ /* 吸附：优先吸到节点，其次吸到路段上 */
+ snap(p,r){let best=null,bd=r;
+  for(const n of this.nodes.values()){const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best={node:n.id,x:n.x,z:n.z}}}
+  if(best)return best;
+  let bs=null;bd=Infinity;
+  for(const s of this.segs.values()){const lim=r+RT[s.type].w/2;if(p.x<s.bb.x0-lim||p.x>s.bb.x1+lim||p.z<s.bb.z0-lim||p.z>s.bb.z1+lim)continue;
+   const h=distPoly(p,s.poly);if(h.d<lim&&h.d<bd){bd=h.d;bs={s,h}}}
+  if(bs){const t=(bs.h.i+bs.h.f)/bs.s.pn,P=Bz.pt(this.curveOf(bs.s),t);
+   for(const n of[bs.s.a,bs.s.b]){const nd=this.nodes.get(n);if(Math.hypot(nd.x-P.x,nd.z-P.z)<8)return{node:n,x:nd.x,z:nd.z}}
+   return{seg:bs.s.id,t,x:P.x,z:P.z}}
+  return{x:p.x,z:p.z}}
+ pick(p,extra){let best=null,bd=Infinity;
+  for(const s of this.segs.values()){const lim=RT[s.type].w/2+extra;if(p.x<s.bb.x0-lim||p.x>s.bb.x1+lim||p.z<s.bb.z0-lim||p.z>s.bb.z1+lim)continue;
+   const d=distPoly(p,s.poly).d;if(d<lim&&d<bd){bd=d;best=s}}return best}
+
+ /* 规划：检查能不能修、算出路口切分，但不改动网络 */
+ planBuild(curves,type,sA,sB){
+  const T=RT[type],R={ok:false,reason:'',cost:0,len:0,bridge:0,curves,type};const n=curves.length;if(!n)return R;
+  const polys=[];let total=0,bridge=0;
+  for(const c of curves){const L=Bz.len(c),p=Bz.poly(c,clamp(Math.ceil(L/3),8,200));polys.push(p);
+   for(let i=1;i<p.length;i++){const d=V.d(p[i-1],p[i]);total+=d;if(isWater(V.lerp(p[i-1],p[i],0.5)))bridge+=d}}
+  R.len=total;R.bridge=bridge;R.cost=Math.round((total-bridge)*T.price+bridge*T.price*3);
+  if(total<6){R.reason='路太短了';return R}
+  for(const p of polys)for(const q of p)if(!this.inBounds(q)){R.reason='超出可建区域';return R}
+  for(const c of curves)if(Bz.minR(c)<T.minR){R.reason='弯太急了，'+T.n+'转弯半径至少 '+T.minR+' 米';return R}
+  const splits=new Map();let kc=0;
+  const splitRef=(s,t,x,z)=>{for(const id of[s.a,s.b]){const nd=this.nodes.get(id);if(Math.hypot(nd.x-x,nd.z-z)<6)return{node:id}}
+   let arr=splits.get(s.id);if(!arr)splits.set(s.id,arr=[]);for(const e of arr)if(Math.hypot(e.x-x,e.z-z)<6)return{split:e.key};
+   const key='k'+(kc++),P=Bz.pt(this.curveOf(s),t);arr.push({t,key,x:P.x,z:P.z});return{split:key}};
+  const refOf=sn=>sn.node?{node:sn.node}:sn.seg?splitRef(this.segs.get(sn.seg),sn.t,sn.x,sn.z):{free:{x:sn.x,z:sn.z}};
+  const angOK=(d,dirs)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=MINANG);
+  const A=curves[0][0],B=curves[n-1][2];
+  for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
+   const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
+   if(sn.node){const nd=this.nodes.get(sn.node);if(nd.segs.size>=6){R.reason='这个路口连的路太多了';return R}
+    if(!angOK(d,[...nd.segs].map(id=>this.outDir(id,sn.node)))){R.reason='和已有道路夹角太小';return R}}
+   else if(sn.seg){const s=this.segs.get(sn.seg),u=Bz.tan(this.curveOf(s),sn.t);if(!angOK(d,[u,{x:-u.x,z:-u.z}])){R.reason='和已有道路夹角太小';return R}}}
+  if(sA.node&&sB.node&&sA.node===sB.node&&n===1){R.reason='起点和终点是同一个路口';return R}
+  const cuts=curves.map(()=>[]),skips=[];
+  for(const[sn,P]of[[sA,A],[sB,B]])if(sn.node||sn.seg)skips.push({x:P.x,z:P.z,r:32});
+  for(let i=0;i<n;i++){const p=polys[i],bb=bbox(p,0),c=curves[i];
+   for(const s of this.segs.values()){if(!bbOver(bb,s.bb))continue;const q=s.poly,cs=this.curveOf(s);
+    for(let a=1;a<p.length;a++){const sa={x0:Math.min(p[a-1].x,p[a].x),x1:Math.max(p[a-1].x,p[a].x),z0:Math.min(p[a-1].z,p[a].z),z1:Math.max(p[a-1].z,p[a].z)};
+     if(!bbOver(sa,s.bb))continue;
+     for(let b=1;b<q.length;b++){const h=segX(p[a-1],p[a],q[b-1],q[b]);if(!h)continue;
+      const x=p[a-1].x+(p[a].x-p[a-1].x)*h.u,z=p[a-1].z+(p[a].z-p[a-1].z)*h.u,X={x,z};
+      if((sA.node||sA.seg)&&V.d(X,A)<6)continue;if((sB.node||sB.seg)&&V.d(X,B)<6)continue;
+      const tn=(a-1+h.u)/(p.length-1),to=(b-1+h.v)/s.pn,dn=Bz.tan(c,tn),dold=Bz.tan(cs,to);
+      const ang=Math.acos(clamp(Math.abs(dn.x*dold.x+dn.z*dold.z),0,1));
+      if(ang<MINANG){R.reason='和已有道路夹角太小';return R}
+      const ref=splitRef(s,to,x,z),r=Math.min(60,(T.w+RT[s.type].w)/2/Math.sin(ang)+4);
+      cuts[i].push({t:tn,ref,x,z});skips.push({x,z,r})}}}}
+  const joints=new Array(n+1).fill(null);joints[0]=refOf(sA);joints[n]=refOf(sB);
+  for(let i=0;i<n;i++){cuts[i].sort((a,b)=>a.t-b.t);const keep=[];
+   for(const c of cuts[i]){if(keep.length&&V.d(keep[keep.length-1],c)<5)continue;
+    if(i>0&&!joints[i]&&V.d(c,curves[i][0])<5){joints[i]=c.ref;continue}
+    if(i<n-1&&!joints[i+1]&&V.d(c,curves[i][2])<5){joints[i+1]=c.ref;continue}
+    keep.push(c)}cuts[i]=keep}
+  for(const p of polys)for(const q of p){if(skips.some(k=>V.d(k,q)<k.r))continue;
+   for(const s of this.segs.values()){const hw=(T.w+RT[s.type].w)/2+0.5;if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
+    if(distPoly(q,s.poly).d<hw){R.reason='离已有道路太近';return R}}}
+  R.ok=true;R.splits=splits;R.cuts=cuts;R.joints=joints;return R}
+
+ /* 执行规划 */
+ applyPlan(R){if(!R||!R.ok)return false;const keyNode=new Map();
+  for(const[sid,arr]of R.splits){const s=this.segs.get(sid);if(!s)continue;const c=this.curveOf(s);arr.sort((a,b)=>a.t-b.t);
+   const ids=[s.a],ts=[0];for(const e of arr){const id=this.addNode(e.x,e.z);keyNode.set(e.key,id);ids.push(id);ts.push(e.t)}ids.push(s.b);ts.push(1);
+   this.removeSeg(sid,true);for(let k=0;k<ids.length-1;k++){const sc=Bz.sub(c,ts[k],ts[k+1]);this.addSeg(ids[k],ids[k+1],sc[1],s.type,s.locked)}}
+  const res=r=>r.node?r.node:r.split?keyNode.get(r.split):this.nodeAt(r.free.x,r.free.z);
+  const n=R.curves.length,J=R.joints.map((r,i)=>r?res(r):this.nodeAt(R.curves[i][0].x,R.curves[i][0].z));
+  for(let i=0;i<n;i++){const c=R.curves[i],pts=[{t:0,id:J[i]},...R.cuts[i].map(k=>({t:k.t,id:res(k.ref)})),{t:1,id:J[i+1]}];
+   for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1];if(a.id===b.id||b.t-a.t<1e-4||this.between(a.id,b.id))continue;
+    this.addSeg(a.id,b.id,Bz.sub(c,a.t,b.t)[1],R.type)}}
+  for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);
+  return true}
+
+ serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
+  segs:[...this.segs.values()].map(s=>[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0])}}
+ static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z]of o.nodes)N.nodes.set(id,{id,x,z,segs:new Set()});
+  for(const[id,a,b,cx,cz,type,lk]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk};N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
+ static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);return N}
+}
+
+/* ================= 第 2 步：分区、建筑、水电 ================= */
+const ZT={
+ rl:{n:'低密住宅',c:'#7bd389',dep:2,per:[0,3,4,5],k:'R'},
+ rh:{n:'高密住宅',c:'#2e9e57',dep:3,per:[0,12,20,30],k:'R'},
+ c:{n:'商业',c:'#5aa8ef',dep:2,per:[0,4,6,8],k:'C'},
+ i:{n:'工业',c:'#f0c04c',dep:4,per:[0,5,7,9],k:'I'},
+ o:{n:'办公',c:'#a58cf0',dep:3,per:[0,7,11,16],k:'O'}
+};
+const SV={
+ wind:{n:'风力发电机',w:1,d:1,cost:2500,up:150,power:6,d2:'发电 6 兆瓦'},
+ coal:{n:'燃煤电厂',w:4,d:4,cost:20000,up:1200,power:45,d2:'发电 45 兆瓦，有污染'},
+ pump:{n:'水泵站',w:2,d:2,cost:6000,up:400,water:60,d2:'供水 60，要建在水边'}
+};
+const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
+const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
+function rectPts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[];for(const u of[-0.5,0,0.5])for(const v of[-0.5,0,0.5])o.push({x:b.x+u*b.W*c+v*b.D*s,z:b.z-u*b.W*s+v*b.D*c});return o}
+function inRect(p,b,m){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.ang),s=Math.sin(b.ang),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<=b.W/2+m&&Math.abs(lz)<=b.D/2+m}
+const rectHit=(a,b)=>rectPts(a).some(p=>inRect(p,b,-0.3))||rectPts(b).some(p=>inRect(p,a,-0.3));
+function arcAt(c,len){const n=clamp(Math.ceil(len/2),8,1200),P=[],S=[0];for(let i=0;i<=n;i++){const p=Bz.pt(c,i/n);P.push(p);if(i)S.push(S[i-1]+V.d(P[i-1],p))}
+ return s=>{let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m]<=s)lo=m;else hi=m}const f=clamp((s-S[lo])/((S[hi]-S[lo])||1),0,1),a=P[lo],b=P[hi],l=V.d(a,b)||1;
+  return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,tx:(b.x-a.x)/l,tz:(b.z-a.z)/l}}}
+
+class City{
+ constructor(net){this.net=net;this.cells=[];this.cmap=new Map();this.cgrid=new Map();this.bld=new Map();this.svc=new Map();this.bid=1;this.day=0;this.money=150000;this.lastNet=0;
+  this.dem={R:1,C:1,I:1,O:-1};this.st={pop:0,jC:0,jI:0,jO:0,pwS:0,pwU:0,wtS:0,wtU:0,inc:0,exp:0};this.conn=new Set()}
+ seg(id){return this.net.segs.get(id)}
+ roadClear(p,m){for(const s of this.net.segs.values()){const h=segHalf(s)+m;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;if(distPoly(p,s.poly).d<h)return false}return true}
+ nearSeg(p,r,noHwy){let best=null,bd=r;for(const s of this.net.segs.values()){if(noHwy&&s.type==='hwy')continue;const h=segHalf(s)+bd;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;const q=distPoly(p,s.poly),d=q.d-segHalf(s);if(d<bd){bd=d;best={s,q,d}}}return best}
+ inSvc(p,m){for(const b of this.svc.values())if(inRect(p,b,m||0))return b;return null}
+ footOK(b){for(const p of rectPts(b)){if(!this.net.inBounds(p)||height(p.x,p.z)<-0.2||!this.roadClear(p,-0.8))return false}
+  const c=Math.cos(b.ang),s=Math.sin(b.ang),f={x:b.x-0.5*b.D*s,z:b.z-0.5*b.D*c},ns=this.nearSeg(f,4,true);if(!ns)return false;b.seg=ns.s.id;return true}
+ connect(){const net=this.net;let ent=null;for(const s of net.segs.values())if(s.locked){for(const id of[s.a,s.b]){const n=net.nodes.get(id);if(!ent||n.x<ent.x)ent=n}}
+  const seen=new Set(),conn=new Set();if(ent){const st=[ent.id];seen.add(ent.id);while(st.length){const id=st.pop();for(const sid of net.nodes.get(id).segs){conn.add(sid);const s=net.segs.get(sid),o=s.a===id?s.b:s.a;if(!seen.has(o)){seen.add(o);st.push(o)}}}}
+  this.conn=conn;for(const b of this.bld.values())b.conn=conn.has(b.seg)?1:0;for(const b of this.svc.values())b.conn=conn.has(b.seg)?1:0}
+ trimOf(nd){let m=0;for(const id of nd.segs)m=Math.max(m,segHalf(this.seg(id)));return m+3}
+ /* 沿路生成分区格子；道路变化后调用，旧分区按位置继承 */
+ regen(){const net=this.net,old=new Map(),gk=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
+  for(const c of this.cells)if(c.zone){const k=gk(c.x,c.z);(old.get(k)||old.set(k,[]).get(k)).push(c)}
+  const findOld=(x,z)=>{let best=null,bd=5;const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=old.get((gx+a)+','+(gz+b));if(arr)for(const c of arr){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}return best};
+  for(const[id,b]of this.svc)if(!this.footOK(b))this.svc.delete(id);
+  for(const[id,b]of this.bld)if(!this.footOK(b)||[...this.svc.values()].some(v=>rectHit(v,b)))this.bld.delete(id);
+  const cells=[],cmap=new Map(),grid=new Map();
+  const near=(x,z)=>{const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=grid.get((gx+a)+','+(gz+b));if(arr)for(const c of arr)if(Math.hypot(c.x-x,c.z-z)<7.2)return true}return false};
+  for(const s of net.segs.values()){if(s.type==='hwy')continue;const T=RT[s.type],at=arcAt(net.curveOf(s),s.len),na=net.nodes.get(s.a),nb=net.nodes.get(s.b);
+   const t0=(na.segs.size>=3?this.trimOf(na):0)+4,t1=s.len-(nb.segs.size>=3?this.trimOf(nb):0)-4;let i=0;
+   for(let st=t0;st<=t1;st+=8,i++){const q=at(st),nx=-q.tz,nz=q.tx;
+    for(const side of[1,-1])for(let d=1;d<=4;d++){const off=T.w/2+T.side+4+8*(d-1),x=q.x+nx*side*off,z=q.z+nz*side*off,P={x,z};
+     if(!net.inBounds(P)||height(x,z)<-0.2||height(x+nx*side*3.5,z+nz*side*3.5)<-0.2||near(x,z)||!this.roadClear(P,3.6)||this.inSvc(P,1))break;
+     const cell={x,z,ang:Math.atan2(nx*side,nz*side),seg:s.id,side,i,d,zone:0,b:0},o=findOld(x,z);if(o)cell.zone=o.zone;
+     cells.push(cell);cmap.set(ck(s.id,side,i,d),cell);const k=gk(x,z);(grid.get(k)||grid.set(k,[]).get(k)).push(cell)}}}
+  this.cells=cells;this.cmap=cmap;this.cgrid=grid;this.occupy();this.connect()}
+ cellsNear(p,r){const o=[],g=Math.ceil(r/8),gx=Math.floor(p.x/8),gz=Math.floor(p.z/8);for(let a=-g;a<=g;a++)for(let b=-g;b<=g;b++){const arr=this.cgrid.get((gx+a)+','+(gz+b));if(arr)for(const c of arr)if(Math.hypot(c.x-p.x,c.z-p.z)<=r)o.push(c)}return o}
+ occupy(){for(const c of this.cells)c.b=0;for(const b of this.bld.values()){for(const c of this.cellsNear(b,Math.hypot(b.W,b.D)/2+1))if(inRect(c,b,-0.5))c.b=b.id}}
+ /* 涂分区：zone 为 0 表示清除 */
+ paint(pts,r,zone){let n=0;const kill=new Set();
+  for(const p of pts)for(const c of this.cellsNear(p,r)){if(c.zone===zone)continue;c.zone=zone;n++;if(c.b){const b=this.bld.get(c.b);if(b&&b.zn!==zone)kill.add(b.id)}}
+  for(const id of kill)this.bld.delete(id);if(kill.size)this.occupy();return n}
+ cap(b){return b.ab?0:Math.round(ZT[b.zn].per[b.lv]*(b.W/8)*(b.D/8))}
+ need(b){const n=this.cap(b),k=ZT[b.zn].k;return k==='R'?{p:n*0.012,w:n*0.015}:{p:n*(k==='I'?0.035:0.025),w:n*0.012}}
+ landValue(b){let v=40;const k=ZT[b.zn].k;
+  for(let a=0;a<8;a++){const an=a*Math.PI/4;if(height(b.x+Math.cos(an)*45,b.z+Math.sin(an)*45)<-0.6){v+=12;break}}
+  if(k!=='I'){let ind=0,com=0;for(const o of this.bld.values()){const d=Math.hypot(o.x-b.x,o.z-b.z);if(d>90||o===b)continue;if(o.zn==='i')ind++;else if(o.zn==='c'&&d<60)com++}v-=Math.min(25,ind*3);if(k==='R')v+=Math.min(8,com)}
+  for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='coal'&&d<220)v-=20;if(s.type==='wind'&&d<40)v-=5}
+  const h=this.nearSeg(b,40,false);if(h&&h.s.type==='hwy')v-=10;
+  return clamp(Math.round(v),0,100)}
+ lvCap(b){const k=ZT[b.zn].k,p=this.st.pop;if(k==='I')return p<300?1:p<1500?2:3;const v=this.landValue(b);let c=v<40?1:v<55?2:3;if(p<150)c=1;else if(p<800)c=Math.min(c,2);return c}
+ tryBuild(c){const z=ZT[c.zone];let dep=0;for(let d=1;d<=z.dep;d++){const cc=this.cmap.get(ck(c.seg,c.side,c.i,d));if(!cc||cc.zone!==c.zone||cc.b)break;dep++}
+  if(!dep)return null;if(c.zone==='rl')dep=Math.min(dep,1+(Math.random()<0.6?1:0));
+  let w=1;if(c.zone!=='rl'||Math.random()<0.25){let ok=true;for(let d=1;d<=dep;d++){const cc=this.cmap.get(ck(c.seg,c.side,c.i+1,d));if(!cc||cc.zone!==c.zone||cc.b){ok=false;break}}if(ok&&Math.random()<0.7)w=2}
+  const cs=[];for(let j=0;j<w;j++)for(let d=1;d<=dep;d++)cs.push(this.cmap.get(ck(c.seg,c.side,c.i+j,d)));
+  let x=0,zz=0;for(const q of cs){x+=q.x;zz+=q.z}x/=cs.length;zz/=cs.length;
+  const b={id:this.bid++,zn:c.zone,lv:1,x,z:zz,ang:c.ang,W:w*8,D:dep*8,v:Math.floor(Math.random()*4),seg:c.seg,bad:0,ab:0,conn:1,pw:0,wt:0};
+  this.bld.set(b.id,b);for(const q of cs)q.b=b.id;return b}
+ alloc(){let ps=0,ws=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=SV[s.type].power||0;ws+=SV[s.type].water||0}
+  let pu=0,wu=0;const ids=[...this.bld.keys()].sort((a,b)=>a-b);
+  for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn){b.pw=b.wt=0;continue}
+   if(pu+n.p<=ps){pu+=n.p;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0}
+  Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu})}
+ stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
+  Object.assign(this.st,{pop,jC,jI,jO});const wk=pop*0.6,cl=v=>clamp(v,-1,1);
+  this.dem={R:cl(((jC+jI+jO)*1.1+50-wk)/(wk*0.5+50)),C:cl((pop*0.12+15-jC)/(pop*0.12+15)),I:cl((pop*0.22+20-jI)/(pop*0.22+20)),O:cl((pop*0.1-30-jO)/(pop*0.1+20))}}
+ /* 过一天；返回画面是否需要重建 */
+ tick(){this.day++;this.alloc();this.stats();let ch=false;
+  for(const[id,b]of this.bld){if(!b.conn||!b.pw||!b.wt){b.bad++;if(b.bad>45&&!b.ab){b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
+   else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.lv<3&&this.dem[ZT[b.zn].k]>0&&Math.random()<0.006&&this.lvCap(b)>b.lv){b.lv++;ch=true}}}
+  const sp=this.st.pwS-this.st.pwU,sw=this.st.wtS-this.st.wtU;
+  if(sp>0.6&&sw>0.6){const cand=this.cells.filter(c=>c.d===1&&c.zone&&!c.b&&this.conn.has(c.seg));
+   for(let k=0;k<3+Math.floor(cand.length/60)&&cand.length;k++){const c=cand[Math.floor(Math.random()*cand.length)];if(c.b)continue;const d=this.dem[ZT[c.zone].k];if(d<=0||Math.random()>d+0.15)continue;if(this.tryBuild(c))ch=true}}
+  if(ch){this.occupy();this.alloc();this.stats()}
+  if(this.day%30===0)this.monthly();
+  return ch}
+ monthly(){const s=this.st;let up=0;for(const v of this.svc.values())up+=SV[v.type].up;let rl=0;for(const g of this.net.segs.values())if(!g.locked)rl+=g.len;
+  s.inc=Math.round(s.pop*1.8+s.jC*2.4+s.jI*2.0+s.jO*3.0);s.exp=Math.round(up+rl*0.03);this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
+ /* 公共设施：贴着最近的道路放 */
+ planSvc(type,p){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost};const ns=this.nearSeg(p,50,true);if(!ns){R.reason='要建在道路旁边';return R}
+  const s=ns.s,c=this.net.curveOf(s),t=(ns.q.i+ns.q.f)/s.pn,q=Bz.pt(c,t),tg=Bz.tan(c,t),n={x:-tg.z,z:tg.x},side=Math.sign((p.x-q.x)*n.x+(p.z-q.z)*n.z)||1;
+  const W=T.w*8,D=T.d*8,off=segHalf(s)+0.6+D/2,b={type,x:q.x+n.x*side*off,z:q.z+n.z*side*off,ang:Math.atan2(n.x*side,n.z*side),W,D};R.b=b;
+  for(const pt of rectPts(b)){if(!this.net.inBounds(pt)){R.reason='超出可建区域';return R}if(height(pt.x,pt.z)<-0.2){R.reason='不能建在水上';return R}if(!this.roadClear(pt,0.3)){R.reason='和道路重叠';return R}}
+  if(!this.footOK(b)){R.reason='要建在道路旁边';return R}
+  for(const o of this.svc.values())if(rectHit(o,b)){R.reason='和其他设施重叠';return R}
+  if(T.water){let w=false;const cc=Math.cos(b.ang),ss=Math.sin(b.ang);for(let k=1;k<=5&&!w;k++)for(const u of[-0.5,0,0.5]){const v=0.5+k*6/D;if(height(b.x+u*W*cc+v*D*ss,b.z-u*W*ss+v*D*cc)<-0.6){w=true;break}}if(!w){R.reason='水泵站要建在河边或海边，背面朝水';return R}}
+  R.kill=[...this.bld.values()].filter(o=>rectHit(o,b)).map(o=>o.id);R.ok=true;return R}
+ applySvc(R){if(!R.ok)return false;for(const id of R.kill)this.bld.delete(id);const b={id:this.bid++,...R.b};this.svc.set(b.id,b);this.money-=R.cost;this.regen();this.alloc();this.stats();return true}
+ roadHitsSvc(curves,type){const hw=RT[type].w/2+RT[type].side;for(const c of curves){const p=Bz.poly(c,clamp(Math.ceil(Bz.len(c)/3),8,200));for(const q of p)if(this.inSvc(q,hw))return true}return false}
+ pickAt(p){for(const s of this.svc.values())if(inRect(p,s,1))return{svc:s};for(const b of this.bld.values())if(inRect(p,b,0.5))return{bld:b};const s=this.net.pick(p,4);return s?{seg:s}:null}
+ removeBld(id){this.bld.delete(id);this.occupy()}
+ removeSvc(id){this.svc.delete(id);this.regen();this.alloc();this.stats()}
+ serialize(){return{net:this.net.serialize(),day:this.day,money:Math.round(this.money),ln:this.lastNet,bid:this.bid,
+  z:this.cells.filter(c=>c.zone).map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),c.zone]),
+  b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab]),
+  s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D])}}
+ static load(o){const C=new City(Net.load(o.net));C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
+  C.cells=(o.z||[]).map(([x,z,zone])=>({x,z,zone}));
+  for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab]of o.b||[])C.bld.set(id,{id,zn,lv,x,z,ang,W,D,v,bad,ab,conn:1,pw:1,wt:1});
+  for(const[id,type,x,z,ang,W,D]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D});
+  C.regen();C.alloc();C.stats();return C}
+ static fresh(){const C=new City(Net.fresh());C.regen();return C}
+}
+
+G.SIM={RT,Bz,V,Net,City,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect};
+})(typeof window!=='undefined'?window:globalThis);
