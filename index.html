@@ -370,7 +370,7 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  const d=city.dem,top=Object.entries(d).sort((a,b)=>b[1]-a[1])[0];
  if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
  return '城市在成长，看右上角哪种需求高就补哪种'}
-const TIPS={view:'',bull:'点一下要拆的道路、建筑或设施',zone:'选好类型，手指在道路两旁涂抹；离路越近的格子越先长出建筑',svc:'选好设施，按住拖到路边，松手建成',
+const TIPS={view:'',bull:'点一下要拆的道路、建筑或设施',zone:'选好类型，手指在道路两旁涂抹；离路越近的格子越先长出建筑',svc:'先点选一种设施，再在地图上靠近道路的地方按住，拖到合适位置松手',
  straight:'按住拖动画直路，松手建成；点一下已有道路可改成当前类型',curve0:'第一下：从起点拖出弯道方向，松手',curve1:'第二下：拖到终点，松手建成',free:'用手指随意画出路线，松手建成'};
 function tipUpd(){if(tool==='view'){$('#tip').textContent=advise();return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';$('#tip').textContent=s}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
@@ -394,7 +394,7 @@ function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool===
  const s=h.seg;
  const T=RT[s.type],w=net.waterLen(s);ghostBox.visible=false;setGhost([net.curveOf(s)],T.w+2*T.side+1,'#ffd166');
  e.innerHTML=`<h3>${T.n}</h3><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>限速</span><b>${T.speed} 公里/时</b></p>${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
-const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；风电和电厂发电，水泵站要建在挨着水的路边</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
+const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；先点选设施，再在地图上路边按住拖动、松手建成。水泵站建在河边或海边的路旁，可以伸进水里</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
 $('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 2 步原型：修路、分区、水电，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;
