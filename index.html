@@ -46,7 +46,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div id="stats" class="pn">
     <div class="st"><span>资金 <em id="net"></em></span><b id="money">¥0</b></div>
     <div class="st"><span>人口</span><b id="pop">0</b></div>
-    <div class="st"><span>日期</span><b id="date">1年1月</b></div>
+    <div class="st"><span>日期 <em id="ctime" style="font-style:normal"></em></span><b id="date">1年1月</b></div>
     <div id="rci" title="需求：住宅、商业、工业、办公"><div class="bar"><div><i id="dR" style="background:#6bd17a"></i></div>住</div><div class="bar"><div><i id="dC" style="background:#5aa8ef"></i></div>商</div><div class="bar"><div><i id="dI" style="background:#f0c04c"></i></div>工</div><div class="bar"><div><i id="dO" style="background:#a58cf0"></i></div>办</div></div>
   </div>
   <div class="side"><button class="pn hb" id="speed">1×</button><button class="pn hb" id="menuBtn">菜单</button></div>
@@ -304,7 +304,8 @@ const ARCH={
 };
 const WALL={rl:['#efe6d6','#e8d9c2','#f3efe8','#dfe5e8','#ecd5c4'],rh:['#d9d4cb','#cbc7c0','#e6e1d8','#c9cfd6'],c:['#d8e6f2','#efe6d8','#dcdcdc','#f2e2d2'],i:['#c9bea4','#b9b3a5','#a8a59c'],o:['#a9c6e0','#8fb0d2','#bccfe2','#86a6c6']};
 const ROOFC=['#a2533f','#7c4a3a','#56616e','#8a6a4a','#6b5a4e'];
-const bodyMat=new THREE.MeshLambertMaterial({map:winTex}),roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
+const litTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,64);g.fillStyle='#ffcf7a';g.fillRect(12,16,40,30);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const bodyMat=new THREE.MeshLambertMaterial({map:winTex,emissive:0xffffff,emissiveMap:litTex,emissiveIntensity:0}),roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
 const pools={};
 function pool(key,geo,mat,need){let p=pools[key];if(p&&p.cap>=need)return p.m;if(p){scene.remove(p.m);p.m.dispose&&p.m.dispose()}
  const cap=Math.max(16,need*2),m=new THREE.InstancedMesh(geo,mat,cap);for(let k=0;k<cap;k++)m.setColorAt(k,new THREE.Color(1,1,1));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);pools[key]={m,cap,geo};return m}
@@ -392,6 +393,13 @@ function updCam(){cam.dist=clamp(cam.dist,25,2800);cam.tx=clamp(cam.tx,-1700,170
  scene.fog.near=cam.dist*1.6;scene.fog.far=cam.dist*6+1500;
  const sz=clamp(cam.dist*0.95,60,1600);sun.position.set(cam.tx+sz*0.5,sz*1.2+200,cam.tz+sz*0.35);sun.target.position.set(cam.tx,0,cam.tz);
  Object.assign(sun.shadow.camera,{left:-sz,right:sz,top:sz,bottom:-sz,near:1,far:sz*4+600});sun.shadow.camera.updateProjectionMatrix()}
+/* 昼夜 */
+let dayOn=true,clock=60;try{dayOn=localStorage.getItem('tianji-day')!=='0'}catch(e){}
+const DAYC=new THREE.Color('#b9d9ea'),DUSK=new THREE.Color('#e9a77a'),NIGHT=new THREE.Color("#1a2a40"),skyC=new THREE.Color();let hemiL=null;scene.traverse(o=>{if(o.isHemisphereLight)hemiL=o});
+function dayNight(){const ph=dayOn?(clock%240)/240:0.35,el=Math.sin((ph-0.25)*Math.PI*2),day=clamp(el*2.2+0.35,0,1),dusk=clamp(1-Math.abs(el)*4,0,1)*(dayOn?1:0);
+ skyC.copy(NIGHT).lerp(DAYC,day).lerp(DUSK,dusk*0.45);scene.background=skyC;scene.fog.color.copy(skyC);
+ sun.intensity=0.16+0.56*day;if(hemiL)hemiL.intensity=0.3+0.2*day;sun.color.setHSL(0.09,0.6,0.62+0.3*day);
+ bodyMat.emissiveIntensity=clamp(1-day*1.6,0,0.9);const h=Math.floor(ph*24),m=Math.floor((ph*24-h)*60/10)*10;return dayOn?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`:''}
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(UP,0),ndc=new THREE.Vector2();
 function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const v=ray.ray.intersectPlane(plane,new THREE.Vector3());return v?{x:v.x,z:v.z}:null}
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
@@ -399,7 +407,15 @@ function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)
 /* ================= 界面 ================= */
 let tool='view',rtype='small',dmode='straight';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
-let toastT;function toast(s,bad){const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2000)}
+/* 声音：程序生成，不用音频文件 */
+let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
+function audioInit(){if(AC||!sndOn)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+0.02*(Math.random()*2-1))/1.02;d[i]=l*3}
+ const src=AC.createBufferSource();src.buffer=n;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;amb=AC.createGain();amb.gain.value=0;src.connect(f).connect(amb).connect(AC.destination);src.start()}catch(e){AC=null}}
+function sfx(kind){if(!AC||!sndOn)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=kind==='bad'?'square':'sine';o.frequency.setValueAtTime(kind==='bad'?180:kind==='del'?300:620,t);o.frequency.exponentialRampToValueAtTime(kind==='bad'?120:kind==='del'?160:880,t+0.12);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(kind==='bad'?0.05:0.08,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+0.2)}catch(e){}}
+function ambient(){if(!amb)return;const v=sndOn?clamp(0.11*(1-Math.log(cam.dist/25)/Math.log(2800/25))*(0.3+Math.min(1,city.traffic.veh.length/80)),0,0.12):0;amb.gain.value+=(v-amb.gain.value)*0.05}
+addEventListener('pointerdown',()=>{audioInit();if(AC&&AC.state==='suspended')AC.resume()},{passive:true});
+let toastT;function toast(s,bad){sfx(bad?'bad':/拆|撤销|删除/.test(s)?'del':'ok');const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2000)}
 function hud(){richUp();const st=city.st;$('#money').textContent=(city.money<0?'-¥':'¥')+fmt(Math.abs(city.money));$('#money').style.color=city.money<0?'var(--bad)':'';
  const ne=$('#net');ne.textContent=city.day>=30?(city.lastNet>=0?'+':'')+fmt(city.lastNet)+'/月':'';ne.style.color=city.lastNet>=0?'var(--good)':'var(--bad)';
  $('#pop').textContent=fmt(st.pop);$('#date').textContent=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月`;
@@ -475,13 +491,18 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
  else if(tab==='land'){const al=city.tilesAllowed(),own=net.unlocked.size,next=[300,800,1500,3000,5000,8000,12000,18000][own-1];
   body=`<p style="font-size:14px">已拥有 ${own} 块，人口允许 ${al} 块。${own>=al&&next?`人口达到 ${fmt(next)} 可以再买一块。`:''}下一块价格 ¥${fmt(city.tilePrice())}。</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">`+
   [0,1,2].map(j=>[0,1,2].map(i=>{const why=city.canBuyTile(i,j),o=net.unlocked.has(i+','+j);return`<button class="big ${o?'':'sec'}" data-tile="${i},${j}" style="height:64px;font-size:12px;${o?'background:#3ccf6e;color:#10301c':''}">${o?'已拥有':why?why:'购买'}</button>`}).join('')).join('')+`</div><p style="font-size:12px;color:#9fb0bf">中间那块是起始地块，只能买和已拥有地块相邻的。</p>`}
- else body=`${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
+ else body=`<p><b>存档</b>（自动存档会一直保存，另外还有 3 个存档位）</p>${[1,2,3].map(i=>{let info='空';try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+i)||'null');if(o)info=o.label}catch(e){}return`<div class="brow" style="margin:6px 0;align-items:center"><span style="flex:1;font-size:13px">存档 ${i}：${info}</span><button class="big sec" data-sv="${i}" style="flex:0 0 64px;height:38px">保存</button><button class="big sec" data-ld="${i}" style="flex:0 0 64px;height:38px">读取</button></div>`}).join('')}
+  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
  modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
  $('#mbox').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openMenu(b.dataset.tab));
  $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});
  $('#mbox').querySelectorAll('[data-pol]').forEach(c=>c.onchange=()=>{city.pol[c.dataset.pol]=c.checked;city.alloc();city.stats();hud();save();toast((c.checked?'已实施：':'已取消：')+c.parentElement.querySelector('b').textContent)});
  $('#mbox').querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{if(city.takeLoan(+b.dataset.loan)){hud();save();toast('贷款到账');openMenu('budget')}else toast('最多 3 笔贷款',true)});
  $('#mbox').querySelectorAll('[data-tile]').forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.tile.split(',').map(Number),why=city.canBuyTile(i,j);if(why){toast(why,true);return}pushUndo();city.buyTile(i,j);afterChange(true);toast('买下新地块');openMenu('land')});
+ $('#mbox').querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{try{const o=city.serialize();o.label=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人`;localStorage.setItem('tianji-slot-'+b.dataset.sv,JSON.stringify(o));toast('已保存到存档 '+b.dataset.sv);openMenu('set')}catch(e){toast('保存失败：手机存储空间不够',true)}});
+ $('#mbox').querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+b.dataset.ld)||'null');if(!o){toast('这个存档位是空的',true);return}pushUndo();city=City.load(o);net=city.net;afterChange(true);closeM();toast('已读取存档 '+b.dataset.ld)}catch(e){toast('读取失败',true)}});
+ const dt0=$('#dayT');if(dt0)dt0.onclick=()=>{dayOn=!dayOn;try{localStorage.setItem('tianji-day',dayOn?'1':'0')}catch(e){}dayNight();$('#ctime').textContent='';openMenu('set')};
+ const st0=$('#sndT');if(st0)st0.onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tianji-snd',sndOn?'1':'0')}catch(e){}if(sndOn)audioInit();openMenu('set')};
  const rb=$('#rich');if(rb)rb.onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
  const rs=$('#rs');if(rs)rs.onclick=()=>{modal(`<h2>重新开始？</h2><p>现在的城市会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}}
 
@@ -636,6 +657,7 @@ const SPD=[0,1,2,4],SPL=['暂停','1×','2×','4×'];let spd=1;$('#speed').oncli
 let acc=0,prevT=performance.now();
 (function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;
  if(SPD[spd]){acc+=dt*SPD[spd]*2;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
+ clock+=dt*SPD[spd];if((now|0)%250<20){const tm=dayNight();const de=$('#date');if(tm&&!de.dataset.t)de.dataset.t=1;$('#ctime')&&($('#ctime').textContent=tm)}ambient();
  city.traffic.update(dt*SPD[spd]);drawVehicles();if(flowOn&&(now|0)%500<20)drawFlow();
  for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
  renderer.render(scene,camera);requestAnimationFrame(loop)})();
