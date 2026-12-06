@@ -78,6 +78,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tool.on{border-color:var(--acc);background:rgba(255,209,102,.12);color:var(--acc)}
 .tool:disabled{opacity:.35}
 @media(max-width:380px){.tool{width:54px}}
+#flow{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:5;height:44px;padding:0 16px;border-radius:22px;font-weight:600;display:none}
+#flow.on{color:var(--acc);outline:2px solid var(--acc)}
 #info{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 112px);width:220px;padding:12px 14px;display:none;z-index:6}
 #info h3{margin:0 0 6px;font-size:16px}
 #info p{margin:3px 0;display:flex;justify-content:space-between;gap:10px;font-size:13px}
@@ -110,6 +112,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <button class="tool" id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>撤销</button>
   </div>
 </div>
+<button id="flow" class="pn">车流</button>
 <div id="info" class="pn"></div>
 <div id="toast" class="pn"></div>
 <div id="modal"><div class="pn" id="mbox"></div></div>
@@ -313,7 +316,7 @@ function drawBuildings(){const groups={};for(const b of city.bld.values()){const
  for(const b of city.bld.values())putI(pm,n++,b.x,0.09,b.z,b.ang,b.W-0.6,1,b.D-0.6,b.zn==='rl'?'#86b764':b.zn==='i'?'#a39d90':'#bdbbb3');doneI(pm,n);
  drawMarks()}
 function drawMarks(){const mm=pool('mark',pools.mark.geo,markM.material,city.bld.size+city.svc.size);let n=0;
- for(const b of city.bld.values()){if(b.ab||(b.conn&&b.pw&&b.wt))continue;putI(mm,n++,b.x,(bTop.get(b.id)||8)+6,b.z,0,1,1.3,1,!b.conn?'#c8c8c8':!b.pw?'#ffd166':'#5ab8ff')}
+ for(const b of city.bld.values()){if(b.ab||(b.conn&&b.pw&&b.wt&&!b.short))continue;putI(mm,n++,b.x,(bTop.get(b.id)||8)+6,b.z,0,1,1.3,1,!b.conn?'#c8c8c8':!b.pw?'#ffd166':!b.wt?'#5ab8ff':'#ff8c42')}
  for(const s of city.svc.values())if(!s.conn)putI(mm,n++,s.x,30,s.z,0,1.4,1.8,1.4,'#c8c8c8');doneI(mm,n)}
 /* 公共设施模型（真实尺寸，正面朝路） */
 const svcObjs=new Map(),blades=[];
@@ -331,6 +334,22 @@ function drawSvcs(){for(const[id,g]of svcObjs)if(!city.svc.has(id)){scene.remove
  for(const s of city.svc.values()){let g=svcObjs.get(s.id);if(!g){g=makeSvc(s);scene.add(g);svcObjs.set(s.id,g)}g.traverse(o=>{if(o.parent===g&&o.isGroup)blades.push(o)})}}
 function drawCity(){drawCells();drawBuildings();drawSvcs()}
 const ghostBox=new THREE.Mesh(BX(1,1,1),new THREE.MeshBasicMaterial({color:'#5ef08a',transparent:true,opacity:0.45,depthWrite:false}));ghostBox.visible=false;ghostBox.renderOrder=3;scene.add(ghostBox);
+
+/* ---------- 车辆和车流 ---------- */
+const carGeo=archGeo([B(-.9,.9,.25,1.15,-2.2,2.2),B(-.78,.78,1.15,1.75,-1.2,.9)]),truckGeo=archGeo([B(-1.2,1.2,.35,3,2.6,4.4),B(-1.25,1.25,.45,3.7,-4.4,2.4)]);
+const vehMat=new THREE.MeshLambertMaterial({color:0xffffff});
+const CARC=['#d9433f','#f2f2f0','#2f62c4','#23262b','#e8b53a','#8a9099','#3a9a6a','#c46d2f'],TRKC=['#f0efe9','#e07b2a','#d6d6d0','#4a7fc0'];
+function drawVehicles(){const T=city.traffic,vs=T.veh;let nc=0,nt=0;const cm=pool('car',carGeo,vehMat,vs.length),tm=pool('truck',truckGeo,vehMat,vs.length);
+ for(const v of vs){const q=T.pos(v);if(!q)continue;if(v.type==='truck')putI(tm,nt++,q.x,0.22,q.z,q.ang,1,1,1,TRKC[v.col%TRKC.length]);else putI(cm,nc++,q.x,0.22,q.z,q.ang,1,1,1,CARC[v.col%CARC.length])}
+ doneI(cm,nc);doneI(tm,nt)}
+let flowOn=false;const flowMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.75,depthWrite:false,side:THREE.DoubleSide}));flowMesh.renderOrder=2;flowMesh.frustumCulled=false;scene.add(flowMesh);
+function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=new THREE.Color(),g=new THREE.Color('#3ccf6e'),y=new THREE.Color('#f2c230'),r=new THREE.Color('#e5383b');
+ for(const s of net.segs.values()){const inf=city.traffic.segInfo(s.id),T=RT[s.type];if(s.locked&&s.len>1500)continue;
+  if(!inf.n)c.copy(g);else if(inf.ratio>0.6)c.copy(g).lerp(y,(1-inf.ratio)/0.4);else c.copy(y).lerp(r,Math.min(1,(0.6-inf.ratio)/0.4));
+  const S=sampler(net.curveOf(s),s.len),n=Math.max(2,Math.ceil(S.L/4));let pv=null;
+  for(let k=0;k<=n;k++){const q=S.at(S.L*k/n),nx=-q.tz,nz=q.tx,w=T.w/2;const a=[q.x+nx*w,0.65,q.z+nz*w],b=[q.x-nx*w,0.65,q.z-nz*w];
+   if(pv){P.push(...pv[0],...pv[1],...a,...pv[1],...b,...a);for(let i=0;i<6;i++)C.push(c.r,c.g,c.b)}pv=[a,b]}}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));flowMesh.geometry.dispose();flowMesh.geometry=geo}
 
 /* ================= 镜头 ================= */
 const cam={tx:-260,tz:-20,dist:520,yaw:0.85};
@@ -366,6 +385,9 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  if(st.wtS-st.wtU<0.6)return '供水不够了，新建筑停止增长，再建水泵站';
  if(nc)return `${nc} 栋建筑没连上城际公路，会被废弃`;
  if(ab)return `${ab} 栋建筑已废弃，检查水电和道路`;
+ const sh=[...city.bld.values()].filter(b=>b.short).length,jm=city.traffic.st.jams;
+ if(sh)return `${sh} 家商店缺货（橙色标记）：货车送不到，看看是不是堵车，点“车流”查看`;
+ if(jm>=2)return `有 ${jm} 处路段堵车，点“车流”查看；可以多修几条路分流，或升级成主干道`;
  if(city.money<0)return '资金是负数了，先别扩建，等税收';
  const d=city.dem,top=Object.entries(d).sort((a,b)=>b[1]-a[1])[0];
  if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
@@ -384,20 +406,20 @@ $('#zones').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zsel=b.data
 $('#svcs').innerHTML=Object.entries(SV).map(([k,v])=>`<button class="rt${k===ssel?' on':''}" data-k="${k}"><b>${v.n}</b><small>¥${fmt(v.cost)}<br>${v.d2}</small></button>`).join('');
 $('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;ssel=b.dataset.k;$('#svcs').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b))};
 document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
-$('#undo').onclick=undo;$('#cancel').onclick=()=>resetDraw();
-function setTool(t){tool=t;document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+$('#undo').onclick=undo;$('#flow').onclick=()=>{flowOn=!flowOn;$('#flow').classList.toggle('on',flowOn);drawFlow();toast(flowOn?'绿色畅通，黄色缓慢，红色堵车':'已关闭车流显示')};$('#cancel').onclick=()=>resetDraw();
+function setTool(t){tool=t;$('#flow').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
 function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
  const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
  if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
-  e.innerHTML=`<h3>${z.n} · ${b.lv} 级</h3><p><span>${z.k==='R'?'居民':'岗位'}</span><b>${n}</b></p><p><span>电力</span>${yn(b.pw)}</p><p><span>供水</span>${yn(b.wt)}</p><p><span>连到城际公路</span>${yn(b.conn)}</p><p><span>地价</span><b>${city.landValue(b)}</b></p><p><span>状态</span><b>${b.ab?'已废弃':'正常'}</b></p>`;e.style.display='block';return}
+  e.innerHTML=`<h3>${z.n} · ${b.lv} 级</h3><p><span>${z.k==='R'?'居民':'岗位'}</span><b>${n}</b></p><p><span>电力</span>${yn(b.pw)}</p><p><span>供水</span>${yn(b.wt)}</p><p><span>连到城际公路</span>${yn(b.conn)}</p><p><span>地价</span><b>${city.landValue(b)}</b></p>${b.zn==='c'?`<p><span>货物</span><b style="color:${b.short?'var(--bad)':'inherit'}">${b.short?'缺货':'还能卖 '+Math.max(0,b.goods??120)+' 天'}</b></p>`:''}<p><span>状态</span><b>${b.ab?'已废弃':'正常'}</b></p>`;e.style.display='block';return}
  if(h.svc){const v=h.svc,T=SV[v.type];showBox(v,'#ffd166',6);e.innerHTML=`<h3>${T.n}</h3><p><span>作用</span><b>${T.power?'发电 '+T.power+' 兆瓦':'供水 '+T.water}</b></p><p><span>维护费</span><b>¥${fmt(T.up)}/月</b></p><p><span>连到城际公路</span>${yn(v.conn)}</p>`;e.style.display='block';return}
  const s=h.seg;
  const T=RT[s.type],w=net.waterLen(s);ghostBox.visible=false;setGhost([net.curveOf(s)],T.w+2*T.side+1,'#ffd166');
- e.innerHTML=`<h3>${T.n}</h3><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>限速</span><b>${T.speed} 公里/时</b></p>${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
-const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；先点选设施，再在地图上路边按住拖动、松手建成。水泵站建在河边或海边的路旁，可以伸进水里</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
+ const tf=city.traffic.segInfo(s.id);e.innerHTML=`<h3>${T.n}</h3><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>路上车辆</span><b>${tf.n} 辆</b></p><p><span>平均车速</span><b>${tf.kmh===null?'—':tf.kmh+' 公里/时'}</b></p><p><span>限速</span><b>${T.speed} 公里/时</b></p>${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
+const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；先点选设施，再在地图上路边按住拖动、松手建成。水泵站建在河边或海边的路旁，可以伸进水里</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货；路不够会堵车，商店收不到货会缺货。浏览时点右下角“车流”看哪里堵</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-$('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 2 步原型：修路、分区、水电，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;
+$('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 3 步原型：修路、分区、水电、车流，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;
  $('#rs').onclick=()=>{modal(`<h2>重新开始？</h2><p>现在修的路会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}};
 
 /* ================= 修路 ================= */
@@ -436,7 +458,7 @@ function bullAt(p){bullHit=p?city.pickAt(p):null;ghostBox.visible=false;clearGho
 function bullUp(){const h=bullHit;bullHit=null;clearGhost();ghostBox.visible=false;chip(null);if(!h)return;
  if(h.seg){if(h.seg.locked){toast('城际公路不能拆',true);return}pushUndo();net.removeSeg(h.seg.id);afterChange(false,true);toast('已拆除道路');return}
  pushUndo();if(h.bld){city.removeBld(h.bld.id);toast('已拆除，分区还在，会重新长出建筑')}else{city.removeSvc(h.svc.id);toast('已拆除'+SV[h.svc.type].n)}afterChange()}
-function afterChange(full,roads){if(roads||full){buildRoads();if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();hud();save();if(full)resetDraw()}
+function afterChange(full,roads){if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();hud();save();if(full)resetDraw()}
 
 /* ---------- 分区和设施 ---------- */
 let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
@@ -496,16 +518,32 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 /* ================= 启动 ================= */
 const had=load();if(!had)fresh();
 updCam();afterChange(true);updUndo();setTool('view');
-if(!had)modal(`<h2>天际小城</h2><p>第 2 步原型：城际公路从西边跨海进岛。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
+if(!had)modal(`<h2>天际小城</h2><p>第 3 步原型：城际公路从西边跨海进岛。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
 const SPD=[0,1,2,4],SPL=['暂停','1×','2×','4×'];let spd=1;$('#speed').onclick=()=>{spd=(spd+1)%4;$('#speed').textContent=SPL[spd]};
 let acc=0,prevT=performance.now();
 (function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;
  if(SPD[spd]){acc+=dt*SPD[spd]*2;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
+ city.traffic.update(dt*SPD[spd]);drawVehicles();if(flowOn&&(now|0)%500<20)drawFlow();
  for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
  renderer.render(scene,camera);requestAnimationFrame(loop)})();
 }
 try{main()}catch(err){const l=document.querySelector('#load');if(l)l.textContent='出错了：'+err.message;console.error(err)}
 }
 </script>
+<style>
+@media (orientation:landscape) and (max-height:560px){
+ #hud{left:calc(max(8px,env(safe-area-inset-left)) + 66px);padding-top:6px}
+ #stats{padding:5px 10px;gap:12px}.st span{font-size:10px}.st b{font-size:14px}
+ .side{flex-direction:row}.side .hb{min-height:40px}
+ #tip{top:62px;left:calc(50% + 33px);font-size:12px;padding:5px 12px;max-width:calc(100% - 150px)}
+ #chip{top:100px;left:calc(50% + 33px)}#toast{top:140px;left:calc(50% + 33px)}#info{top:62px}
+ #bottom{top:0;right:auto;flex-direction:row-reverse;align-items:flex-end;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px) max(6px,env(safe-area-inset-left))}
+ #tools{flex-direction:column;max-height:100%;overflow-y:auto;padding:4px}
+ .tool{width:56px;height:46px;font-size:11px;gap:2px}.tool svg{width:18px;height:18px}
+ #sub,.sub{width:290px;max-height:calc(100% - 64px);overflow-y:auto}
+ .zg{grid-template-columns:repeat(2,minmax(0,1fr))}.row{flex-wrap:wrap}.rt{flex:1 0 120px;min-height:48px}.md{height:38px}
+ #flow{bottom:calc(env(safe-area-inset-bottom) + 8px)!important}
+}
+</style>
 </body>
 </html>
