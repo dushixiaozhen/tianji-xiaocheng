@@ -58,7 +58,7 @@ function height(x,z){let h=0;
  const ds=x-coastX(z);if(ds>-10)h=Math.min(h,-5*sm01((ds+10)/50));
  const e=Math.max(Math.abs(z)-(1650+40*Math.sin(x/190)),-x-(1700+40*Math.sin(z/170)));if(e>-20)h=Math.min(h,-5*sm01((e+20)/60));
  return h}
-const isWater=p=>height(p.x,p.z)<-0.6;
+const isWater=p=>height(p.x,p.z)<-1.2;
 const TILE=1000;
 function tileOf(p){return{i:Math.floor((p.x+1500)/TILE),j:Math.floor((p.z+1500)/TILE)}}
 
@@ -102,7 +102,7 @@ class Net{
   const polys=[];let total=0,bridge=0;
   for(const c of curves){const L=Bz.len(c),p=Bz.poly(c,clamp(Math.ceil(L/3),8,200));polys.push(p);
    for(let i=1;i<p.length;i++){const d=V.d(p[i-1],p[i]);total+=d;if(isWater(V.lerp(p[i-1],p[i],0.5)))bridge+=d}}
-  R.len=total;R.bridge=bridge;R.cost=Math.round((total-bridge)*T.price+bridge*T.price*3);
+  R.len=total;R.bridge=bridge;R.cost=Math.round((total-bridge)*T.price+bridge*T.price*2);
   if(total<6){R.reason='路太短了';return R}
   for(const p of polys)for(const q of p)if(!this.inBounds(q)){R.reason='超出可建区域';return R}
   for(const c of curves)if(Bz.minR(c)<T.minR){R.reason='弯太急了，'+T.n+'转弯半径至少 '+T.minR+' 米';return R}
