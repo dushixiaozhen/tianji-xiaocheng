@@ -79,6 +79,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tool:disabled{opacity:.35}
 @media(max-width:380px){.tool{width:54px}}
 #flow{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:5;height:44px;padding:0 16px;border-radius:22px;font-weight:600;display:none}
+#hold{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid var(--acc);pointer-events:none;z-index:8;display:none;transform:scale(1.6);opacity:.2}
+#hold.go{transition:transform .38s linear,opacity .38s linear;transform:scale(.6);opacity:1}
 #flow.on{color:var(--acc);outline:2px solid var(--acc)}
 #info{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 112px);width:220px;padding:12px 14px;display:none;z-index:6}
 #info h3{margin:0 0 6px;font-size:16px}
@@ -113,6 +115,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   </div>
 </div>
 <button id="flow" class="pn">车流</button>
+<div id="hold"></div>
 <div id="info" class="pn"></div>
 <div id="toast" class="pn"></div>
 <div id="modal"><div class="pn" id="mbox"></div></div>
@@ -397,8 +400,8 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  const d=city.dem,top=Object.entries(d).sort((a,b)=>b[1]-a[1])[0];
  if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
  return '城市在成长，看右上角哪种需求高就补哪种'}
-const TIPS={view:'',bull:'点一下要拆的道路、建筑或设施',zone:'选好类型，手指在道路两旁涂抹；离路越近的格子越先长出建筑',svc:'先点选一种设施，再在地图上靠近道路的地方按住，拖到合适位置松手',
- straight:'按住拖动画直路，松手建成；点一下已有道路可改成当前类型',curve0:'第一下：从起点拖出弯道方向，松手',curve1:'第二下：拖到终点，松手建成',free:'用手指随意画出路线，松手建成'};
+const TIPS={view:'',bull:'点一下要拆的道路、建筑或设施；单指滑动移动地图',zone:'单指滑动移动地图；按住等圈缩小再涂抹分区，也可以一下一下点',svc:'选好设施，在路边点一下建成；或按住等圈缩小再拖动挑位置',
+ straight:'单指滑动移动地图；按住不动等圈缩小，再拖动画直路；点一下已有道路可改类型',curve0:'第一下：在起点按住等圈缩小，拖出弯道方向，松手',curve1:'第二下：按住等圈缩小后拖到终点，或直接点终点',free:'按住等圈缩小，再用手指画出路线，松手建成'};
 function tipUpd(){if(tool==='view'){$('#tip').textContent=advise();return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';$('#tip').textContent=s}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
 $('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
@@ -421,7 +424,7 @@ function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool===
  const s=h.seg;
  const T=RT[s.type],w=net.waterLen(s);ghostBox.visible=false;setGhost([net.curveOf(s)],T.w+2*T.side+1,'#ffd166');
  const tf=city.traffic.segInfo(s.id);e.innerHTML=`<h3>${T.n}</h3><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>路上车辆</span><b>${tf.n} 辆</b></p><p><span>平均车速</span><b>${tf.kmh===null?'—':tf.kmh+' 公里/时'}</b></p><p><span>限速</span><b>${T.speed} 公里/时</b></p>${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
-const HELP=`<ul><li><b>浏览</b>：单指拖动平移，双指捏合缩放、转动旋转，点道路看详情</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；先点选设施，再在地图上路边按住拖动、松手建成。水泵站建在河边或海边的路旁，可以伸进水里</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货；路不够会堵车，商店收不到货会缺货。浏览时点右下角“车流”看哪里堵</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
+const HELP=`<ul><li><b>移动地图</b>：任何时候单指快速滑动都是移动地图，双指捏合缩放、转动旋转</li><li><b>建造</b>：手指按住不动，等黄色圈缩小，再拖动就是修路、刷分区；点一下也能建设施、拆除</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>水电</b>：建筑要有电有水才会长；先点选设施，再在地图上路边按住拖动、松手建成。水泵站建在河边或海边的路旁，可以伸进水里</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货；路不够会堵车，商店收不到货会缺货。浏览时点右下角“车流”看哪里堵</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
 $('#menuBtn').onclick=()=>{modal(`<h2>菜单</h2><p>第 3 步原型：修路、分区、水电、车流，城市会自己长大。进度自动保存在这台设备上。</p>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big" id="go">继续</button><button class="big warn" id="rs">新地图</button></div>`);$('#go').onclick=closeM;$('#rich').onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
@@ -480,6 +483,10 @@ function svcUp(){const p=svcPlan;svcPlan=null;ghostBox.visible=false;chip(null);
 const ptr=new Map();let mode=null,last=null,gest=null,moved=0;
 const gp=e=>groundAt(e.clientX,e.clientY);
 function gInfo(){const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
+let holdT=0;
+function startBuild(e){if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zonePaint(gp(e))}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
+function holdShow(x,y){const h=$('#hold');h.style.left=x+'px';h.style.top=y+'px';h.classList.remove('go');void h.offsetWidth;h.classList.add('go');h.style.display='block'}
+function holdHide(){$('#hold').style.display='none'}
 function drawDown(e){const p=gp(e);if(!p)return;
  if(dmode==='curve'&&D.stage===1){D.b=net.snap(p,snapR());updPlan();return}
  D.a=net.snap(p,snapR());D.b=null;D.ctrl=null;D.pts=[{x:D.a.x,z:D.a.z}];D.stage=0;updPlan()}
@@ -495,13 +502,15 @@ function drawUp(e){
 canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptr.size===1){moved=0;last={x:e.clientX,y:e.clientY};const ms=e.pointerType==='mouse';
   if(ms&&e.button===2)mode='rotate';else if(ms&&e.button===1)mode='pan';else if(tool==='view')mode='pan';
-  else if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zonePaint(gp(e))}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
- else if(ptr.size===2){if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){clearGhost();zoneDone()}mode='gesture';gest=gInfo()}
+  else if(ms){startBuild(e)}
+  else{mode='hold';const ev={clientX:e.clientX,clientY:e.clientY};holdShow(e.clientX,e.clientY);holdT=setTimeout(()=>{if(mode!=='hold')return;holdHide();startBuild(ev);if(mode==='draw')toast('开始建造，拖到终点松手');moved=0},380)}}
+ else if(ptr.size===2){if(mode==='hold'){clearTimeout(holdT);holdHide()}if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){clearGhost();zoneDone()}mode='gesture';gest=gInfo()}
  else mode='none'});
 canvas.addEventListener('pointermove',e=>{
  if(!ptr.has(e.pointerId)){if(e.pointerType==='mouse'&&tool==='road'&&dmode==='curve'&&D.stage===1){const p=gp(e);if(p){D.b=net.snap(p,snapR());updPlan()}}return}
  const pr=ptr.get(e.pointerId);moved+=Math.abs(e.clientX-pr.x)+Math.abs(e.clientY-pr.y);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(mode==='pan'){panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}
+ if(mode==='hold'){if(moved>10){clearTimeout(holdT);holdHide();mode='pan';panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}}
+ else if(mode==='pan'){panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}
  else if(mode==='rotate'){cam.yaw-=(e.clientX-last.x)*0.006;last={x:e.clientX,y:e.clientY};updCam()}
  else if(mode==='draw')drawMove(e);
  else if(mode==='bull')bullAt(gp(e));
@@ -509,6 +518,7 @@ canvas.addEventListener('pointermove',e=>{
  else if(mode==='svc')svcAt(gp(e));
  else if(mode==='gesture'&&ptr.size===2){const g=gInfo();cam.dist*=gest.d/g.d;let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;cam.yaw-=da;updCam();panBy(gest.mx,gest.my,g.mx,g.my);gest=g}});
 function up(e){if(!ptr.has(e.pointerId))return;const isUp=e.type==='pointerup';
+ if(ptr.size===1&&mode==='hold'){clearTimeout(holdT);holdHide();if(isUp){startBuild(e);moved=0}else mode=null}
  if(ptr.size===1){if(mode==='draw'){if(isUp)drawUp(e);else if(!(dmode==='curve'&&D.stage===1))resetDraw()}
   else if(mode==='bull'){if(isUp)bullUp();else bullAt(null)}
   else if(mode==='zone'){clearGhost();zoneDone()}
