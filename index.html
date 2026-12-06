@@ -12,7 +12,7 @@
    LAYOUT: 顶部数据，顶部下方提示，底部工具栏，修路时多一层道路选项 */
 :root{--panel:rgba(16,24,33,.86);--ink:#f2f5f7;--mute:#9fb0bf;--acc:#ffd166;--bad:#ff6b6b;--good:#6be38a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#b9d9ea;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;user-select:none;-webkit-user-select:none}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;height:100%;overflow:hidden;background:#b9d9ea;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;touch-action:none;position:fixed;inset:0}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -74,7 +74,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .md{flex:1;height:44px;border-radius:11px;background:rgba(255,255,255,.07);font-weight:600;border:2px solid transparent}
 .md.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
 #tools{display:flex;gap:2px;padding:6px;border-radius:16px;overflow-x:auto;scrollbar-width:none}
-.tool{flex:none;width:48px;height:54px;font-size:12px;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:13px;border:2px solid transparent}
+.tool{flex:none;width:48px;height:54px;font-size:11px;white-space:nowrap;-webkit-text-size-adjust:100%;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:13px;border:2px solid transparent}
 .tool svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tool.on{border-color:var(--acc);background:rgba(255,209,102,.12);color:var(--acc)}
 .tool:disabled{opacity:.35}
@@ -662,7 +662,9 @@ let acc=0,prevT=performance.now();
  for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
  renderer.render(scene,camera);requestAnimationFrame(loop)})();
 }
-try{main()}catch(err){const l=document.querySelector('#load');if(l)l.textContent='出错了：'+err.message;console.error(err)}
+const showErr=(m)=>{let e=document.getElementById('errbox');if(!e){e=document.createElement('div');e.id='errbox';e.style.cssText='position:fixed;left:8px;right:8px;top:40%;z-index:99;background:#7a1f1f;color:#fff;padding:12px;border-radius:12px;font:13px/1.4 monospace;white-space:pre-wrap;word-break:break-all';document.body.appendChild(e)}e.textContent='出错了（请截图发给 Claude）：\n'+m};
+window.addEventListener('error',ev=>showErr((ev.message||'')+' @'+(ev.lineno||'')+':'+(ev.colno||'')+'\n'+((ev.error&&ev.error.stack)||'').slice(0,600)));
+try{main()}catch(err){showErr(err.message+'\n'+(err.stack||'').slice(0,600));console.error(err)}
 }
 </script>
 <style>
