@@ -124,7 +124,8 @@ body.mini #tip.calm{display:none}
     <div class="row" id="lvls"></div>
   </div>
   <div id="zsub" class="pn sub"><div class="zg" id="zmodes" style="margin-bottom:6px"></div><div class="zg" id="zones"></div><div class="row" id="dlist" style="display:none"></div></div>
-  <div id="usub" class="pn sub"><div class="row" id="svcs"></div><div id="util"></div></div>
+  <div id="usub" class="pn sub"><div class="zg" id="umodes" style="margin-bottom:6px"></div><div class="row" id="svcs"></div><div class="zg" id="decor" style="display:none"></div><div class="zg" id="terr" style="display:none"></div><div id="util"></div></div>
+  <div id="bsub" class="pn sub"><div class="zg" id="bfil"></div></div>
   <div id="tsub" class="pn sub"><div class="zg" id="pts"></div><div id="lines"></div></div>
   <div id="tools" class="pn">
     <button class="tool on" data-t="view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>浏览</button>
@@ -144,7 +145,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120721003"></script>
+<script src="sim.js?v=120721035"></script>
 <script>
 {
 function main(){
@@ -187,8 +188,9 @@ const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90
   c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));
   if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h>0.6){c.lerp(rockC,clamp((h-6)/22,0,1));if(h>46)c.lerp(snowC,clamp((h-46)/6,0,1))}if(h<-1.2)c.copy(under);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}
  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
- window.__colorGround=un=>{for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),inMap=Math.abs(x)<=1500&&Math.abs(z)<=1500,ti=Math.floor((x+1500)/1000),tj=Math.floor((z+1500)/1000),own=inMap&&un.has(ti+','+tj),k=own?1:inMap?0.8:0.72;
+ window.__colorGround=un=>{window.__lastUn=un;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),inMap=Math.abs(x)<=1500&&Math.abs(z)<=1500,ti=Math.floor((x+1500)/1000),tj=Math.floor((z+1500)/1000),own=inMap&&un.has(ti+','+tj),k=own?1:inMap?0.8:0.72;
   cols[i*3]=base[i*3]*k;cols[i*3+1]=base[i*3+1]*k;cols[i*3+2]=base[i*3+2]*k}g.attributes.color.needsUpdate=true};
+ window.__reground=(x0,z0,x1,z1,nrm)=>{for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);if(x<x0||x>x1||z<z0||z>z1)continue;const h=height(x,z);pos.setY(i,h);c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h>0.6){c.lerp(rockC,clamp((h-6)/22,0,1));if(h>46)c.lerp(snowC,clamp((h-46)/6,0,1))}if(h<-1.2)c.copy(under);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}pos.needsUpdate=true;if(nrm!==false)g.computeVertexNormals();if(window.__lastUn)window.__colorGround(window.__lastUn)};
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);window.__groundMat=m.material;
  const w=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#3a7fae',specular:'#b8e2ff',shininess:70}));w.position.y=-1.2;scene.add(w);
 }
@@ -457,7 +459,9 @@ function makeSvc(s){const g=new THREE.Group();const pad=new THREE.Mesh(new THREE
  g.position.set(s.x,0,s.z);g.rotation.y=s.ang;const L=s.lv||1;if(L>1){g.scale.set(1,1+0.3*(L-1),1)}return g}
 function drawSvcs(){for(const[id,g]of svcObjs)if(!city.svc.has(id)){scene.remove(g);svcObjs.delete(id)}blades.length=0;
  for(const s of city.svc.values()){let g=svcObjs.get(s.id);if(!g){g=makeSvc(s);scene.add(g);svcObjs.set(s.id,g)}g.traverse(o=>{if(o.parent===g&&o.isGroup)blades.push(o)})}}
-function drawCity(){drawCells();drawBuildings();drawSvcs()}
+const propGeo={tree:[new THREE.CylinderGeometry(0.22,0.32,2.2,5).translate(0,1.1,0),new THREE.IcosahedronGeometry(2.3,0).translate(0,4,0)],lamp:[new THREE.CylinderGeometry(0.12,0.16,6,6).translate(0,3,0),new THREE.SphereGeometry(0.45,8,6).translate(0,6.2,0)],bench:[new THREE.BoxGeometry(2.4,0.25,0.8).translate(0,0.6,0),new THREE.BoxGeometry(2.4,0.7,0.15).translate(0,1,-0.35)],flower:[new THREE.CylinderGeometry(1.4,1.6,0.6,10).translate(0,0.3,0),new THREE.SphereGeometry(1.1,8,5,0,Math.PI*2,0,Math.PI/2).translate(0,0.6,0)],statue:[new THREE.BoxGeometry(2.2,2,2.2).translate(0,1,0),new THREE.CylinderGeometry(0.4,0.6,4,8).translate(0,4,0)],fount:[new THREE.CylinderGeometry(3,3.3,0.8,16).translate(0,0.4,0),new THREE.CylinderGeometry(0.4,0.5,2.6,8).translate(0,1.3,0)]},propCol={tree:['#6b5039','#4f8f3f'],lamp:['#3a3d42','#fff4c2'],bench:['#8a5a3b','#8a5a3b'],flower:['#b9b1a3','#e0559a'],statue:['#c9c2b3','#b6ad9b'],fount:['#d7d2c8','#7fc4ea']};
+function drawProps(){for(const t in propGeo){const L=city.props.filter(q=>q.t===t);for(let k=0;k<2;k++){const m=pool('prop'+t+k,propGeo[t][k],vehMat,Math.max(1,L.length));let n=0;for(const q of L)putI(m,n++,q.x,Math.max(0,height(q.x,q.z)),q.z,q.a,1,1,1,propCol[t][k]);doneI(m,n)}}}
+function drawCity(){drawCells();drawBuildings();drawSvcs();drawProps()}
 const ringM=new THREE.Mesh(new THREE.RingGeometry(0.97,1,72).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide}));ringM.visible=false;ringM.renderOrder=4;scene.add(ringM);
 const ghostBox=new THREE.Mesh(BX(1,1,1),new THREE.MeshBasicMaterial({color:'#5ef08a',transparent:true,opacity:0.45,depthWrite:false}));ghostBox.visible=false;ghostBox.renderOrder=3;scene.add(ghostBox);
 
@@ -522,7 +526,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721003';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721035';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -633,7 +637,7 @@ $('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;{const lk=ci
 document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 $('#undo').onclick=undo;$('#north').onclick=()=>{cam.yaw=0.85;cam.tilt=0;updCam();toast('视角已回正')};$('#flow').onclick=()=>{flowOn=!flowOn;$('#flow').classList.toggle('on',flowOn);drawFlow();drawTransit();toast(flowOn?'绿色畅通，黄色缓慢，红色堵车':'已关闭车流显示')};$('#cancel').onclick=()=>resetDraw();
 $('#layer').onclick=()=>{const i=LAYERS.findIndex(x=>x[0]===layer);layer=LAYERS[(i+1)%LAYERS.length][0];$('#layer').textContent=layer==='none'?'图层':'图层：'+LAYERS.find(x=>x[0]===layer)[1];$('#layer').classList.toggle('on',layer!=='none');layerMetrics();drawBuildings();drawDist();toast(layer==='none'?'已关闭图层':LAYTIP[layer])};
-function setTool(t){{const aw=document.getElementById('arw');if(aw)aw.style.display='none'}if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(FUT[t])fu('t-'+t,FUT[t][0],FUT[t][1]);if(t==='svc'&&city)renderSvcs();if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#layer').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=t==='pt'&&isLine(ptMode)?[]:null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+function setTool(t){{const aw=document.getElementById('arw');if(aw)aw.style.display='none'}if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(FUT[t])fu('t-'+t,FUT[t][0],FUT[t][1]);if(t==='svc'&&city)renderSvcs();if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#layer').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';$('#bsub').style.display=t==='bull'?'flex':'none';ptLine=t==='pt'&&isLine(ptMode)?[]:null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
 let lastInfo=null;function showInfo(h){lastInfo=h;const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
  const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
  if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
@@ -651,12 +655,14 @@ let lastInfo=null;function showInfo(h){lastInfo=h;const e=$('#info');if(!h){e.st
  const tf=city.traffic.segInfo(s.id);e.innerHTML=`<h3>${SIM.rname(s)}</h3><p><span>道路</span><b>${s.lv>0?(s.lv===2?'二层高架':'高架'):s.lv===-1?'隧道':''}${T.n}</b></p><p><span>限速</span><b>${s.vmax||T.speed} 公里/时${s.vmax?'（自定）':''}</b></p><p><span>路况</span><b style="color:${(s.cond??100)<50?'var(--bad)':'inherit'}">${Math.round(s.cond??100)}%${(s.snow||0)>0.2?' · 积雪':''}${s.toll?' · 收费站':''}</b></p><p><span>类型</span><b>${T.d}</b></p><p><span>长度</span><b>${fmt(s.len)} 米</b></p><p><span>路上车辆</span><b>${tf.n} 辆</b></p><p><span>平均车速</span><b>${tf.kmh===null?'—':tf.kmh+' 公里/时'}</b></p>${on.length?`<p><span>去做什么</span><b>${[['上班',pc.work],['回家',pc.home],['购物',pc.shop],['送货',pc.goods+pc.export+pc.raw],['公交',pc.bus]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ')}</b></p><p style="display:block;color:var(--mute);font-size:12px">黄色是这些车的完整路线，黄点是目的地</p>`:''}${w>1?`<p><span>其中桥梁</span><b>${fmt(w)} 米</b></p>`:''}${s.locked?'<p><span>说明</span><b>城际公路，连到岛外</b></p>':''}`;e.style.display='block'}
 const HELP=`<ul><li><b>移动地图</b>：单指快速滑动移动地图。双指：捏合缩放、转动旋转、一起上下推是调俯仰角度，系统会自动判断你想做哪一种，不会混在一起。转乱了点右下角“视角回正”</li><li><b>建造</b>：手指按住不动，等黄色圈缩小，再拖动就是修路、刷分区；点一下也能建设施、拆除</li><li><b>道路</b>：先选道路类型，再选画法<br>直线：按住拖动，松手建成<br>曲线：先拖出弯道方向，再拖到终点<br>自由：手指随意画</li><li><b>分区</b>：选类型后在道路两旁涂抹，建筑会按需求自动长出来；右上角四根柱子是住宅、商业、工业、办公的需求</li><li><b>设施</b>：电、水先行；人口过 150 后还要污水排放口和垃圾填埋场。消防、警察、医院、学校有服务范围（放置时显示黄圈），住宅要有其中两种才能升 2 级，四种齐全才能升 3 级；没有消防覆盖的建筑容易着火烧毁</li><li><b>车流</b>：居民开车上班、购物，货车给商店送货。浏览时点右下角“车流”：路变红是堵车，红圈是排队最长的路口；点一条路能看到这些车的完整路线和目的地。堵得厉害时居民不愿搬来，商店缺货久了会倒闭。解决办法：修更多路分流、升级成多车道主干道、用单行道组织车流</li><li><b>交通</b>：选“新建公交线”，在路上依次点几个位置（自动放车站），点“完成”就开通。住处和目的地都在同一条线车站 300 米内的人，会改坐公交地铁，路上的车就少了；车站旁会出现等车的小人</li><li><b>公园和地标</b>：在“设施”里，提升周围地价，让楼升得更高</li><li><b>红绿灯</b>：在“道路”里选“红绿灯”，点路口安装</li><li><b>立交、隧道、环岛</b>：道路面板最下面一排选“高架”或“隧道”，修出来的路跨过别的路不会形成路口，从地面路接上去就是匝道；岛上的山只能用隧道穿过。选“环岛”点一下路口，会建一圈单行道</li><li><b>市民</b>：每个人都有名字、年龄、家和工作。点路上的车看是谁在开、去哪；点住宅看住户</li><li><b>建筑等级</b>：住宅 1～5 级、商业工业办公 1～3 级。住宅和商业看地价（高级住宅还要住户受过教育），工业和办公看员工的教育。点一栋楼能看到升级还差什么</li><li><b>片区特色</b>：和都市天际线一样，在菜单 → 片区给每个片区选特色：自给自足住宅、休闲区、旅游区、有机商店、林业农业石油矿业、IT 园区</li><li><b>独特建筑</b>：设施里带 ★ 的，达到条件才解锁，每种只能建一座；全部建齐解锁太空电梯</li><li><b>产业链</b>：专业工业（在片区里选）把原料运给普通工厂，工厂再把商品送到商店</li><li><b>天气</b>：下雨下雪时车开得慢，冬天会下雪</li><li><b>任务和成就</b>：菜单 → 任务</li><li><b>服务车辆</b>：着火、生病、案件、垃圾、逝者都要等对应的车开过去处理，路堵了车就到得慢</li><li><b>设施升级</b>：点一下电厂、水泵、垃圾场、消防局等设施，可以升到 2 级、3 级，产能和覆盖都变大，不用一直建新的</li><li><b>道路</b>：16 种路，包括多车道单行、各种高速和匝道、公交专用道、电车轨道路、自行车道、林荫大道、碎石路；画直线时会自动对齐和已有道路平行或垂直；“管理”里能限速、建收费站；路会慢慢变旧，要建养路站，下雪时养路车会铲雪</li><li><b>车道</b>：车会提前并到要转弯的车道；路口可以设车道箭头、停车让行、禁止堵塞路口</li><li><b>路口规则</b>：道路 → 路口，可以禁止左转、设主路优先</li><li><b>片区</b>：分区里选“划片区”，在菜单 → 片区给每个片区定政策</li><li><b>图层</b>：浏览时点右下角“图层”，看地价、污染、噪音、犯罪、教育</li><li><b>政策</b>：菜单 → 政策</li><li>路和路交叉会自动生成路口，跨河会自动修桥（造价 3 倍）</li><li>选好道路类型后点一下已有道路，可以把它改成这种路；单行道和高速点一下同类型会调转方向</li><li>白色框内是现在可以建设的地块，其余地块以后人口够了再解锁</li><li>电脑上：右键拖动旋转，滚轮缩放</li></ul>`;
 function pickVeh(p){let best=null,bd=Math.max(6,cam.dist*0.014);for(const v of city.traffic.veh){const q=city.traffic.pos(v);if(!q)continue;const sg=net.segs.get(q.seg);if(sg&&hiddenAt(sg,q.u*sg.len))continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=v}}return best}
+let followV=null;
+function followTick(){const v=followV;if(!v)return;if(!city.traffic.veh.includes(v)){followV=null;toast('这辆车已经到了');return}const q=city.traffic.pos(v);if(!q)return;cam.tx+=(q.x-cam.tx)*0.15;cam.tz+=(q.z-cam.tz)*0.15;updCam()}
 function showVeh(v){const e=$('#info'),bn=id=>{const b=id&&city.bld.get(id);if(b)return b.sp?SIM.RES[b.sp].b:ZT[b.zn].n;const v=id&&city.svc.get(id);return v?SV[v.type].n:'岛外'};let h='';
- if(v.type==='svc'){h=`<h3>${{fire:'消防车',amb:'救护车',police:'警车',garb:'垃圾车',hearse:'灵车'}[v.kind]}</h3><p><span>正在</span><b>${v.phase==='go'?{fire:'赶去灭火',amb:'接病人',police:'处理案件',garb:'收垃圾',hearse:'接逝者'}[v.kind]:'回站'}</b></p><p><span>目的地</span><b>${bn(v.phase==='go'?v.dst:v.home)}</b></p>`}
+ if(v.type==='svc'){h=`<h3>${{fire:'消防车',amb:'救护车',police:'警车',patrol:'巡逻警车',garb:'垃圾车',hearse:'灵车',road:'养路车'}[v.kind]}</h3><p><span>正在</span><b>${v.phase==='go'?{fire:'赶去灭火',amb:'接病人',police:'处理案件',patrol:'巡逻',garb:'收垃圾',hearse:'接逝者',road:'修路铲雪'}[v.kind]:'回站'}</b></p><p><span>目的地</span><b>${bn(v.phase==='go'?v.dst:v.home)}</b></p>`}
  else if(v.type==='bus'){const L=city.lines.get(v.line);h=`<h3>${L?LN[L.kind]:'公交'} ${L?L.no:''} 号线</h3><p><span>开往</span><b>第 ${v.next+1} 站</b></p>`}
  else if(v.type==='truck'){const cg={farm:'农产品',forest:'木材',ore:'矿石',oil:'石油',imp:'进口原料'}[v.cargo]||'工业品';h=`<h3>货车</h3><p><span>装的是</span><b>${v.purpose==='raw'?cg:v.purpose==='export'?cg+'（出口）':'商品'}</b></p><p><span>从</span><b>${bn(v.src)}</b></p><p><span>送到</span><b>${bn(v.dst)}</b></p>`}
- else{const c=v.cit&&city.cit.get(v.cit);h=`<h3>${c?SIM.cname(c.id)+' · '+c.age+'岁':'市民'}</h3><p><span>正在</span><b>${{work:'去上班',home:'下班回家',shop:'去购物',tour:'来旅游'}[v.purpose]||'出行'}</b></p><p><span>从</span><b>${bn(v.src)}</b></p><p><span>去</span><b>${bn(v.dst)}</b></p>`}
- h+=`<p><span>车速</span><b>${Math.round(v.v/2*3.6)} 公里/时</b></p>`;e.innerHTML=h;e.style.display='block';ghostBox.visible=false;
+ else{const c=v.cit&&city.cit.get(v.cit);h=`<h3>${v.taxi?'🚕 出租车 · ':''}${c?SIM.cname(c.id)+' · '+c.age+'岁':'市民'}</h3><p><span>正在</span><b>${{work:'去上班',home:'下班回家',shop:'去购物',tour:'来旅游'}[v.purpose]||'出行'}</b></p><p><span>从</span><b>${bn(v.src)}</b></p><p><span>去</span><b>${bn(v.dst)}</b></p>`}
+ h+=`<p><span>车速</span><b>${Math.round(v.v/2*3.6)} 公里/时</b></p><button class="big" id="follow" style="width:100%;height:38px;margin-top:6px;font-size:14px">${followV===v?'停止跟随':'📷 跟随这辆车'}</button>`;e.innerHTML=h;$('#follow').onclick=ev=>{ev.stopPropagation();if(followV===v){followV=null;toast('不再跟随')}else{followV=v;cam.dist=Math.min(cam.dist,160);toast('镜头跟着这辆车走，拖动地图就停止跟随')}showVeh(v)};e.style.display='block';ghostBox.visible=false;
  const segs=v.path.slice(v.i).map(q=>net.segs.get(q.seg)).filter(Boolean),d=v.dst&&city.bld.get(v.dst);setGhost(segs.map(g=>net.curveOf(g)),4,'#ffd166',d?[{x:d.x,z:d.z,r:6}]:[])}
 document.addEventListener('click',e=>{const b=e.target.closest('#vplus,#vminus');if(!b)return;const h=lastInfo;if(!h||!h.svc)return;const d=b.id==='vplus'?1:-1;if(d>0&&city.money<2000){toast('资金不足',true);return}if(!city.addVeh(h.svc.id,d)){toast(d>0?'最多再加 30 辆':'至少要留 1 辆',true);return}save();const v=city.svc.get(h.svc.id);toast(`${SV[v.type].n}现在有 ${SIM.svv(v,'fleet')} 辆车`);showInfo({svc:v})});
 document.addEventListener('click',e=>{const b=e.target.closest('#svempty');if(!b)return;const h=lastInfo;if(!h||!h.svc)return;h.svc.empty=h.svc.empty?0:1;toast(h.svc.empty?'开始清空：每天清出一部分，清完自动恢复接收':'已恢复接收');save();showInfo&&showInfo(h)});
@@ -746,15 +752,17 @@ function upgradeAt(p){const s=net.pick(p,4);if(!s){toast('按住拖动来修路'
  const cost=Math.round(s.len*T.price*0.6);if(cost>city.money){toast('资金不足',true);return}
  pushUndo();net.setType(s.id,rtype);city.money-=cost;afterChange(false,true);toast(`已改成${T.n}，花费 ¥${fmt(cost)}`)}
 let bullHit=null;
-function bullAt(p){const so=p&&city.stopAt(p,'bus',8);bullHit=so?{stop:so}:p?city.pickAt(p):null;ghostBox.visible=false;clearGhost();chip(null);if(!bullHit)return;
+function bullAt(p){const so=p&&(bfil==='all'||bfil==='svc')&&city.stopAt(p,'bus',8);bullHit=so?{stop:so}:p?city.pickAt(p):null;if(bullHit&&bfil!=='all'&&!((bfil==='road'&&bullHit.seg)||(bfil==='bld'&&bullHit.bld)||(bfil==='svc'&&bullHit.svc)))bullHit=null;if(p&&(bfil==='prop'||(bfil==='all'&&(!bullHit||bullHit.seg)))){const i=city.propAt(p,Math.max(4,cam.dist*0.01));if(i>=0)bullHit={prop:i}}ghostBox.visible=false;clearGhost();chip(null);if(!bullHit)return;
  if(bullHit.stop){setGhost([],0,'#fff',[{x:bullHit.stop.x,z:bullHit.stop.z,r:7}]);chip('拆除公交站');return}
+ if(bullHit.prop!=null){const q=city.props[bullHit.prop];setGhost([],0,'#fff',[{x:q.x,z:q.z,r:4}]);chip('拆除'+SIM.PROPS[q.t].n.replace('种',''));return}
  if(bullHit.seg){const g=bullHit.seg,T=RT[g.type];setGhost([net.curveOf(g)],T.w+2*T.side+1,g.locked?'#999':'#ff4d4d');chip(g.locked?'城际公路不能拆':`拆除 ${T.n} ${fmt(g.len)} 米`,g.locked);return}
  const o=bullHit.bld||bullHit.svc;showBox(o,'#ff4d4d',bullHit.bld?(bTop.get(o.id)||8)+1:8);chip('拆除 '+(bullHit.bld?ZT[o.zn].n+'建筑':SV[o.type].n))}
 function bullUp(){const h=bullHit;bullHit=null;clearGhost();ghostBox.visible=false;chip(null);if(!h)return;
  if(h.stop){pushUndo();city.removeStop(h.stop.id);afterChange();drawTransit();toast('已拆除公交站');return}
+ if(h.prop!=null){pushUndo();city.props.splice(h.prop,1);afterChange();toast('已拆除');return}
  if(h.seg){if(h.seg.locked){toast('城际公路不能拆',true);return}pushUndo();net.removeSeg(h.seg.id);afterChange(false,true);toast('已拆除道路');return}
  pushUndo();if(h.bld){city.removeBld(h.bld.id);toast('已拆除，分区还在，会重新长出建筑')}else{city.removeSvc(h.svc.id);toast('已拆除'+SV[h.svc.type].n)}afterChange()}
-function afterChange(full,roads){if(city&&city.traffic){city.traffic.vmul=vmul;city.traffic.smul=smul}richUp();if(full)drawOwned();if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();drawTransit();if(tool==='pt')drawLinesList();hud();save();if(full)resetDraw()}
+function afterChange(full,roads){if(full&&(SIM.TERR.size||window.__hadTerr)){window.__reground(-2000,-2000,2000,2000);window.__hadTerr=SIM.TERR.size>0}if(city&&city.traffic){city.traffic.vmul=vmul;city.traffic.smul=smul}richUp();if(full)drawOwned();if(roads||full){buildRoads();if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();drawTransit();if(tool==='pt')drawLinesList();hud();save();if(full)resetDraw()}
 
 /* ---------- 分区和设施 ---------- */
 let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
@@ -769,6 +777,18 @@ function zoneEnd(){if(zmode==='box'&&zbox){const P=boxPoly(zbox.a,zbox.b);zbox=n
 function zonePaint(p){if(!p)return;if(zsel==='dist'){if(!dsel){toast('先选一个片区，或点“新片区”',true);return}const n=city.paintDist(p,brushR(),dsel>0?dsel:0);zoneN+=n;setGhost([],0,'#fff',[{x:p.x,z:p.z,r:brushR()}]);if(n){drawDist();dlistUpd()}return}const n=city.paint([p],brushR(),zsel);zoneN+=n;setGhost([],0,'#fff',[{x:p.x,z:p.z,r:brushR()}]);if(n){drawCells();drawBuildings()}}
 function zoneDone(){if(zoneN){updateTrees();hud();save()}else{undoStack.pop();updUndo()}zoneN=0}
 let svcPlan=null;
+let umode='svc',dsel2='tree',tmode='up',tTarget=0,tN=0,bfil='all';
+$('#umodes').innerHTML=[['svc','设施'],['decor','装饰'],['terr','地形']].map(([k,n])=>`<button class="zb${k===umode?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#umodes').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;umode=b.dataset.k;$('#umodes').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b));$('#svcs').style.display=umode==='svc'?'grid':'none';$('#decor').style.display=umode==='decor'?'':'none';$('#terr').style.display=umode==='terr'?'':'none';$('#util').style.display=umode==='svc'?'':'none';toast({svc:'选一个设施，在路边点一下建造',decor:'选一种装饰，在空地上点一下放下；树可以按住拖动一路种过去',terr:'按住不动等圈缩小，再拖动改地形。路、建筑底下不会动。挖到水面以下就变成水'}[umode])};
+$('#decor').innerHTML=Object.entries(SIM.PROPS).map(([k,v])=>`<button class="zb${k===dsel2?' on':''}" data-k="${k}">${v.n} ¥${fmt(v.cost)}</button>`).join('');
+$('#decor').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;dsel2=b.dataset.k;$('#decor').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b));toast(SIM.PROPS[dsel2].d)};
+$('#terr').innerHTML=[['up','抬高'],['down','挖低'],['flat','铲平'],['reset','恢复原样']].map(([k,n])=>`<button class="zb${k===tmode?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#terr').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;tmode=b.dataset.k;$('#terr').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b))};
+$('#bfil').innerHTML=[['all','全部'],['road','只拆路'],['bld','只拆建筑'],['svc','只拆设施'],['prop','只拆树和装饰']].map(([k,n])=>`<button class="zb${k===bfil?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#bfil').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;bfil=b.dataset.k;$('#bfil').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b))};
+function decorAt(p){if(!p)return;const r=city.addProp(dsel2,p);if(r.ok){tN++;drawProps()}else if(dsel2!=='tree'||!tN)chip(r.reason,true)}
+function terrAt(p){if(!p)return;const r=clamp(cam.dist*0.05,15,70);if(tmode==='flat'&&tN===0)tTarget=height(p.x,p.z);const n=city.terraform(p,r,tmode,0.8,tTarget);tN+=n;setGhost([],0,'#fff',[{x:p.x,z:p.z,r}]);if(n)window.__reground(p.x-r-12,p.z-r-12,p.x+r+12,p.z+r+12,false)}
+function terrEnd(){clearGhost();if(tN){window.__reground(-2000,-2000,2000,2000);city.regen();city.alloc();city.stats();updateTrees();drawCity();save();toast(tmode==='down'?'挖好了，低于水面的地方会变成水':'地形改好了')}else if(undoStack.length){undoStack.pop();updUndo()}tN=0}
 function svcAt(p){if(!p)return;svcPlan=city.planSvc(ssel,p);const T=SV[ssel];ringM.visible=!!((T.rad||T.park)&&svcPlan.b);if(ringM.visible){ringM.position.set(svcPlan.b.x,0.8,svcPlan.b.z);ringM.scale.setScalar(T.rad||T.park)}if(!svcPlan.b){ghostBox.visible=false;chip(svcPlan.reason,true);return}
  const ok=svcPlan.ok&&T.cost<=city.money;showBox(svcPlan.b,ok?'#5ef08a':'#ff4d4d',{wind:34,coal:20,tower:70,stadium:14,univ:14,hall:16,cath:40,mall:12,wheel:40,sci:18,sky:150,expo:14,space:400}[ssel]||8);
  chip(svcPlan.ok?(T.cost>city.money?'资金不足 · ':'')+`${T.n} · ¥${fmt(T.cost)}${svcPlan.kill.length?` · 会拆掉 ${svcPlan.kill.length} 栋建筑`:''}`:svcPlan.reason,!ok)}
@@ -846,7 +866,7 @@ const ptr=new Map();let mode=null,last=null,gest=null,moved=0;
 const gp=e=>groundAt(e.clientX,e.clientY);
 function gInfo(){const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
 let holdT=0;
-function startBuild(e){if(tool==='pt'){mode='pt';ptAt(gp(e))}else if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zoneStart(e)}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
+function startBuild(e){if(tool==='pt'){mode='pt';ptAt(gp(e))}else if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zoneStart(e)}else if(tool==='svc'&&umode==='decor'){mode='decor';pushUndo();tN=0;decorAt(gp(e))}else if(tool==='svc'&&umode==='terr'){mode='terr';pushUndo();tN=0;terrAt(gp(e))}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
 function holdShow(x,y){const h=$('#hold');h.style.left=x+'px';h.style.top=y+'px';h.classList.remove('go');void h.offsetWidth;h.classList.add('go');h.style.display='block'}
 function holdHide(){$('#hold').style.display='none'}
 function autoArUI(nd){pushUndo();const r=city.traffic.autoArrows(nd);city.traffic.rebuild();afterChange();drawLights();if(!r.done){toast('这个路口每个方向只有一条车道，不用设箭头');return}const GL={L:'↰',S:'↑',R:'↱',LS:'↰↑',SR:'↑↱',LSR:'↰↑↱'};const lines=Object.entries(r.res).filter(([k])=>!k.startsWith('_')).map(([k,a])=>{const g=net.segs.get(+k);return`${g?SIM.rname(g):''}：${a.map(x=>GL[x]).join(' ')}`});toast('已按车流自动分好车道 · '+lines.join(' / '))}
@@ -925,13 +945,15 @@ canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointer
 canvas.addEventListener('pointermove',e=>{
  if(!ptr.has(e.pointerId)){if(e.pointerType==='mouse'&&tool==='road'&&dmode==='curve'&&D.stage===1){const p=gp(e);if(p){D.b=net.snap(p,snapR());updPlan()}}return}
  const pr=ptr.get(e.pointerId);moved+=Math.abs(e.clientX-pr.x)+Math.abs(e.clientY-pr.y);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(mode==='hold'){if(moved>10){clearTimeout(holdT);holdHide();mode='pan';panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}}
- else if(mode==='pan'){panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}
+ if(mode==='hold'){if(moved>10){clearTimeout(holdT);holdHide();mode='pan';if(followV){followV=null;toast('不再跟随')}panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}}
+ else if(mode==='pan'){if(followV&&moved>10){followV=null;toast('不再跟随')}panBy(last.x,last.y,e.clientX,e.clientY);last={x:e.clientX,y:e.clientY}}
  else if(mode==='rotate'){cam.yaw-=(e.clientX-last.x)*0.006;cam.tilt-=(e.clientY-last.y)*0.004;last={x:e.clientX,y:e.clientY};updCam()}
  else if(mode==='draw')drawMove(e);
  else if(mode==='bull')bullAt(gp(e));
  else if(mode==='zone')zoneMove(e);
  else if(mode==='svc')svcAt(gp(e));
+ else if(mode==='decor'){if(dsel2==='tree')decorAt(gp(e))}
+ else if(mode==='terr')terrAt(gp(e));
  else if(mode==='pt')ptAt(gp(e));
  else if(mode==='gesture'&&ptr.size===2){const g=gInfo(),pts=[...ptr.values()];let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
   const zr=Math.log(gest.d/g.d),dmx=g.mx-gest.mx,dmy=g.my-gest.my;
@@ -955,6 +977,8 @@ function up(e){if(!ptr.has(e.pointerId))return;const isUp=e.type==='pointerup';
   else if(mode==='bull'){if(isUp)bullUp();else bullAt(null)}
   else if(mode==='zone')zoneEnd()
   else if(mode==='svc'){if(isUp)svcUp();else{svcPlan=null;ghostBox.visible=false;chip(null)}}
+  else if(mode==='decor'){if(tN){updateTrees();save();hud();toast(`放了 ${tN} 个${SIM.PROPS[dsel2].n.replace('种','')}`)}else{undoStack.pop();updUndo()}tN=0}
+  else if(mode==='terr')terrEnd();
   else if(mode==='pt'){if(isUp)ptUp();else{ptPlan=null;ghostBox.visible=false;clearGhost();ptChip()}}
   else if(mode==='pan'&&isUp&&moved<8&&tool==='view'){const p=gp(e);const vh=p&&pickVeh(p);const so=!vh&&p&&city.stopAt(p,'bus',10);if(vh)showVeh(vh);else if(so){const ls=[...city.lines.values()].filter(L=>L.stops.includes(so.id));$('#info').innerHTML=`<h3>公交站</h3><p><span>经过的线路</span><b>${ls.map(L=>L.no+' 号线').join('、')||'没有'}</b></p><p><span>等车的人</span><b>${city.traffic.wait.get(so.id)||0}</b></p>${ls.length?'':'<p style="display:block;color:var(--mute);font-size:12px">车站要连进公交线才会有车来</p>'}`;$('#info').style.display='block';setGhost([],0,'#fff',[{x:so.x,z:so.z,r:7}])}else showInfo(p?city.pickAt(p):null)}}
  ptr.delete(e.pointerId);if(!ptr.size)mode=null;else if(mode==='gesture')mode='none'}
@@ -1004,7 +1028,7 @@ let acc=0,prevT=performance.now();
 (function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;
  if(SPD[spd]){acc+=dt*SPD[spd]*2;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();wxDay();if(layer!=='none'&&city.day%5===0){layerMetrics();drawBuildings()}if(city.event){const e=city.event;city.event=null;toast({quake:'⚠️ 地震！',tornado:'⚠️ 龙卷风！',flood:'⚠️ 洪水！'}[e.kind]+` ${e.hit} 栋建筑受损`,true);drawBuildings()}if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
  clock+=dt*SPD[spd];if((now|0)%250<20){const tm=dayNight();const de=$('#date');if(tm&&!de.dataset.t)de.dataset.t=1;$('#ctime')&&($('#ctime').textContent=tm)}ambient();
- city.traffic.update(dt*SPD[spd]);drawVehicles();drawHelis();walkTick(dt*SPD[spd]*2,now);precip(dt);if(flowOn&&(now|0)%500<20)drawFlow();
+ city.traffic.update(dt*SPD[spd]);drawVehicles();drawHelis();followTick();walkTick(dt*SPD[spd]*2,now);precip(dt);if(flowOn&&(now|0)%500<20)drawFlow();
  for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
  renderer.render(scene,camera);requestAnimationFrame(loop)})();
 }
