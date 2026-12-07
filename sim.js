@@ -712,8 +712,8 @@ class Traffic{
   const vm=this.vmul||1,P=this.pick,target=P?Math.min(Math.round(MAXV*vm),Math.round((this.city.st.pop+this.city.st.jC+this.city.st.jI+this.city.st.jO)*0.06*vm)):0;
   this.transitTick(dt);this.dispT=(this.dispT||0)+dt;if(this.dispT>0.5){this.dispT=0;this.dispatch()}let nc=0;for(const v of this.veh)if(v.type!=='bus'&&v.type!=='svc')nc++;
   this.spawnT+=dt;while(this.spawnT>0.08){this.spawnT-=0.08;if(nc<target){this.spawn();nc++}}
-  const Q=new Map();for(const v of this.veh){const p=v.path[v.i],k=p.seg+'|'+p.dir+'|'+v.lane;(Q.get(k)||Q.set(k,[]).get(k)).push(v)}
-  for(const q of Q.values())q.sort((a,b)=>b.s-a.s);this.laneCnt=new Map();for(const[k,q]of Q)this.laneCnt.set(k,q.length);
+  const Q=new Map();for(const v of this.veh){const p=v.path[v.i],lastS=v.i===v.path.length-1,a=this.arc.get(p.seg),Le=lastS?(p.end??(a?a.len:0)):Infinity;v.bay=(lastS&&Le-v.s<(v.type==='bus'?24:16))||(v.i===0&&v.s-(v.path[0].s0||0)<(v.type==='bus'?14:9))||v.dwell>0?1:0;const k=p.seg+'|'+p.dir+'|'+(v.bay?'bay':v.lane);(Q.get(k)||Q.set(k,[]).get(k)).push(v)}
+  for(const q of Q.values())q.sort((a,b)=>b.s-a.s);this.laneCnt=new Map();for(const[k,q]of Q)this.laneCnt.set(k,q.length);const jq=new Map();
   const seg=new Map(),nq=new Map(),aq=new Map();
   const gone=new Set();
   for(const q of Q.values())for(let k=0;k<q.length;k++){const v=q[k],p=v.path[v.i],s=net.segs.get(p.seg),L=this.arc.get(p.seg).len,last=v.i===v.path.length-1,vmax=this.spd(s);
@@ -723,17 +723,18 @@ class Traffic{
     if(mustStop&&L-v.s<3&&v.v<0.5){v.stw=(v.stw||0)+dt;if(v.stw>0.6){v.stK=stopK;v.stopK=stopK;v.stw=0}}}
    if(last&&v.type==='bus')gap=Math.min(gap,v.path[v.i].end-v.s+3);
    const tv=Math.min(v.emg?vmax*1.4:vmax,Math.max(0,(gap-2)/1.1)),am=this.smul||1;v.v+=clamp(tv-v.v,-12*dt*am,4*dt*am);if(v.v<0)v.v=0;v.s+=v.v*dt;
-   v.wait=v.v<0.6?v.wait+dt:0;{const tg=laneOff(s.type,v.lane);v.lof=v.lof==null?tg:v.lof+(tg-v.lof)*Math.min(1,dt*2.5)}
+   v.wait=v.v<0.6?v.wait+dt:0;{const tg=laneOff(s.type,v.lane)+(v.bay?(RT[s.type].oneway?0:1)*(LANEW*0.5+1.6)+(RT[s.type].oneway?LANEW*0.6:0):0);v.lof=v.lof==null?tg:v.lof+(tg-v.lof)*Math.min(1,dt*2.5)}
    if(v.dwell>0){v.dwell-=dt;v.v=0;continue}
    if(last&&v.s>=v.path[v.i].end-(v.type==='bus'?0.5:4)){if(this.arrive(v)!=='keep')gone.add(v);continue}
    if(v.wait>45&&v.type!=='bus'&&v.type!=='svc'){this.st.gaveUp++;gone.add(v);continue}
    if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.stop&&!v.emg&&v.stopK!==p.to+'|'+v.i){v.s=L;continue}if(node&&node.segs.size>=3){if(!v.emg&&this.isBusy(p.to,p.seg)){v.s=L;continue}this.busy.set(p.to+'|'+p.seg,this.t+(node.light?0.28:0.5)/Math.max(1,lanesDir(s.type)));if(!node.light)this.busy.set(p.to,this.t+(node.segs.size>=4?0.3:0.2))}
     v.s-=L;v.i++;if(v.kind==='garb')this.collect(v.path[v.i].seg);const ns=net.segs.get(v.path[v.i].seg);v.lane=v.nl??this.laneFor(v,v.i);v.nl=v.i+1<v.path.length?this.laneFor(v,v.i+1):undefined;if(ns){ns.cond=Math.max(0,(ns.cond??100)-(RT[ns.type].hw?0.004:0.012)*(v.type==='truck'?3:1));if(v.kind==='road'){ns.snow=0;if((ns.cond??100)<70)ns.cond=Math.min(100,(ns.cond??100)+10)}if(ns.toll)this.st.toll=(this.st.toll||0)+1}}
    if(!last&&L-v.s<30){const ak=p.to+'|'+p.seg;aq.set(ak,(aq.get(ak)||0)+1)}
+   if(!last&&!v.bay&&v.v<1.5){const k=p.to+'|'+p.seg,o=jq.get(k)||jq.set(k,{node:p.to,seg:p.seg,n:0,d:0}).get(k);o.n++;o.d=Math.max(o.d,L-v.s)}
    if(v.v<0.6&&!last&&L-v.s<25){const n=p.to;nq.set(n,(nq.get(n)||0)+1)}
    const sk=p.seg+'|'+p.dir,g=seg.get(sk)||seg.set(sk,{n:0,vs:0,vm:vmax}).get(sk);g.n++;g.vs+=v.v}
   if(gone.size)this.veh=this.veh.filter(v=>!gone.has(v));
-  this.segSt=seg;this.nodeQ=nq;this.appQ=aq;let jams=0;for(const g of seg.values())if(g.n>=4&&g.vs/g.n<g.vm*0.3)jams++;this.st.jams=jams}
+  this.segSt=seg;this.nodeQ=nq;{let w=null;for(const o of jq.values())if(o.n>=6&&(!w||o.n>w.n))w=o;this.worstJam=w}this.appQ=aq;let jams=0;for(const g of seg.values())if(g.n>=4&&g.vs/g.n<g.vm*0.3)jams++;this.st.jams=jams}
  /* 服务车辆：从最近的服务建筑派车，到了解决问题，再开回去 */
  dispatch(){const C=this.city;C.calls=C.calls.filter(c=>{if(c.kind==='road'){const g=C.net.segs.get(c.seg);if(!g){return false}if((g.cond??100)>=50&&(g.snow||0)<=0.35){g.rcall=0;return false}return true}const b=C.bld.get(c.bld);if(!b)return false;if(c.kind==='fire'&&!b.fire)return false;if(c.kind==='amb'&&!b.sick)return false;if(c.kind==='police'&&!b.crime)return false;if(c.kind==='hearse'&&!b.dead)return false;if(c.kind==='garb'&&!b.gcall)return false;return true});
   const PRI={fire:0,amb:1,police:2,hearse:3,garb:4,road:5};C.calls.sort((a,b)=>PRI[a.kind]-PRI[b.kind]||a.day-b.day);let n=0,busy=new Set();for(const c of C.calls){if(c.veh||n>=60||busy.has(c.kind))continue;const g0=c.kind==='road'?C.net.segs.get(c.seg):null,b=g0?{x:g0.poly[Math.floor(g0.poly.length/2)].x,z:g0.poly[Math.floor(g0.poly.length/2)].z,id:0}:C.bld.get(c.bld),st=CALLSV[c.kind],T=SV[st];let best=null,bd=Infinity;

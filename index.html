@@ -143,7 +143,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120717393"></script>
+<script src="sim.js?v=120718583"></script>
 <script>
 {
 function main(){
@@ -464,7 +464,7 @@ function layerMetrics(){lmet=new Map();if(layer==='none'||layer==='dist')return;
  for(const b of city.bld.values()){let v;if(layer==='land')v=city.landValue(b)/100;else if(layer==='poll')v=1-city.pollAt(b);else if(layer==='noise')v=1-city.noiseAt(b);else if(layer==='crime')v=1-Math.min(1,(b.crimeH||0)/4+(b.crime?0.5:0));else if(layer==='edu'){const o=eduH.get(b.id);v=o&&o[1]?o[0]/o[1]:ZT[b.zn].k==='R'?0:0.5}else{const c=b.cv||{};v=((c.fire?1:0)+(c.police?1:0)+(c.health?1:0)+(c.edu?1:0))/4}lmet.set(b.id,v)}}
 const heat=(v)=>{const c=new THREE.Color('#e5383b');return '#'+c.lerp(new THREE.Color('#f2c230'),Math.min(1,v*2)).lerp(new THREE.Color('#3ccf6e'),Math.max(0,v*2-1)).getHexString()};const flowMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.75,depthWrite:false,side:THREE.DoubleSide}));flowMesh.renderOrder=2;flowMesh.frustumCulled=false;scene.add(flowMesh);
 function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=new THREE.Color(),g=new THREE.Color('#3ccf6e'),y=new THREE.Color('#f2c230'),r=new THREE.Color('#e5383b'),T=city.traffic,BIN=25,bins=new Map();
- for(const v of T.veh){const p=v.path[v.i],a=T.arc.get(p.seg);if(!a)continue;const s0=p.dir===1?v.s:a.len-v.s,k=p.seg+'|'+Math.floor(s0/BIN);let o=bins.get(k);if(!o)bins.set(k,o={n:0,r:0});const sg=net.segs.get(p.seg);o.n++;o.r+=sg?v.v/T.spd(sg):1}
+ for(const v of T.veh){if(v.bay||v.dwell>0)continue;const p=v.path[v.i],a=T.arc.get(p.seg);if(!a)continue;const s0=p.dir===1?v.s:a.len-v.s,k=p.seg+'|'+Math.floor(s0/BIN);let o=bins.get(k);if(!o)bins.set(k,o={n:0,r:0});const sg=net.segs.get(p.seg);o.n++;o.r+=sg?v.v/T.spd(sg):1}
  for(const s of net.segs.values()){const Tt=RT[s.type];if((s.locked&&s.len>1500)||s.lv===-1||Tt.ped)continue;const S=sampler(net.curveOf(s),s.len),nb=Math.max(1,Math.ceil(S.L/BIN));
   for(let bi=0;bi<nb;bi++){const o=bins.get(s.id+'|'+bi),ratio=o&&o.n>=2?o.r/o.n:1;if(ratio>0.6)c.copy(g).lerp(y,(1-ratio)/0.4);else c.copy(y).lerp(r,Math.min(1,(0.6-ratio)/0.4));
    const a0=bi*BIN,a1=Math.min(S.L,(bi+1)*BIN),m=Math.max(1,Math.ceil((a1-a0)/5));let pv=null;
@@ -507,7 +507,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120717393';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120718583';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -580,6 +580,7 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
   if(r>=8&&nc/r>0.5)return `${Math.round(nc/r*100)}% 的住宅缺少消防、警察、医疗或教育：建这些服务，楼才能升到 2、3 级`}
  if((st.gen||0)>=3&&(st.rawOK??1)<0.5)return '工厂缺原料，收入下降：把工业区刷在有资源的地方（选工业时格子显示颜色），或保证通往岛外的路畅通';
  if(st.pop>300&&(st.unemp||0)>15)return `失业率 ${st.unemp}%：多刷些商业、工业或办公区，提供工作岗位`;
+ {const j=city.traffic.worstJam;if(j&&(flowOn||j.n>=10)){const g=net.segs.get(j.seg),nd=net.nodes.get(j.node);if(g&&nd){const cross=[...nd.segs].filter(id=>id!==j.seg).map(id=>net.segs.get(id)).find(x=>x&&x.type!==g.type)||[...nd.segs].map(id=>net.segs.get(id)).find(x=>x&&x.id!==j.seg);return `🚗 ${SIM.rname(g)}往${cross?SIM.rname(cross)+'的':''}路口排队 ${j.n} 辆，堵了约 ${Math.round(j.d)} 米。可以拓宽、加车道箭头、装红绿灯或修立交`}}}
  if(city.lastNet<0&&st.pop>150&&st.upBy){const top=Object.entries(st.upBy).sort((a,b)=>b[1]-a[1])[0];return `每月亏 ¥${fmt(-city.lastNet)}：最大开支是${SV[top[0]].n}（¥${fmt(top[1])}）。可以把税调高一点，用不着的设施拆掉，或者升级设施代替多建`}
  const d=city.dem,top=Object.entries(d).sort((a,b)=>b[1]-a[1])[0];
  if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
