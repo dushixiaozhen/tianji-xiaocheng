@@ -72,7 +72,7 @@ body.mini #tip.calm{display:none}
 .zb{height:44px;border-radius:11px;background:rgba(255,255,255,.07);border:2px solid transparent;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
 .zb i{width:12px;height:12px;border-radius:3px}
 .zb.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
-#lines{display:flex;flex-direction:column;gap:4px;font-size:13px}#lines .ln{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.05)}#lines .ln i{width:12px;height:12px;border-radius:50%}#lines .ln span{flex:1;color:var(--mute)}#lines .ln button{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.1)}
+#lines{display:flex;flex-direction:column;gap:4px;font-size:13px}#lines .ln{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.05)}#lines .ln i{width:12px;height:12px;border-radius:50%}#lines .ln span{flex:1;color:var(--mute)}#lines .ln button{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.1)}#lines .lc{margin-top:-2px;font-size:12px;flex-wrap:wrap}#lines .lc button{width:auto;min-width:26px;height:24px;padding:0 6px;margin:0 1px;border-radius:6px;background:rgba(255,255,255,.12);color:var(--ink)}#lines .lc button.on{background:#f6c445;color:#222}
 #util{font-size:12px;color:var(--mute);text-align:center}#util b{color:var(--ink)}#util .no{color:var(--bad)}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
@@ -123,7 +123,7 @@ body.mini #tip.calm{display:none}
     <div class="row" id="modes"></div>
     <div class="row" id="lvls"></div>
   </div>
-  <div id="zsub" class="pn sub"><div class="zg" id="zones"></div><div class="row" id="dlist" style="display:none"></div></div>
+  <div id="zsub" class="pn sub"><div class="zg" id="zmodes" style="margin-bottom:6px"></div><div class="zg" id="zones"></div><div class="row" id="dlist" style="display:none"></div></div>
   <div id="usub" class="pn sub"><div class="row" id="svcs"></div><div id="util"></div></div>
   <div id="tsub" class="pn sub"><div class="zg" id="pts"></div><div id="lines"></div></div>
   <div id="tools" class="pn">
@@ -144,7 +144,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120720301"></script>
+<script src="sim.js?v=120720462"></script>
 <script>
 {
 function main(){
@@ -513,7 +513,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120720301';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120720462';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -655,7 +655,8 @@ let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);let mini=false;try{mi
 function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
  const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['dist','片区'],['goal','任务'],...(online?[['net','联机']]:[]),['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
  let body='';
- if(tab==='budget'){body=`<p style="font-size:13px">调税率：越高收入越多，但这类建筑的需求下降。默认 9%。</p>`+[['R','住宅'],['C','商业'],['I','工业'],['O','办公']].map(([k,n])=>`<label style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px"><span style="width:40px">${n}</span><input type="range" min="1" max="29" step="1" value="${T[k]}" data-tax="${k}" style="flex:1"><b style="width:40px;text-align:right" id="tx${k}">${T[k]}%</b></label>`).join('')+
+ if(tab==='budget'){body=`<p style="font-size:13px">调税率：越高收入越多，但这类建筑的需求下降。默认 9%。</p>`+[['rl','低密住宅'],['rh','高密住宅'],['c','低密商业'],['ch','高密商业'],['I','工业'],['O','办公']].map(([k,n])=>{const v=T[k]??T[k==='rl'||k==='rh'?'R':'C'];return`<label style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px"><span style="width:64px">${n}</span><input type="range" min="1" max="29" step="1" value="${v}" data-tax="${k}" style="flex:1"><b style="width:40px;text-align:right" id="tx${k}">${v}%</b></label>`}).join('')+
+  `<p style="margin-top:14px;font-size:13px"><b>部门预算</b>：调高，设施产能、覆盖范围和车辆都变多，维护费也变高；调低省钱但效果变差。默认 100%。</p>`+Object.entries(SIM.DEPTN).map(([k,n])=>{const v=city.bud[k]??100;return`<label style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px"><span style="width:84px">${n}</span><input type="range" min="50" max="150" step="10" value="${v}" data-bud="${k}" style="flex:1"><b style="width:48px;text-align:right" id="bd${k}">${v}%</b></label>`}).join('')+
   `<table style="width:100%;font-size:13px;margin-top:10px;border-collapse:collapse">${[['住宅税',st.iR],['商业税',st.iC],['工业税',st.iI],['办公税',st.iO],['公交地铁票价',st.tInc],['旅游收入',st.iT],['高速收费',st.iToll]].map(([n,v])=>`<tr><td style="color:#9fb0bf">${n}</td><td style="text-align:right;color:#6be38a">${f(v)}</td></tr>`).join('')}${[['道路维护',st.eRoad],['设施维护',st.eSvc],['政策开支',st.ePol],['公交地铁运营',st.tExp],['贷款还款',st.eLoan]].map(([n,v])=>`<tr><td style="color:#9fb0bf">${n}</td><td style="text-align:right;color:#ff6b6b">-${f(v).replace('-','')}</td></tr>`).join('')}<tr><td><b>上月净收入</b></td><td style="text-align:right"><b>${f(city.lastNet)}</b></td></tr></table>${st.upBy?`<p style="margin-top:10px;font-size:13px"><b>设施维护费明细（每月）</b></p><table style="width:100%;font-size:13px;border-collapse:collapse">${Object.entries(st.upBy).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const n=[...city.svc.values()].filter(x=>x.type===k).length;return`<tr><td style="color:#9fb0bf">${SV[k].n} × ${n}</td><td style="text-align:right;color:#ff6b6b">-${fmt(v)}</td></tr>`}).join('')}</table>`:''}`+
   `<p style="margin-top:14px"><b>贷款</b>（最多 3 笔，分 60 个月还）</p>${city.loans.map(L=>`<p style="font-size:13px">¥${fmt(L.amt)} · 每月还 ¥${fmt(L.pay)} · 还剩 ${L.left} 个月</p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">目前没有贷款</p>'}<div class="brow" style="flex-wrap:wrap">${[[0,'5 万 · 利率 5%'],[1,'20 万 · 利率 7%'],[2,'80 万 · 利率 9%']].map(([i,n])=>`<button class="big sec" data-loan="${i}" style="height:40px;font-size:13px">${n}</button>`).join('')}</div>`}
  else if(tab==='pol'){const P=[['free','免费公交地铁','坐公交地铁的人更多，但没有票价收入'],['eco','节能','全城用电减少 20%，每月每人 ¥0.25'],['recycle','垃圾回收','垃圾减少 30%，每月每人 ¥0.3'],['notruck','小路禁行货车','货车尽量走主干道和高速，小路更安静']];
@@ -672,7 +673,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
   <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<p style="margin:10px 0 4px"><b>路上的车有多少</b></p><div class="brow" style="margin-bottom:8px">${[[0.5,'少'],[1,'正常'],[1.6,'多'],[2.4,'很多']].map(([v,n])=>`<button class="big ${vmul===v?'':'sec'}" data-vm="${v}" style="height:38px">${n}</button>`).join('')}</div><p style="margin:10px 0 4px"><b>车开多快</b></p><div class="brow" style="margin-bottom:8px">${[[1,'正常'],[1.6,'快'],[2.4,'很快']].map(([v,n])=>`<button class="big ${smul===v?'':'sec'}" data-sm="${v}" style="height:38px">${n}</button>`).join('')}</div><div class="brow" style="margin-bottom:8px"><button class="big sec" id="disT">${city.dis?'关闭':'打开'}灾害</button><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div><p style="font-size:12px;color:#9fb0bf;text-align:center;margin-top:10px">版本 ${VER}</p>`;
  modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
  $('#mbox').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openMenu(b.dataset.tab));
- $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});
+ $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});$('#mbox').querySelectorAll('[data-bud]').forEach(r=>r.oninput=()=>{city.bud[r.dataset.bud]=+r.value;$('#bd'+r.dataset.bud).textContent=r.value+'%';city.alloc();city.stats();hud();save()});
  $('#mbox').querySelectorAll('[data-pol]').forEach(c=>c.onchange=()=>{city.pol[c.dataset.pol]=c.checked;city.alloc();city.stats();hud();save();toast((c.checked?'已实施：':'已取消：')+c.parentElement.querySelector('b').textContent)});
  $('#mbox').querySelectorAll('[data-loan]').forEach(b=>b.onclick=()=>{if(city.takeLoan(+b.dataset.loan)){hud();save();toast('贷款到账');openMenu('budget')}else toast('最多 3 笔贷款',true)});
  $('#mbox').querySelectorAll('[data-tile]').forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.tile.split(',').map(Number),why=city.canBuyTile(i,j);if(why){toast(why,true);return}pushUndo();city.buyTile(i,j);afterChange(true);toast('买下新地块');openMenu('land')});
@@ -745,6 +746,14 @@ function afterChange(full,roads){if(city&&city.traffic){city.traffic.vmul=vmul;c
 
 /* ---------- 分区和设施 ---------- */
 let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
+let zmode='brush',zbox=null;
+$('#zmodes').innerHTML=[['brush','刷子'],['fill','填充'],['box','框选']].map(([k,n])=>`<button class="zb${k===zmode?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#zmodes').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zmode=b.dataset.k;$('#zmodes').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b));toast({brush:'刷子：按住不动等圈缩小，再拖动涂抹',fill:'填充：点一下，路围起来的这一整片空地一次刷满',box:'框选：按住不动等圈缩小，拖出一个框，框里的都刷上'}[zmode])};
+function zoneApply(cs){if(zsel==='dist'){toast('划片区只能用刷子',true);return 0}const n=city.paintCells(cs,zsel);zoneN+=n;if(n){drawCells();drawBuildings()}return n}
+function boxPoly(a,b){return[groundAt(a.x,a.y),groundAt(b.x,a.y),groundAt(b.x,b.y),groundAt(a.x,b.y)]}
+function zoneStart(e){const p=gp(e);if(!p)return;if(zmode==='fill'){const cs=city.fillCells(p);if(!cs.length){toast('点在路边的空地上',true);return}const n=zoneApply(cs);toast(n?`刷了 ${n} 格`:'这一片已经是这个分区了');return}if(zmode==='box'){zbox={a:{x:e.clientX,y:e.clientY},b:{x:e.clientX,y:e.clientY}};return}zonePaint(p)}
+function zoneMove(e){if(zmode==='fill')return;if(zmode==='box'){if(!zbox)return;zbox.b={x:e.clientX,y:e.clientY};const P=boxPoly(zbox.a,zbox.b);if(P.some(q=>!q))return;setGhost(P.map((q,i)=>Bz.straight(q,P[(i+1)%4])),3,'#ffffff');return}zonePaint(gp(e))}
+function zoneEnd(){if(zmode==='box'&&zbox){const P=boxPoly(zbox.a,zbox.b);zbox=null;if(!P.some(q=>!q)){const n=zoneApply(city.boxCells(P));toast(n?`刷了 ${n} 格`:'框里没有能刷的格子')}}clearGhost();zoneDone()}
 function zonePaint(p){if(!p)return;if(zsel==='dist'){if(!dsel){toast('先选一个片区，或点“新片区”',true);return}const n=city.paintDist(p,brushR(),dsel>0?dsel:0);zoneN+=n;setGhost([],0,'#fff',[{x:p.x,z:p.z,r:brushR()}]);if(n){drawDist();dlistUpd()}return}const n=city.paint([p],brushR(),zsel);zoneN+=n;setGhost([],0,'#fff',[{x:p.x,z:p.z,r:brushR()}]);if(n){drawCells();drawBuildings()}}
 function zoneDone(){if(zoneN){updateTrees();hud();save()}else{undoStack.pop();updUndo()}zoneN=0}
 let svcPlan=null;
@@ -761,8 +770,8 @@ const LK={bline:'bus',tline:'tram',mline:'metro',fline:'ferry'},SKD={bline:'bus'
 $('#pts').innerHTML=[['bline','公交线'],['tline','有轨电车线'],['mline','地铁线'],['fline','轮渡线'],['stop','只放公交站'],['metro','只建地铁站']].map(([k,n])=>`<button class="zb${k===ptMode?' on':''}" data-k="${k}">${n}</button>`).join('');
 $('#pts').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;ptMode=b.dataset.k;$('#pts').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b));ptCancel();ptLine=isLine(ptMode)?[]:null;ptChip();tipUpd();drawTransit()};
 function ptCancel(){for(const id of ptAuto){if(city.stops.has(id))city.removeStop(id);else if(city.svc.has(id)){const ty=city.svc.get(id).type;city.removeSvc(id);city.money+=SV[ty].cost}}ptAuto=[]}
-function drawLinesList(){const ls=[...city.lines.values()];$('#lines').innerHTML=ls.length?ls.map(L=>`<div class="ln"><i style="background:${L.color}"></i><b>${LN[L.kind]} ${L.no} 号线</b><span>${L.stops.length} 站 · 上月 ${L.rm} 人次</span><button data-id="${L.id}" aria-label="删除线路">✕</button></div>`).join(''):'<div style="color:var(--mute);font-size:12px;text-align:center">还没有线路。先放车站，再新建线路</div>'}
-$('#lines').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;pushUndo();city.removeLine(+b.dataset.id);drawLinesList();drawTransit();save();toast('已删除线路')};
+function drawLinesList(){const ls=[...city.lines.values()];$('#lines').innerHTML=ls.length?ls.map(L=>`<div class="ln"><i style="background:${L.color}"></i><b>${LN[L.kind]} ${L.no} 号线</b><span>${L.stops.length} 站 · 上月 ${L.rm} 人次</span><button data-id="${L.id}" aria-label="删除线路">✕</button></div><div class="ln lc"><span>车辆 <button data-l="${L.id}" data-a="v-">−</button> <b>${city.lineVeh(L)}</b>${L.nv?'':'（自动）'} <button data-l="${L.id}" data-a="v+">＋</button></span><span>票价 ${[0.5,1,1.5,2].map(f=>`<button data-l="${L.id}" data-a="f${f}" class="${(L.fare??1)===f?'on':''}">${f===1?'¥2':'¥'+2*f}</button>`).join('')}</span></div>`).join(''):'<div style="color:var(--mute);font-size:12px;text-align:center">还没有线路。先放车站，再新建线路</div>'}
+$('#lines').onclick=e=>{const c=e.target.closest('button[data-l]');if(c){const L=city.lines.get(+c.dataset.l);if(!L)return;const a=c.dataset.a,mx=L.kind==='bus'||L.kind==='tram'?12:8;if(a==='v+')L.nv=Math.min(mx,city.lineVeh(L)+1);else if(a==='v-')L.nv=Math.max(1,city.lineVeh(L)-1);else{L.fare=+a.slice(1);toast(L.fare<1?'票价便宜，坐的人多，收入少':L.fare>1?'票价贵，收入多，但坐的人少':'默认票价')}drawLinesList();save();return}const b=e.target.closest('button[data-id]');if(!b)return;pushUndo();city.removeLine(+b.dataset.id);drawLinesList();drawTransit();save();toast('已删除线路')};
 function ptChip(){if(!ptLine||!ptLine.length){chip(null);$('#done').style.display='none';return}{const lc=city.lineCost({kind:LK[ptMode],stops:ptLine});chip(`已选 ${ptLine.length} 站`+(lc>0&&ptLine.length>1?` · 线路约 ¥${fmt(lc)}`:''),false,true)}$('#done').style.display=ptLine.length>=2?'':'none'}
 $('#done').onclick=()=>{if(!ptLine||ptLine.length<2)return;const kind=LK[ptMode],cost=city.lineCost({kind,stops:ptLine});if(cost>city.money){toast('资金不足',true);return}
  pushUndo();const L=city.addLine(kind,ptLine),E=city.estLine(kind,ptLine);ptAuto=[];ptLine=[];ptChip();drawLinesList();drawTransit();afterChange();
@@ -820,7 +829,7 @@ const ptr=new Map();let mode=null,last=null,gest=null,moved=0;
 const gp=e=>groundAt(e.clientX,e.clientY);
 function gInfo(){const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
 let holdT=0;
-function startBuild(e){if(tool==='pt'){mode='pt';ptAt(gp(e))}else if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zonePaint(gp(e))}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
+function startBuild(e){if(tool==='pt'){mode='pt';ptAt(gp(e))}else if(tool==='bull'){mode='bull';bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zoneStart(e)}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
 function holdShow(x,y){const h=$('#hold');h.style.left=x+'px';h.style.top=y+'px';h.classList.remove('go');void h.offsetWidth;h.classList.add('go');h.style.display='block'}
 function holdHide(){$('#hold').style.display='none'}
 function autoArUI(nd){pushUndo();const r=city.traffic.autoArrows(nd);city.traffic.rebuild();afterChange();drawLights();if(!r.done){toast('这个路口每个方向只有一条车道，不用设箭头');return}const GL={L:'↰',S:'↑',R:'↱',LS:'↰↑',SR:'↑↱',LSR:'↰↑↱'};const lines=Object.entries(r.res).filter(([k])=>!k.startsWith('_')).map(([k,a])=>{const g=net.segs.get(+k);return`${g?SIM.rname(g):''}：${a.map(x=>GL[x]).join(' ')}`});toast('已按车流自动分好车道 · '+lines.join(' / '))}
@@ -894,7 +903,7 @@ canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointer
   if(ms&&e.button===2)mode='rotate';else if(ms&&e.button===1)mode='pan';else if(tool==='view')mode='pan';
   else if(ms){startBuild(e)}
   else{mode='hold';const ev={clientX:e.clientX,clientY:e.clientY};holdShow(e.clientX,e.clientY);holdT=setTimeout(()=>{if(mode!=='hold')return;holdHide();startBuild(ev);if(mode==='draw')toast('开始建造，拖到终点松手');moved=0},380)}}
- else if(ptr.size===2){if(mode==='hold'){clearTimeout(holdT);holdHide()}if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){clearGhost();zoneDone()}mode='gesture';gest=gInfo();gest.d0=gest.d}
+ else if(ptr.size===2){if(mode==='hold'){clearTimeout(holdT);holdHide()}if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){zbox=null;clearGhost();zoneDone()}mode='gesture';gest=gInfo();gest.d0=gest.d}
  else mode='none'});
 canvas.addEventListener('pointermove',e=>{
  if(!ptr.has(e.pointerId)){if(e.pointerType==='mouse'&&tool==='road'&&dmode==='curve'&&D.stage===1){const p=gp(e);if(p){D.b=net.snap(p,snapR());updPlan()}}return}
@@ -904,7 +913,7 @@ canvas.addEventListener('pointermove',e=>{
  else if(mode==='rotate'){cam.yaw-=(e.clientX-last.x)*0.006;cam.tilt-=(e.clientY-last.y)*0.004;last={x:e.clientX,y:e.clientY};updCam()}
  else if(mode==='draw')drawMove(e);
  else if(mode==='bull')bullAt(gp(e));
- else if(mode==='zone')zonePaint(gp(e));
+ else if(mode==='zone')zoneMove(e);
  else if(mode==='svc')svcAt(gp(e));
  else if(mode==='pt')ptAt(gp(e));
  else if(mode==='gesture'&&ptr.size===2){const g=gInfo(),pts=[...ptr.values()];let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
@@ -927,7 +936,7 @@ function up(e){if(!ptr.has(e.pointerId))return;const isUp=e.type==='pointerup';
  if(ptr.size===1&&mode==='hold'){clearTimeout(holdT);holdHide();if(isUp){startBuild(e);moved=0}else mode=null}
  if(ptr.size===1){if(mode==='draw'){if(isUp)drawUp(e);else if(!(dmode==='curve'&&D.stage===1))resetDraw()}
   else if(mode==='bull'){if(isUp)bullUp();else bullAt(null)}
-  else if(mode==='zone'){clearGhost();zoneDone()}
+  else if(mode==='zone')zoneEnd()
   else if(mode==='svc'){if(isUp)svcUp();else{svcPlan=null;ghostBox.visible=false;chip(null)}}
   else if(mode==='pt'){if(isUp)ptUp();else{ptPlan=null;ghostBox.visible=false;clearGhost();ptChip()}}
   else if(mode==='pan'&&isUp&&moved<8&&tool==='view'){const p=gp(e);const vh=p&&pickVeh(p);const so=!vh&&p&&city.stopAt(p,'bus',10);if(vh)showVeh(vh);else if(so){const ls=[...city.lines.values()].filter(L=>L.stops.includes(so.id));$('#info').innerHTML=`<h3>公交站</h3><p><span>经过的线路</span><b>${ls.map(L=>L.no+' 号线').join('、')||'没有'}</b></p><p><span>等车的人</span><b>${city.traffic.wait.get(so.id)||0}</b></p>${ls.length?'':'<p style="display:block;color:var(--mute);font-size:12px">车站要连进公交线才会有车来</p>'}`;$('#info').style.display='block';setGhost([],0,'#fff',[{x:so.x,z:so.z,r:7}])}else showInfo(p?city.pickAt(p):null)}}
