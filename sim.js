@@ -23,7 +23,7 @@ const RT={
  gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:8,speed:30},
  path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1}
 };
-const MINANG=25*Math.PI/180;
+const MINANG=25*Math.PI/180,PKEY=q=>String(Math.round(q[0]*10)/10)+','+String(Math.round(q[1]*10)/10);
 
 /* ---------- 几何工具 ---------- */
 const V={lerp:(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}),d:(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)};
@@ -186,14 +186,26 @@ class Net{
  /* ---------- 立交模型：像都市天际线一样，整个放下去；范围内的路自动拆掉，四个出口接回原来的路 ---------- */
  prefabPieces(kind,tA,tB){const D=Math.PI/180,P=[],arc=(cx,cy,R,t0,t1,k)=>{const o=[];for(let i=0;i<k;i++){const u0=t0+(t1-t0)*i/k,u1=t0+(t1-t0)*(i+1)/k,um=(u0+u1)/2,f=1/Math.cos((u1-u0)/2);o.push([[cx+R*Math.cos(u0),cy+R*Math.sin(u0)],[cx+R*f*Math.cos(um),cy+R*f*Math.sin(um)],[cx+R*Math.cos(u1),cy+R*Math.sin(u1)]])}return o};
   const line=(pts,type,lv)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type,lv})}};
-  const rot=(q,k)=>{let[u,v]=q;for(let i=0;i<k;i++)[u,v]=[-v,u];return[u,v]},H={};
-  if(kind==='clover'){const r=18,RO=150,E=165;
-   line([[-E,0],[-RO,0]],tA,0);line([[-RO,0],[-r,0],[r,0],[RO,0]],tA,1);line([[RO,0],[E,0]],tA,0);
-   line([[0,-E],[0,-RO],[0,-r],[0,r],[0,RO],[0,E]],tB,0);
-   H['-18,0']=8;H['18,0']=8;H['-150,0']=0;H['150,0']=0;
-   const key=q=>Math.round(q[0])+','+Math.round(q[1]);
-   for(let k=0;k<4;k++)for(const t of[arc(r,r,r,-90*D,180*D,6),arc(RO,RO,RO,180*D,270*D,2)]){const cs=t.map(c=>c.map(q=>rot(q,k))),hs=H[key(cs[0][0])]??0,he=H[key(cs[cs.length-1][2])]??0;cs.forEach((c,i)=>{if(i<cs.length-1)H[key(c[2])]=hs+(he-hs)*(i+1)/cs.length;P.push({c,type:'one',lv:1,ramp:1})})}
-   return{P,H,ext:[E,E],stubs:[[[-E,0],[-1,0],tA],[[E,0],[1,0],tA],[[0,-E],[0,-1],tB],[[0,E],[0,1],tB]],lights:[]}}
+  const rot=(q,k)=>{let[u,v]=q;for(let i=0;i<k;i++)[u,v]=[-v,u];return[u,v]},H={},P2=[];
+  if(kind==='clover'){/* 双向路拆成两条单向车道；右转走外侧匝道（不等灯），左转先直行过桥再右出进“叶子”绕 270°；直行上下两层互不干扰 */
+   const K={small:'one',main:'one',busr:'one',bike:'one',gravel:'one',avenue:'one',tramr:'one',big:'one3',exp:'one4'},cA=K[tA]||'one',cB=K[tB]||'one',w2=Math.max(RT[cA].w,RT[cB].w)/2+2.5;
+   const o=w2,L=38,LR=L-o,PR=150,E=175,S=195,M=130,xm=(o+M)/2,key=PKEY;
+   // 北行车道（u=+o，往 -v 走），转 k 次 90° 得到其余三条；k 为奇数的是架高的那条路
+   const vs=[S,E,PR,L,-L,-PR,-E,-S];
+   for(let k=0;k<4;k++){const el=k%2===1,ty=el?cA:cB,two=el?tA:tB;
+    for(let i=1;i<vs.length-2;i++){const a=rot([o,vs[i]],k),b=rot([o,vs[i+1]],k),lv=el&&Math.abs(vs[i])<=PR&&Math.abs(vs[i+1])<=PR?1:0;P2.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type:ty,lv})}
+    // 两头和原来的双向路接上
+    const s0=rot([0,S],k),s1=rot([o,E],k),e0=rot([o,-E],k),e1=rot([0,-S],k);P2.push({c:[s0,[(s0[0]+s1[0])/2,(s0[1]+s1[1])/2],s1],type:ty,lv:0});P2.push({c:[e0,[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2],e1],type:ty,lv:0});
+    if(el)for(const v of[L,-L])H[key(rot([o,v],k))]=8;
+    for(const v of[PR,-PR,E,-E])H[key(rot([o,v],k))]=0}
+   for(let k=0;k<4;k++){
+    // 左转叶子：从北行车道（过桥以后）右出，绕 270° 并进西行车道
+    const lf=arc(L,-L,LR,Math.PI,2.5*Math.PI,6).map(c=>c.map(q=>rot(q,k)));
+    // 右转匝道：路口之前就右出，绕到叶子外面，直接并进东行车道
+    const rr=[[[o,PR],[o,M],[xm,xm]],[[xm,xm],[M,o],[PR,o]]].map(c=>c.map(q=>rot(q,k)));
+    for(const cs of[lf,rr]){const hs=H[key(cs[0][0])]??0,he=H[key(cs[cs.length-1][2])]??0;cs.forEach((c,i)=>{if(i<cs.length-1)H[key(c[2])]=hs+(he-hs)*(i+1)/cs.length;P2.push({c,type:'ramp',lv:(hs||he)?1:0,ramp:1})})}}
+   P.push(...P2);
+   return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,-S],[0,-1],tB],[[0,S],[0,1],tB]],lights:[]}}
   const E=165,EB=52;line([[-E,0],[-160,0]],tA,0);line([[-160,0],[-70,0],[70,0],[160,0]],tA,1);line([[160,0],[E,0]],tA,0);
   line([[0,-EB],[0,-36],[0,36],[0,EB]],tB,0);H['-70,0']=8;H['70,0']=8;H['-160,0']=0;H['160,0']=0;
   const R4=[[[-70,0],[-35,36],[0,36]],[[0,36],[35,36],[70,0]],[[70,0],[35,-36],[0,-36]],[[0,-36],[-35,-36],[-70,0]]];for(const c of R4)P.push({c,type:'one',lv:1,ramp:1,i:0,n:1});
@@ -215,7 +227,7 @@ class Net{
    const pn=P.length-1,keep=[];if(fi>0)keep.push([0,(fi-0.5)/pn,'b']);if(li<pn)keep.push([(li+0.5)/pn,1,'a']);this.removeSeg(g.id,true);
    for(const[t0,t1,end]of keep){const sc=Bz.sub(cv,t0,t1);const cut=this.addNode(end==='b'?sc[2].x:sc[0].x,end==='b'?sc[2].z:sc[0].z);
     if(end==='b')this.addSeg(g.a,cut,sc[1],g.type,false,g.lv);else this.addSeg(cut,g.b,sc[1],g.type,false,g.lv);const tg=Bz.tan(sc,end==='b'?1:0);cuts.push({id:cut,type:g.type,dir:end==='b'?tg:{x:-tg.x,z:-tg.z}})}}
-  const ids=new Map(),node=q=>{const k=Math.round(q[0])+','+Math.round(q[1]);if(!ids.has(k)){const w=W(q),id=this.addNode(w.x,w.z);if(F.H[k]!=null)this.nodes.get(id).h=F.H[k];ids.set(k,id)}return ids.get(k)};
+  const ids=new Map(),node=q=>{const k=PKEY(q);if(!ids.has(k)){const w=W(q),id=this.addNode(w.x,w.z);if(F.H[k]!=null)this.nodes.get(id).h=F.H[k];ids.set(k,id)}return ids.get(k)};
   for(const pc of F.P){const a0=node(pc.c[0]),a2=node(pc.c[2]),m=W(pc.c[1]);this.addSeg(a0,a2,m,pc.type,false,pc.lv)}
   for(const k of F.lights)if(ids.has(k))this.nodes.get(ids.get(k)).light=1;
   let joined=0;const used=new Set();
