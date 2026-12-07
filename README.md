@@ -20,3 +20,13 @@
 
 - `sim.js`：模拟层（路网、分区、建筑、水电、经济），不涉及画面
 - `index.html`：3D 画面和触屏操作（three.js）
+
+## 联机版（自己的服务器）
+
+在服务器上运行一条命令即可安装或更新（需要 Linux + systemd）：
+
+```
+curl -fsSL https://dushixiaozhen.github.io/tianji-xiaocheng/server/install.sh | bash
+```
+
+装好后打开 `http://服务器IP:8080`，在菜单 → 联机里注册。功能：账号登录、云存档、排行榜、参观朋友的城市。数据在 `/opt/tianji/data.db`。

@@ -125,7 +125,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <div id="toast" class="pn"></div>
 <div id="modal"><div class="pn" id="mbox"></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script src="sim.js"></script>
 <script>
 {
@@ -138,8 +139,9 @@ const {RT,Bz,V,Net,City,ZT,SV,fitFree,height,isWater,clamp,distPoly,rectPts}=SIM
 /* ================= 状态 ================= */
 const SK='tianji-v3';let rich=true;try{rich=localStorage.getItem('tianji-rich')!=='0'}catch(e){}
 const richUp=()=>{if(rich&&city)city.money=Math.max(city.money,99999999)};
-let city,net,undoStack=[];Object.defineProperty(window,'__city',{get:()=>city,configurable:true});
-function save(){try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){}}
+let city,net,undoStack=[],visiting=null,online=false,acct=null;try{acct=JSON.parse(localStorage.getItem('tianji-acct')||'null')}catch(e){}
+let cloudSave=()=>{};Object.defineProperty(window,'__city',{get:()=>city,configurable:true});
+function save(){if(visiting)return;try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){}cloudSave()}
 function load(){try{const o=JSON.parse(localStorage.getItem(SK));if(!o||!o.net)return false;city=City.load(o);net=city.net;return true}catch(e){return false}}
 function fresh(){city=City.fresh();net=city.net;undoStack=[]}
 function pushUndo(){undoStack.push(JSON.stringify(city.serialize()));if(undoStack.length>20)undoStack.shift();updUndo()}
@@ -489,7 +491,7 @@ const ACH=[['第一批居民','城市有人住了',()=>city.st.pop>0],['小镇',
  ['地标','建观光塔或体育场',()=>has(s=>s.type==='tower'||s.type==='stadium')],['大学城','建大学',()=>has(s=>s.type==='univ')],['产业链','本地专业工业给工厂送原料',()=>(city.traffic.st.rawL||0)>0],
  ['人人有工作','人口过 500 且失业率低于 5%',()=>city.st.pop>=500&&(city.st.unemp||0)<5],['扩张','买下第二块地',()=>net.unlocked.size>=2],['全岛','九块地全部买下',()=>net.unlocked.size>=9],
  ['一路畅通','人口过 2,000 且没有堵车',()=>city.st.pop>=2000&&city.traffic.st.jams===0],['盈利','月净收入超过 ¥10,000',()=>city.lastNet>=10000]];
-let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(now-goalT<1600)return;goalT=now;
+let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(visiting||now-goalT<1600)return;goalT=now;
  if(!city.ach)city.ach=[];let ch=false;for(const[n,d,f]of ACH)if(!city.ach.includes(n)){let ok=false;try{ok=f()}catch(e){}if(ok){city.ach.push(n);goalQ.push('🏆 成就：'+n);ch=true}}
  city.tut=city.tut||0;while(city.tut<TUT.length){let ok=false;try{ok=TUT[city.tut][1]()}catch(e){}if(!ok)break;const[n,,m]=TUT[city.tut];city.money+=m;city.tut++;goalQ.push(`✅ 任务完成：${n}　奖励 ¥${fmt(m)}`);ch=true}
  if(ch)save();if(goalQ.length)toast(goalQ.shift())}
@@ -540,7 +542,7 @@ $('#svcs').innerHTML=Object.entries(SV).filter(([k,v])=>!v.hide).map(([k,v])=>`<
 $('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;ssel=b.dataset.k;$('#svcs').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b))};
 document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 $('#undo').onclick=undo;$('#north').onclick=()=>{cam.yaw=0.85;cam.tilt=0;updCam();toast('视角已回正')};$('#flow').onclick=()=>{flowOn=!flowOn;$('#flow').classList.toggle('on',flowOn);drawFlow();drawTransit();toast(flowOn?'绿色畅通，黄色缓慢，红色堵车':'已关闭车流显示')};$('#cancel').onclick=()=>resetDraw();
-function setTool(t){if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=t==='pt'&&(ptMode==='bline'||ptMode==='mline')?[]:null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+function setTool(t){if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=t==='pt'&&(ptMode==='bline'||ptMode==='mline')?[]:null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
 function showInfo(h){const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
  const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
  if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
@@ -565,7 +567,7 @@ function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.a
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
 let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
 function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
- const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['goal','任务'],['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
+ const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['goal','任务'],...(online?[['net','联机']]:[]),['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
  let body='';
  if(tab==='budget'){body=`<p style="font-size:13px">调税率：越高收入越多，但这类建筑的需求下降。默认 9%。</p>`+[['R','住宅'],['C','商业'],['I','工业'],['O','办公']].map(([k,n])=>`<label style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px"><span style="width:40px">${n}</span><input type="range" min="1" max="29" step="1" value="${T[k]}" data-tax="${k}" style="flex:1"><b style="width:40px;text-align:right" id="tx${k}">${T[k]}%</b></label>`).join('')+
   `<table style="width:100%;font-size:13px;margin-top:10px;border-collapse:collapse">${[['住宅税',st.iR],['商业税',st.iC],['工业税',st.iI],['办公税',st.iO],['公交地铁票价',st.tInc]].map(([n,v])=>`<tr><td style="color:#9fb0bf">${n}</td><td style="text-align:right;color:#6be38a">${f(v)}</td></tr>`).join('')}${[['道路维护',st.eRoad],['设施维护',st.eSvc],['政策开支',st.ePol],['公交地铁运营',st.tExp],['贷款还款',st.eLoan]].map(([n,v])=>`<tr><td style="color:#9fb0bf">${n}</td><td style="text-align:right;color:#ff6b6b">-${f(v).replace('-','')}</td></tr>`).join('')}<tr><td><b>上月净收入</b></td><td style="text-align:right"><b>${f(city.lastNet)}</b></td></tr></table>`+
@@ -577,6 +579,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
   [0,1,2].map(j=>[0,1,2].map(i=>{const why=city.canBuyTile(i,j),o=net.unlocked.has(i+','+j);return`<button class="big ${o?'':'sec'}" data-tile="${i},${j}" style="height:64px;font-size:12px;${o?'background:#3ccf6e;color:#10301c':''}">${o?'已拥有':why?why:'购买'}</button>`}).join('')).join('')+`</div><p style="font-size:12px;color:#9fb0bf">中间那块是起始地块，只能买和已拥有地块相邻的。</p>`}
  else if(tab==='stat'){const tr=city.traffic.st;body=`<table style="width:100%;font-size:14px;border-collapse:collapse">${[['人口',fmt(st.pop)],['劳动年龄人口',fmt(st.adults||0)],['有工作',fmt(st.emp||0)],['失业率',(st.unemp||0)+'%'],['儿童（在上学）',`${fmt(st.kids||0)}（${fmt(st.stu||0)}）`],['老人',fmt(st.old||0)],['工作岗位',fmt(st.jC+st.jI+st.jO)],['坐公交地铁',fmt(tr.transit||0)+' 人次'],['专业工业',(st.spc||0)+' 家'],['普通工厂',`${st.gen||0} 家，原料充足 ${Math.round((st.rawOK??1)*100)}%`],['原料来源',`本地 ${tr.rawL||0} 车 · 进口 ${tr.rawI||0} 车`],['天气',WXN[wx.k]]].map(([a,b])=>`<tr><td style="color:#9fb0bf;padding:4px 0">${a}</td><td style="text-align:right">${b}</td></tr>`).join('')}</table><p style="font-size:12px;color:#9fb0bf">每个居民都有名字、年龄、家和工作。浏览时点路上的车，能看到车里是谁、要去哪；点住宅能看到住户。</p>`}
  else if(tab==='goal'){const t=city.tut||0;body=`<p><b>新手任务</b>（完成有奖励）</p>`+TUT.map(([n,,m],i)=>`<p style="font-size:13px;${i<t?'color:#6be38a':i===t?'color:#ffd166':'color:#9fb0bf'}">${i<t?'✅':i===t?'👉':'·'} ${n} · ¥${fmt(m)}</p>`).join('')+`<p style="margin-top:12px"><b>成就</b> ${city.ach.length}/${ACH.length}</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${ACH.map(([n,d])=>{const ok=city.ach.includes(n);return`<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,${ok?0.14:0.05});font-size:12px;${ok?'':'opacity:.55'}"><b>${ok?'🏆':'🔒'} ${n}</b><br><span style="color:#9fb0bf">${d}</span></div>`}).join('')}</div>`}
+ else if(tab==='net')body=netBody();
  else body=`<p><b>存档</b>（自动存档会一直保存，另外还有 3 个存档位）</p>${[1,2,3].map(i=>{let info='空';try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+i)||'null');if(o)info=o.label}catch(e){}return`<div class="brow" style="margin:6px 0;align-items:center"><span style="flex:1;font-size:13px">存档 ${i}：${info}</span><button class="big sec" data-sv="${i}" style="flex:0 0 64px;height:38px">保存</button><button class="big sec" data-ld="${i}" style="flex:0 0 64px;height:38px">读取</button></div>`}).join('')}
   <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
  modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
@@ -591,6 +594,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
  const st0=$('#sndT');if(st0)st0.onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tianji-snd',sndOn?'1':'0')}catch(e){}if(sndOn)audioInit();openMenu('set')};
  const rt=$('#rotT');if(rt)rt.onclick=()=>{rotOn=!rotOn;try{localStorage.setItem('tianji-rot',rotOn?'1':'0')}catch(e){}closeM();toast(rotOn?'双指旋转已打开':'双指旋转已关闭，只能缩放和平移')};
  const rb=$('#rich');if(rb)rb.onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
+ if(tab==='net')netBind();
  const rs=$('#rs');if(rs)rs.onclick=()=>{modal(`<h2>重新开始？</h2><p>现在的城市会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}}
 
 /* ================= 修路 ================= */
@@ -776,6 +780,38 @@ canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist*=1+e.deltaY*0.0012;updCam();if(D.a)updPlan()},{passive:false});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;updCam()});
+
+/* ================= 联机：账号、云存档、好友城市、排行榜 ================= */
+async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},acct?{Authorization:'Bearer '+acct.token}:{}),body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({error:'服务器没有回应'}));if(!r.ok){if(r.status===401&&acct&&path!=='login'){acct=null;try{localStorage.removeItem('tianji-acct')}catch(e){}}throw new Error(j.error||'出错了')}return j}
+let cloudT=0,cloudTimer=null;
+cloudSave=force=>{if(!online||!acct||visiting)return;const now=Date.now();if(!force&&now-cloudT<60000){if(!cloudTimer)cloudTimer=setTimeout(()=>{cloudTimer=null;cloudSave(true)},60000-(now-cloudT));return}cloudT=now;
+ const lb=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人`;return api('save',{data:JSON.stringify(city.serialize()),pop:city.st.pop,achs:city.ach||[],label:lb}).catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudSave(true)});
+if(/^https?:$/.test(location.protocol))fetch('/api/ping').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;online=true;if(acct)api('me').catch(()=>{});if(!acct)setTimeout(()=>{if(!$('#modal').style.display||$('#modal').style.display==='none')toast('联机版：菜单 → 联机，注册后城市会自动存到服务器')},2500)}).catch(()=>{});
+let players=null;
+function netBody(){if(!acct)return`<p style="font-size:14px">注册一个账号，城市会自动存到服务器，换手机也能接着玩；还能参观朋友的城市。</p>
+ <input id="nm" placeholder="名字（2～16 个字）" autocomplete="username" style="width:100%;height:44px;border-radius:10px;border:0;padding:0 12px;font-size:16px;margin:6px 0;box-sizing:border-box">
+ <input id="pw" type="password" placeholder="密码（至少 4 位）" autocomplete="current-password" style="width:100%;height:44px;border-radius:10px;border:0;padding:0 12px;font-size:16px;margin:6px 0;box-sizing:border-box">
+ <p style="font-size:12px;color:#9fb0bf">现在是不加密的连接，密码别和微信、银行用同一个。</p><div class="brow"><button class="big sec" id="reg">注册</button><button class="big" id="lgn">登录</button></div>`;
+ return`<p>已登录：<b>${acct.name}</b>　<span style="font-size:12px;color:#9fb0bf">城市每分钟自动上传一次</span></p><div class="brow" style="margin:8px 0"><button class="big sec" id="up">立即上传</button><button class="big sec" id="down">读取云端</button><button class="big sec" id="out">退出</button></div>
+ <p style="margin-top:12px"><b>排行榜</b>（按人口）</p><div id="plist" style="font-size:13px">${players?plRows():'加载中…'}</div>`}
+function plRows(){if(!players.length)return'<p style="color:#9fb0bf">还没有人上传城市</p>';return players.map((p,i)=>`<div class="brow" style="align-items:center;margin:6px 0;gap:8px"><b style="width:22px">${i+1}</b><span style="flex:1"><b>${p.name}</b><br><span style="color:#9fb0bf;font-size:12px">${fmt(p.pop)} 人 · 🏆 ${p.ach} · ${p.label||''}</span></span>${p.name===acct.name?'<span style="color:#9fb0bf;font-size:12px">我</span>':`<button class="big sec" data-visit="${p.name}" style="flex:0 0 64px;height:36px;font-size:13px">参观</button>`}</div>`).join('')}
+function netBind(){const go=async reg=>{const name=$('#nm').value.trim(),pass=$('#pw').value;try{const j=await api(reg?'register':'login',{name,pass});acct={name:j.name,token:j.token};localStorage.setItem('tianji-acct',JSON.stringify(acct));toast(reg?'注册成功':'登录成功');afterLogin()}catch(e){toast(e.message,true)}};
+ const rg=$('#reg');if(rg){rg.onclick=()=>go(true);$('#lgn').onclick=()=>go(false);return}
+ $('#up').onclick=async()=>{await cloudSave(true);toast('已上传到服务器');players=null;openMenu('net')};
+ $('#down').onclick=()=>askCloud(true);
+ $('#out').onclick=()=>{api('logout',{}).catch(()=>{});acct=null;localStorage.removeItem('tianji-acct');toast('已退出登录');openMenu('net')};
+ $('#mbox').querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>visit(b.dataset.visit));
+ if(!players)api('players').then(j=>{players=j.players;const e=$('#plist');if(e)e.innerHTML=plRows();$('#mbox').querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>visit(b.dataset.visit))}).catch(e=>{const el=$('#plist');if(el)el.textContent=e.message})}
+async function afterLogin(){players=null;try{const me=await api('me');if(me.save)askCloud(false,me.save.label);else{await cloudSave(true);openMenu('net')}}catch(e){toast(e.message,true)}}
+function askCloud(manual,label){modal(`<h2>${manual?'读取云端存档？':'服务器上有你的城市'}</h2><p>${label?'云端：'+label+'<br>':''}本机：${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人</p><p>读取云端会替换掉本机的城市。</p><div class="brow"><button class="big sec" id="keep">${manual?'取消':'用本机的，上传覆盖'}</button><button class="big" id="pull">读取云端</button></div>`);
+ $('#keep').onclick=async()=>{if(!manual)await cloudSave(true);closeM()};
+ $('#pull').onclick=async()=>{try{const j=await api('load');if(!j.data){toast('云端没有存档',true);return}pushUndo();city=City.load(JSON.parse(j.data));net=city.net;afterChange(true);closeM();toast('已读取云端的城市')}catch(e){toast(e.message,true)}}}
+async function visit(name){try{const j=await api('city?name='+encodeURIComponent(name));const o=JSON.parse(j.data);save();visiting=name;undoStack=[];updUndo();city=City.load(o);net=city.net;closeM();setTool('view');afterChange(true);visitBar()}catch(e){toast(e.message,true)}}
+function leaveVisit(){visiting=null;if(!load())fresh();afterChange(true);visitBar();toast('回到你的城市')}
+function visitBar(){let e=$('#visit');if(!e){e=document.createElement('div');e.id='visit';e.className='pn';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;padding:8px 12px;display:none;gap:10px;align-items:center;font-size:13px;font-weight:600';document.body.appendChild(e)}
+ if(!visiting){e.style.display='none';return}e.innerHTML=`正在参观 ${visiting} 的城市（只能看）<button class="big" style="height:34px;flex:none;padding:0 12px;font-size:13px">回我的城市</button>`;e.querySelector('button').onclick=leaveVisit;e.style.display='flex'}
 
 /* ================= 启动 ================= */
 const had=load();if(!had)fresh();
