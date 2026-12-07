@@ -146,7 +146,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120800323"></script>
+<script src="sim.js?v=120800354"></script>
 <script>
 {
 function main(){
@@ -555,7 +555,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120800323';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120800354';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1043,13 +1043,16 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist*=1+e.deltaY*0.00
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;updCam()});
 
 /* ================= 联机：账号、云存档、好友城市、排行榜 ================= */
-async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},acct?{Authorization:'Bearer '+acct.token}:{}),body:body?JSON.stringify(body):undefined});
+/* 存档压缩：整座城市压缩后再上传，流量小很多 */
+async function packData(str){try{if(typeof CompressionStream==='undefined')return str;const cs=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return'gz:'+btoa(bin)}catch(e){return str}}
+async function unpackData(s){if(!s||s.slice(0,3)!=='gz:')return s;const bin=atob(s.slice(3)),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const ds=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).text()}
+async function api(path,body){const r=await fetch('api/'+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},acct?{Authorization:'Bearer '+acct.token}:{}),body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({error:'服务器没有回应'}));if(!r.ok){if(r.status===401&&acct&&path!=='login'){acct=null;try{localStorage.removeItem('tianji-acct')}catch(e){}}throw new Error(j.error||'出错了')}return j}
 let cloudT=0,cloudTimer=null;
-cloudSave=force=>{if(!online||!acct||visiting)return;const now=Date.now();if(!force&&now-cloudT<60000){if(!cloudTimer)cloudTimer=setTimeout(()=>{cloudTimer=null;cloudSave(true)},60000-(now-cloudT));return}cloudT=now;
- const lb=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人`;return api('save',{data:JSON.stringify(city.serialize()),pop:city.st.pop,achs:city.ach||[],label:lb}).catch(()=>{})};
+cloudSave=force=>{if(!online||!acct||visiting)return;const now=Date.now();if(!force&&now-cloudT<8000){if(!cloudTimer)cloudTimer=setTimeout(()=>{cloudTimer=null;cloudSave(true)},8000-(now-cloudT));return}cloudT=now;
+ const lb=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人`;return packData(JSON.stringify(city.serialize())).then(data=>api('save',{data,pop:city.st.pop,achs:city.ach||[],label:lb})).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudSave(true)});
-if(/^https?:$/.test(location.protocol))fetch('/api/ping').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;online=true;if(acct){/* 打开网页时：服务器上的城市比手机上的新，就自动用服务器上的（换手机、换浏览器都能接着玩） */api('load').then(j=>{if(!j||!j.data)return;const o=JSON.parse(j.data);const lt=localTs0;if((o.ts||1)>lt+5000||!lt){city=City.load(o);net=city.net;undoStack=[];updUndo();afterChange(true);toast('已从服务器读取你的城市')}}).catch(()=>{})}
+if(/^https?:$/.test(location.protocol))fetch('api/ping').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;online=true;if(acct){/* 打开网页时：服务器上的城市比手机上的新，就自动用服务器上的（换手机、换浏览器都能接着玩） */api('load').then(async j=>{if(!j||!j.data)return;const o=JSON.parse(await unpackData(j.data));const lt=localTs0;if((o.ts||1)>lt+5000||!lt){city=City.load(o);net=city.net;undoStack=[];updUndo();afterChange(true);toast('已从服务器读取你的城市')}}).catch(()=>{})}
   if(!acct)setTimeout(()=>{if($('#modal').style.display&&$('#modal').style.display!=='none')return;modal(`<h2>存到服务器上</h2><p>起个名字、设个密码，你的城市就会自动存在服务器上。</p><p>以后不管用哪个手机，打开这个网页、登录一次，城市都在。</p><div class="brow"><button class="big sec" id="later">先不用</button><button class="big" id="reg">现在设置</button></div>`);$('#later').onclick=closeM;$('#reg').onclick=()=>{closeM();openMenu('net')}},2500)}).catch(()=>{});
 let players=null;
 function netBody(){if(!acct)return`<p style="font-size:14px">注册一个账号，城市会自动存到服务器，换手机也能接着玩；还能参观朋友的城市。</p>
@@ -1069,8 +1072,8 @@ function netBind(){const go=async reg=>{const name=$('#nm').value.trim(),pass=$(
 async function afterLogin(){players=null;try{const me=await api('me');if(me.save)askCloud(false,me.save.label);else{await cloudSave(true);openMenu('net')}}catch(e){toast(e.message,true)}}
 function askCloud(manual,label){modal(`<h2>${manual?'读取云端存档？':'服务器上有你的城市'}</h2><p>${label?'云端：'+label+'<br>':''}本机：${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人</p><p>读取云端会替换掉本机的城市。</p><div class="brow"><button class="big sec" id="keep">${manual?'取消':'用本机的，上传覆盖'}</button><button class="big" id="pull">读取云端</button></div>`);
  $('#keep').onclick=async()=>{if(!manual)await cloudSave(true);closeM()};
- $('#pull').onclick=async()=>{try{const j=await api('load');if(!j.data){toast('云端没有存档',true);return}pushUndo();city=City.load(JSON.parse(j.data));net=city.net;afterChange(true);closeM();toast('已读取云端的城市')}catch(e){toast(e.message,true)}}}
-async function visit(name){try{const j=await api('city?name='+encodeURIComponent(name));const o=JSON.parse(j.data);save();visiting=name;undoStack=[];updUndo();city=City.load(o);net=city.net;closeM();setTool('view');afterChange(true);visitBar()}catch(e){toast(e.message,true)}}
+ $('#pull').onclick=async()=>{try{const j=await api('load');if(!j.data){toast('云端没有存档',true);return}pushUndo();city=City.load(JSON.parse(await unpackData(j.data)));net=city.net;afterChange(true);closeM();toast('已读取云端的城市')}catch(e){toast(e.message,true)}}}
+async function visit(name){try{const j=await api('city?name='+encodeURIComponent(name));const o=JSON.parse(await unpackData(j.data));save();visiting=name;undoStack=[];updUndo();city=City.load(o);net=city.net;closeM();setTool('view');afterChange(true);visitBar()}catch(e){toast(e.message,true)}}
 function leaveVisit(){visiting=null;if(!load())fresh();afterChange(true);visitBar();toast('回到你的城市')}
 function visitBar(){let e=$('#visit');if(!e){e=document.createElement('div');e.id='visit';e.className='pn';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;padding:8px 12px;display:none;gap:10px;align-items:center;font-size:13px;font-weight:600';document.body.appendChild(e)}
  if(!visiting){e.style.display='none';return}e.innerHTML=`正在参观 ${visiting} 的城市（只能看）<button class="big" style="height:34px;flex:none;padding:0 12px;font-size:13px">回我的城市</button>`;e.querySelector('button').onclick=leaveVisit;e.style.display='flex'}
