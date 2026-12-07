@@ -41,11 +41,13 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #chip.bad #ctext{color:var(--bad)}
 #chip button{height:34px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.14);font-weight:600}
 @media(max-width:520px){#stats{gap:10px;padding:7px 10px}.st b{font-size:14px}}
-body.mini #stats{flex:0 1 auto;padding:3px 10px;gap:10px;opacity:.85}
+body.mini #hud{align-items:flex-start;gap:6px}
+body.mini #stats{flex:0 1 auto;align-self:flex-start;padding:5px 10px;gap:10px;opacity:.88;flex-wrap:nowrap;white-space:nowrap}
 body.mini .st span,body.mini #rci{display:none}
 body.mini .st b{font-size:13px}
-body.mini .side .hb{min-height:28px;font-size:12px;padding:0 8px}
-body.mini #tip{opacity:.9;top:calc(env(safe-area-inset-top) + 40px)}
+body.mini .side{flex-direction:row;gap:4px}
+body.mini .side .hb{height:30px;min-height:30px;font-size:12px;padding:0 10px;min-width:0;white-space:nowrap;flex:none}
+body.mini #tip{top:calc(env(safe-area-inset-top) + 46px);left:8px;transform:none;max-width:calc(100% - 16px);font-size:12px;padding:5px 10px;text-align:left}
 body.mini #tip.calm{display:none}
 </style>
 <div id="hud">
@@ -136,7 +138,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120711241"></script>
+<script src="sim.js?v=120711273"></script>
 <script>
 {
 function main(){
@@ -473,7 +475,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711241';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711273';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
