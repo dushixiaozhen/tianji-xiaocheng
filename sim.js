@@ -481,7 +481,7 @@ class City{
  /* ---------- 人口为什么减少：记下每次搬走的原因 ---------- */
  whyBad(b){if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return'garbage';if((b.deadT||0)>40)return'dead';if(b.short)return'goods';return'other'}
  lose(why,b){if(b.ab)return;const n=this.cap(b);if(!n)return;const k=ZT[b.zn].k==='R'?'R':'J';const L=this.lossM||(this.lossM={R:{},J:{}});L[k][why]=(L[k][why]||0)+n}
- risk(){const r={};for(const b of this.bld.values()){if(b.ab||!b.bad||ZT[b.zn].k!=='R')continue;const w=b.why||this.whyBad(b);const o=r[w]||(r[w]={n:0,b:0,soon:0});o.n+=this.cap(b);o.b++;if(b.bad>30)o.soon++}return r}
+ risk(){const r={};for(const b of this.bld.values()){if(b.ab||!b.bad||ZT[b.zn].k!=='R')continue;const w=b.why||this.whyBad(b);const o=r[w]||(r[w]={n:0,b:0,soon:0});o.n+=this.cap(b);o.b++;if(b.bad>8)o.soon++}return r}
  /* ---------- 服务呼叫：等服务车辆上门 ---------- */
  call(kind,b){this.calls.push({kind,bld:b.id,day:this.day,veh:0})}
  killOne(b){for(const c of this.cit.values())if(c.home===b.id){this.cit.delete(c.id);this.yr.deaths++;b.dead=(b.dead||0)+1;if(b.dead===1)this.call('hearse',b);return}}
