@@ -387,7 +387,7 @@ function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));flowMesh.geometry.dispose();flowMesh.geometry=geo}
 
 /* ================= 镜头 ================= */
-const cam={tx:-260,tz:-20,dist:520,yaw:0.85,tilt:0};
+const cam={tx:-260,tz:-20,dist:520,yaw:0.85,tilt:0};window.__cam=cam;
 function updCam(){cam.dist=clamp(cam.dist,25,2800);cam.tx=clamp(cam.tx,-1700,1700);cam.tz=clamp(cam.tz,-1700,1700);
  const f=Math.log(cam.dist/25)/Math.log(2800/25);cam.tilt=clamp(cam.tilt,-0.45,0.4);const p=clamp(0.42+f*0.82+cam.tilt,0.22,1.45);
  camera.position.set(cam.tx+Math.sin(cam.yaw)*Math.cos(p)*cam.dist,Math.sin(p)*cam.dist,cam.tz+Math.cos(cam.yaw)*Math.cos(p)*cam.dist);camera.lookAt(cam.tx,0,cam.tz);
@@ -494,7 +494,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
   body=`<p style="font-size:14px">已拥有 ${own} 块，人口允许 ${al} 块。${own>=al&&next?`人口达到 ${fmt(next)} 可以再买一块。`:''}下一块价格 ¥${fmt(city.tilePrice())}。</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0">`+
   [0,1,2].map(j=>[0,1,2].map(i=>{const why=city.canBuyTile(i,j),o=net.unlocked.has(i+','+j);return`<button class="big ${o?'':'sec'}" data-tile="${i},${j}" style="height:64px;font-size:12px;${o?'background:#3ccf6e;color:#10301c':''}">${o?'已拥有':why?why:'购买'}</button>`}).join('')).join('')+`</div><p style="font-size:12px;color:#9fb0bf">中间那块是起始地块，只能买和已拥有地块相邻的。</p>`}
  else body=`<p><b>存档</b>（自动存档会一直保存，另外还有 3 个存档位）</p>${[1,2,3].map(i=>{let info='空';try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+i)||'null');if(o)info=o.label}catch(e){}return`<div class="brow" style="margin:6px 0;align-items:center"><span style="flex:1;font-size:13px">存档 ${i}：${info}</span><button class="big sec" data-sv="${i}" style="flex:0 0 64px;height:38px">保存</button><button class="big sec" data-ld="${i}" style="flex:0 0 64px;height:38px">读取</button></div>`}).join('')}
-  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
+  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
  modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
  $('#mbox').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openMenu(b.dataset.tab));
  $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});
@@ -505,6 +505,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
  $('#mbox').querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+b.dataset.ld)||'null');if(!o){toast('这个存档位是空的',true);return}pushUndo();city=City.load(o);net=city.net;afterChange(true);closeM();toast('已读取存档 '+b.dataset.ld)}catch(e){toast('读取失败',true)}});
  const dt0=$('#dayT');if(dt0)dt0.onclick=()=>{dayOn=!dayOn;try{localStorage.setItem('tianji-day',dayOn?'1':'0')}catch(e){}dayNight();$('#ctime').textContent='';openMenu('set')};
  const st0=$('#sndT');if(st0)st0.onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tianji-snd',sndOn?'1':'0')}catch(e){}if(sndOn)audioInit();openMenu('set')};
+ const rt=$('#rotT');if(rt)rt.onclick=()=>{rotOn=!rotOn;try{localStorage.setItem('tianji-rot',rotOn?'1':'0')}catch(e){}closeM();toast(rotOn?'双指旋转已打开':'双指旋转已关闭，只能缩放和平移')};
  const rb=$('#rich');if(rb)rb.onclick=()=>{rich=!rich;try{localStorage.setItem('tianji-rich',rich?'1':'0')}catch(e){}if(!rich)city.money=Math.min(city.money,150000);hud();save();closeM();toast(rich?'无限资金已打开':'无限资金已关闭，资金恢复为 15 万')};
  const rs=$('#rs');if(rs)rs.onclick=()=>{modal(`<h2>重新开始？</h2><p>现在的城市会全部清空，不能恢复。</p><div class="brow"><button class="big sec" id="no">取消</button><button class="big warn" id="yes">清空重来</button></div>`);$('#no').onclick=closeM;$('#yes').onclick=()=>{fresh();afterChange(true);updUndo();closeM()}}}
 
@@ -608,6 +609,7 @@ function drawPeople(){const T=city.traffic,pm=pool('ppl',pplGeo,vehMat,200);let 
 function drawTrains(){drawLights();drawPeople();const show=tool==='pt'||flowOn,tm=pool('train',trainGeo,vehMat,24);let n=0;if(show)for(const L of city.lines.values())if(L.kind==='metro')for(const tr of L.trains||[]){const q=city.traffic.trainPos(L,tr);if(q)putI(tm,n++,q.x,1.2,q.z,q.ang,1,1,1,L.color)}doneI(tm,n)}
 
 /* ================= 触控 ================= */
+let rotOn=true;try{rotOn=localStorage.getItem('tianji-rot')!=='0'}catch(e){}
 const ptr=new Map();let mode=null,last=null,gest=null,moved=0;
 const gp=e=>groundAt(e.clientX,e.clientY);
 function gInfo(){const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
@@ -632,7 +634,7 @@ canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointer
   if(ms&&e.button===2)mode='rotate';else if(ms&&e.button===1)mode='pan';else if(tool==='view')mode='pan';
   else if(ms){startBuild(e)}
   else{mode='hold';const ev={clientX:e.clientX,clientY:e.clientY};holdShow(e.clientX,e.clientY);holdT=setTimeout(()=>{if(mode!=='hold')return;holdHide();startBuild(ev);if(mode==='draw')toast('开始建造，拖到终点松手');moved=0},380)}}
- else if(ptr.size===2){if(mode==='hold'){clearTimeout(holdT);holdHide()}if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){clearGhost();zoneDone()}mode='gesture';gest=gInfo()}
+ else if(ptr.size===2){if(mode==='hold'){clearTimeout(holdT);holdHide()}if(mode==='draw'&&!(dmode==='curve'&&D.stage===1))resetDraw();else if(mode==='draw')updPlan();if(mode==='bull'){bullHit=null;clearGhost();ghostBox.visible=false;chip(null)}if(mode==='svc'){svcPlan=null;ghostBox.visible=false;chip(null)}if(mode==='zone'){clearGhost();zoneDone()}mode='gesture';gest=gInfo();gest.d0=gest.d}
  else mode='none'});
 canvas.addEventListener('pointermove',e=>{
  if(!ptr.has(e.pointerId)){if(e.pointerType==='mouse'&&tool==='road'&&dmode==='curve'&&D.stage===1){const p=gp(e);if(p){D.b=net.snap(p,snapR());updPlan()}}return}
@@ -647,9 +649,14 @@ canvas.addEventListener('pointermove',e=>{
  else if(mode==='pt')ptAt(gp(e));
  else if(mode==='gesture'&&ptr.size===2){const g=gInfo(),pts=[...ptr.values()];let da=g.ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
   const zr=Math.log(gest.d/g.d),dmx=g.mx-gest.mx,dmy=g.my-gest.my;
-  if(!gest.lock){gest.az=(gest.az||0)+zr;gest.ar=(gest.ar||0)+da;gest.ay=(gest.ay||0)+dmy;gest.ax=(gest.ax||0)+dmx;
+  if(!gest.lock){gest.ar=(gest.ar||0)+da;gest.ay=(gest.ay||0)+dmy;gest.ax=(gest.ax||0)+dmx;
    const pv=gest.prev||pts;const same=(pts[0].y-pv[0].y)*(pts[1].y-pv[1].y)>0;
-   if(Math.abs(gest.az)>0.07)gest.lock='zoom';else if(Math.abs(gest.ar)>0.14)gest.lock='rot';else if(Math.abs(gest.ay)>22&&Math.abs(gest.ay)>Math.abs(gest.ax)*1.5&&same)gest.lock='tilt';else if(Math.hypot(gest.ax,gest.ay)>22)gest.lock='pan'}
+   /* 用手指移动的像素比较：张合距离、转动弧长、平移距离，谁明显最大就锁定谁 */
+   const zp=Math.abs(g.d-gest.d0),rp=Math.abs(gest.ar)*g.d/2,mp=Math.hypot(gest.ax,gest.ay);
+   if(zp>16&&zp>rp*0.8)gest.lock='zoom';
+   else if(rotOn&&rp>45&&rp>zp*2.5&&rp>mp*1.2)gest.lock='rot';
+   else if(Math.abs(gest.ay)>24&&Math.abs(gest.ay)>Math.abs(gest.ax)*1.5&&same&&zp<12)gest.lock='tilt';
+   else if(mp>24&&zp<12)gest.lock='pan'}
   const g0=groundAt(g.mx,g.my);
   if(gest.lock==='zoom'){cam.dist*=Math.exp(zr);updCam();const g1=groundAt(g.mx,g.my);if(g0&&g1){cam.tx+=g0.x-g1.x;cam.tz+=g0.z-g1.z;updCam()}panBy(gest.mx,gest.my,g.mx,g.my)}
   else if(gest.lock==='rot'){cam.yaw-=da;updCam();const g1=groundAt(g.mx,g.my);if(g0&&g1){cam.tx+=g0.x-g1.x;cam.tz+=g0.z-g1.z;updCam()}}
