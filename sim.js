@@ -198,11 +198,11 @@ class Net{
   /* 一条匝道：cs 是连续的几段曲线，两头高度取自车道，中间按 hm 抬高（跨过别的路） */
   const ramp=(cs,hm,many)=>{const L=[];for(const c of cs)L.push(...qsub(c,many||1));const hs=H[kk(L[0][0])]??0,he=H[kk(L[L.length-1][2])]??0;L.forEach((c,i)=>{const f=(i+1)/L.length;if(i<L.length-1)H[kk(c[2])]=hs+(he-hs)*f+hm*Math.min(1,f/0.4,(1-f)/0.4);const h0=i?H[kk(c[0])]:hs,h1=i<L.length-1?H[kk(c[2])]:he,mx=Math.max(h0,h1);P.push({c,type:'ramp',lv:mx>12?2:mx>0.3?1:0,ramp:1})})};
   if(kind==='stack'||kind==='turbine'){/* 堆叠式 / 涡轮：右转走外侧匝道，左转走飞越匝道（分两层），全程没有红绿灯，也没有绕圈 */
-   const cA=K2[tA]||'one',cB=K2[tB]||'one',o=Math.max(RT[cA].w,RT[cB].w)/2+2.5,PR=150*sc,Pd=110*sc,E=175*sc,S=195*sc,M=130*sc,X4=40*sc,xm=(o+M)/2,hA=v=>8*clamp((PR-Math.abs(v))/(PR-X4),0,1);
+   const cA=K2[tA]||'one',cB=K2[tB]||'one',o=Math.max(RT[cA].w,RT[cB].w)/2+2.5,PR=150*sc,Pd=110*sc,E=175*sc,S=175*sc+45,M=130*sc,X4=40*sc,xm=(o+M)/2,hA=v=>8*clamp((PR-Math.abs(v))/(PR-X4),0,1);
    const vs=[S,E,PR,Pd,X4,-X4,-Pd,-PR,-E,-S];
    for(let k=0;k<4;k++){const el=k%2===1,ty=el?cA:cB;
     for(let i=1;i<vs.length-2;i++){const a=rot([o,vs[i]],k),b=rot([o,vs[i+1]],k),lv=el&&Math.abs(vs[i])<PR&&Math.abs(vs[i+1])<PR?1:0;P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type:ty,lv})}
-    const s0=rot([0,S],k),s1=rot([o,E],k),e0=rot([o,-E],k),e1=rot([0,-S],k);P.push({c:[s0,[(s0[0]+s1[0])/2,(s0[1]+s1[1])/2],s1],type:ty,lv:0});P.push({c:[e0,[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2],e1],type:ty,lv:0});
+    for(const c of[...bspl([[0,S],[0,S-12],[o,E+12],[o,E]]),...bspl([[o,-E],[o,-E-12],[0,-S+12],[0,-S]])])P.push({c:c.map(q=>rot(q,k)),type:ty,lv:0});
     for(const v of vs.slice(1,-1))H[kk(rot([o,v],k))]=el?hA(v):0}
    for(let k=0;k<4;k++){const R2=q=>rot(q,k);
     ramp([[[o,PR],[o,M],[xm,xm]],[[xm,xm],[M,o],[PR,o]]].map(c=>c.map(R2)),0);
@@ -210,12 +210,12 @@ class Net{
     const cs=kind==='stack'?[W]:bspl(W);ramp(cs.map(c=>c.map(R2)),k%2?20:13,kind==='stack'?8:2)}
    return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,-S],[0,-1],tB],[[0,S],[0,1],tB]],lights:[]}}
   if(kind==='trumpet'){/* 喇叭形（丁字路口）：支路从南边接进来。直行不受影响；右转走匝道；主路左转进支路绕一个圈；支路左转上主路走飞越匝道 */
-   const cA=K2[tA]||'one',cB=K2[tB]||'one',o=Math.max(RT[cA].w,RT[cB].w)/2+2.5,S=195*sc,E=175*sc,LR=Math.max(16,32*sc),lc=o+LR,F=150*sc,H1=100*sc,H6=60*sc,hB=v=>8*clamp((H1-Math.abs(v))/(H1-40*sc),0,1);
+   const cA=K2[tA]||'one',cB=K2[tB]||'one',o=Math.max(RT[cA].w,RT[cB].w)/2+2.5,S=175*sc+45,E=175*sc,LR=Math.max(16,32*sc),lc=o+LR,F=150*sc,H1=100*sc,H6=60*sc,hB=v=>8*clamp((H1-Math.abs(v))/(H1-40*sc),0,1);
    const seq=(pts,ty,hf)=>{for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1];P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type:ty,lv:hf&&(hf(a)>0.3&&hf(b)>0.3)?1:0})}if(hf)for(const q of pts)H[kk(q)]=hf(q)};
    // 主路两条单向车道（地面）
-   seq([[-S,0],[-E,o],[-H1,o],[H1,o],[E,o],[S,0]],cA);seq([[S,0],[E,-o],[H1,-o],[-lc,-o],[-F,-o],[-E,-o],[-S,0]],cA);for(const q of[[-E,o],[-H1,o],[H1,o],[E,o],[E,-o],[H1,-o],[-lc,-o],[-F,-o],[-E,-o]])H[kk(q)]=0;
+   seq([[-E,o],[-H1,o],[H1,o],[E,o]],cA);seq([[E,-o],[H1,-o],[-lc,-o],[-F,-o],[-E,-o]],cA);const stub=(W,ty)=>{for(const c of bspl(W))P.push({c,type:ty,lv:0})};stub([[-S,0],[-S+12,0],[-E-12,o],[-E,o]],cA);stub([[E,o],[E+12,o],[S-12,0],[S,0]],cA);stub([[S,0],[S-12,0],[E+12,-o],[E,-o]],cA);stub([[-E,-o],[-E-12,-o],[-S+12,0],[-S,0]],cA);for(const q of[[-E,o],[-H1,o],[H1,o],[E,o],[E,-o],[H1,-o],[-lc,-o],[-F,-o],[-E,-o]])H[kk(q)]=0;
    // 支路：北行到 v=60 结束；南行从圈的出口开始，架高跨过主路
-   seq([[0,S],[o,E],[o,H1],[o,H6]],cB,()=>0);seq([[-o,-lc],[-o,40*sc],[-o,H1],[-o,E],[0,S]],cB,q=>Math.abs(q[1])>=E?0:hB(q[1]));
+   seq([[o,E],[o,H1],[o,H6]],cB,()=>0);stub([[0,S],[0,S-12],[o,E+12],[o,E]],cB);seq([[-o,-lc],[-o,40*sc],[-o,H1],[-o,E]],cB,q=>Math.abs(q[1])>=E?0:hB(q[1]));stub([[-o,E],[-o,E+12],[0,S-12],[0,S]],cB);
    // 右转：北行→东行；东行→南行
    ramp([[[o,H1],[o,o],[H1,o]]],0,2);ramp([[[-H1,o],[-o,o],[-o,H1]]],0,2);
    // 主路西行左转进支路：过了路口右出，绕 270° 的圈，接上南行
@@ -225,13 +225,13 @@ class Net{
    return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,S],[0,1],tB]],lights:[]}}
   if(kind==='clover'){/* 双向路拆成两条单向车道；右转走外侧匝道（不等灯），左转先直行过桥再右出进“叶子”绕 270°；直行上下两层互不干扰 */
    const K={small:'one',main:'one',busr:'one',bike:'one',gravel:'one',avenue:'one',tramr:'one',big:'one3',exp:'one4'},cA=K[tA]||'one',cB=K[tB]||'one',w2=Math.max(RT[cA].w,RT[cB].w)/2+2.5;
-   const o=w2,L=Math.max(o+13,38*sc),LR=L-o,PR=150*sc,E=175*sc,S=195*sc,M=130*sc,xm=(o+M)/2,key=PKEY;
+   const o=w2,L=Math.max(o+13,38*sc),LR=L-o,PR=150*sc,E=175*sc,S=175*sc+45,M=130*sc,xm=(o+M)/2,key=PKEY;
    // 北行车道（u=+o，往 -v 走），转 k 次 90° 得到其余三条；k 为奇数的是架高的那条路
    const vs=[S,E,PR,L,-L,-PR,-E,-S];
    for(let k=0;k<4;k++){const el=k%2===1,ty=el?cA:cB,two=el?tA:tB;
     for(let i=1;i<vs.length-2;i++){const a=rot([o,vs[i]],k),b=rot([o,vs[i+1]],k),lv=el&&Math.abs(vs[i])<=PR&&Math.abs(vs[i+1])<=PR?1:0;P2.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type:ty,lv})}
     // 两头和原来的双向路接上
-    const s0=rot([0,S],k),s1=rot([o,E],k),e0=rot([o,-E],k),e1=rot([0,-S],k);P2.push({c:[s0,[(s0[0]+s1[0])/2,(s0[1]+s1[1])/2],s1],type:ty,lv:0});P2.push({c:[e0,[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2],e1],type:ty,lv:0});
+    for(const c of[...bspl([[0,S],[0,S-12],[o,E+12],[o,E]]),...bspl([[o,-E],[o,-E-12],[0,-S+12],[0,-S]])])P2.push({c:c.map(q=>rot(q,k)),type:ty,lv:0});
     if(el)for(const v of[L,-L])H[key(rot([o,v],k))]=8;
     for(const v of[PR,-PR,E,-E])H[key(rot([o,v],k))]=0}
    for(let k=0;k<4;k++){

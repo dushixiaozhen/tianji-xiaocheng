@@ -146,7 +146,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120721505"></script>
+<script src="sim.js?v=120721540"></script>
 <script>
 {
 function main(){
@@ -234,7 +234,11 @@ const roadMeshes={};for(const k in mats){const m=new THREE.Mesh(new THREE.Buffer
 const pillarM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:'#a8a7a1'}),3000);pillarM.castShadow=true;pillarM.count=0;pillarM.frustumCulled=false;scene.add(pillarM);
 const Y={side:0.14,asph:0.22,mark:0.3};
 const m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),pv3=new THREE.Vector3(),sv3=new THREE.Vector3();
-function nodeRadius(nd){const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
+/* 分岔点：双向路分成两条单向车道，或者匝道并进/分出。这种地方不画路口，路面直接接上 */
+function splitOf(nd){const ids=[...nd.segs];if(ids.length!==3)return null;const G=ids.map(id=>net.segs.get(id));if(G.some(g=>!g||g.lv===-1))return null;const tw=G.filter(g=>!RT[g.type].oneway),ow=G.filter(g=>RT[g.type].oneway);const D=ids.map(id=>net.outDir(id,nd.id));
+ let close=false;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.82)close=true;if(!close)return null;
+ if(tw.length===1&&ow.length===2)return{tw:tw[0],ow};if(ow.length===3)return{merge:1};return null}
+function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
  if(ids.length<3)return 0;let r=mh*0.75+1;const dirs=ids.map(id=>net.outDir(id,nd.id));
  for(let a=0;a<dirs.length;a++)for(let b=a+1;b<dirs.length;b++){const ang=Math.acos(clamp(dirs[a].x*dirs[b].x+dirs[a].z*dirs[b].z,-1,1))/2;if(ang>0.05&&ang<1.5)r=Math.max(r,mh/Math.tan(ang))}
  return Math.min(r,32)}
@@ -277,7 +281,11 @@ function buildRoads(){
   let pedOnly=true;for(const id of ids){const t=RT[net.segs.get(id).type];ah=Math.max(ah,t.w/2);sd=Math.max(sd,t.side);if(!RT[net.segs.get(id).type].hw)hwOnly=false;if(!t.ped)pedOnly=false}if(pedOnly){disc(B.side,nd.x,nd.z,ah,Y.side+0.04);continue}
   const c=corn.get(nd.id),nl=net.nodeLv(nd.id);if(nl===-1)continue;const ny=nodeY(nd.id);
   if(c&&rad.get(nd.id)){if(sd)fan(B.side,nd,c.s,Y.side+ny);fan(hwOnly?B.hasph:B.asph,nd,c.a,Y.asph+ny)}
-  else{if(sd)disc(B.side,nd.x,nd.z,ah+sd,Y.side+ny);disc(hwOnly?B.hasph:B.asph,nd.x,nd.z,ah,Y.asph+ny)}}
+  else{const sp=splitOf(nd);if(sp&&sp.merge)continue;if(sp&&sp.tw){const tw=sp.tw,T0=RT[tw.type],d0=net.outDir(tw.id,nd.id),n0={x:-d0.z,z:d0.x},ed=[];for(const g of sp.ow){const S=sampler(net.curveOf(g),g.len),Ls=Math.min(28,S.L*0.9),q=S.at(g.a===nd.id?Ls:S.L-Ls),o=q.x-nd.x,oz=q.z-nd.z,sg=Math.sign(o*n0.x+oz*n0.z)||1,qn={x:-q.tz,z:q.tx},sg2=Math.sign(qn.x*n0.x+qn.z*n0.z)*sg||1,hw2=RT[g.type].w/2;ed.push({sg,p:[q.x+qn.x*hw2*sg2,q.z+qn.z*hw2*sg2],ps:[q.x+qn.x*(hw2+RT[g.type].side)*sg2,q.z+qn.z*(hw2+RT[g.type].side)*sg2]})}
+    if(ed.length===2){const hw0=T0.w/2,s0=T0.side,P=ed.sort((a,b)=>a.sg-b.sg),quad=(gb,a,b,c,d,y)=>{const i=[a,b,c,d].map(p=>gb.vert(p[0],y,p[1],0,1,0));gb.tri(i[0],i[1],i[2]);gb.tri(i[0],i[2],i[3])};
+     if(s0)quad(B.side,[nd.x-n0.x*(hw0+s0),nd.z-n0.z*(hw0+s0)],P[0].ps,P[1].ps,[nd.x+n0.x*(hw0+s0),nd.z+n0.z*(hw0+s0)],Y.side+ny-0.01);
+     quad(B.asph,[nd.x-n0.x*hw0,nd.z-n0.z*hw0],P[0].p,P[1].p,[nd.x+n0.x*hw0,nd.z+n0.z*hw0],Y.asph+ny-0.005)}continue}
+   if(sd)disc(B.side,nd.x,nd.z,ah+sd,Y.side+ny);disc(hwOnly?B.hasph:B.asph,nd.x,nd.z,ah,Y.asph+ny)}}
  for(const k in B){roadMeshes[k].geometry.dispose();roadMeshes[k].geometry=B[k].geo()}
  pillarM.count=pc;pillarM.instanceMatrix.needsUpdate=true;
 }
@@ -531,7 +539,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721505';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721540';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
