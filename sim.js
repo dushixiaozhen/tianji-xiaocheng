@@ -224,16 +224,21 @@ class Net{
   if(RT[gX.type].oneway&&gX.b!==nd.id)return{ok:false,reason:'这条单行道是往外开的，没有车要从这里右转'};
   if(RT[gY.type].oneway&&gY.a!==nd.id)return{ok:false,reason:'右转过去的单行道方向不对，车开不进去'};
   if(RT[gX.type].hw||RT[gY.type].hw)return{ok:false,reason:'高速路口请用立交'};
-  const far=g=>this.nodes.get(g.a===nd.id?g.b:g.a),fX=far(gX),fY=far(gY),uX=isR(fX)&&gX.len<=52,uY=isR(fY)&&gY.len<=52;
-  const DX=uX?gX.len:Math.min(48,gX.len*0.6),DY=uY?gY.len:Math.min(48,gY.len*0.6);if(Math.min(DX,DY)<20)return{ok:false,reason:'路太短（离下一个路口太近），匝道放不下'};
-  const tAt=(g,d)=>{const c=this.curveOf(g),fromA=g.a===nd.id;let lo=0,hi=1;for(let k=0;k<30;k++){const m=(lo+hi)/2,q=Bz.pt(c,fromA?m:1-m);if(Math.hypot(q.x-nd.x,q.z-nd.z)<d)lo=m;else hi=m}return fromA?lo:1-lo};
-  const tX=uX?(gX.a===nd.id?1:0):tAt(gX,DX),tY=uY?(gY.a===nd.id?1:0):tAt(gY,DY),cX=this.curveOf(gX),cY=this.curveOf(gY),PA=Bz.pt(cX,tX),PB=Bz.pt(cY,tY);
-  const perp=(u,v)=>{const k=v.x*u.x+v.z*u.z,x=v.x-k*u.x,z=v.z-k*u.z,l=Math.hypot(x,z)||1;return{x:x/l,z:z/l}},wX=RT[gX.type].w/2+2,wY=RT[gY.type].w/2+2;
-  const pX=perp(X.d,Y.d),pY=perp(Y.d,X.d),c1={x:nd.x+X.d.x*DX*0.45+pX.x*wX,z:nd.z+X.d.z*DX*0.45+pX.z*wX},c2={x:nd.x+Y.d.x*DY*0.45+pY.x*wY,z:nd.z+Y.d.z*DY*0.45+pY.z*wY},M={x:(c1.x+c2.x)/2,z:(c1.z+c2.z)/2};
+  // 顺着路往外走（中间没有岔路的小节点直接穿过去），找到离路口 D 米的位置
+  const walk=(sid,D)=>{let g=this.segs.get(sid),from=nd.id,acc=0;const chain=[];for(let k=0;k<40;k++){chain.push(g.id);const o=g.a===from?g.b:g.a,on=this.nodes.get(o);
+    if(acc+g.len>=D){const c=this.curveOf(g),fa=g.a===from,F=this.nodes.get(from),r=D-acc;let lo=0,hi=1;for(let q=0;q<30;q++){const m=(lo+hi)/2,P=Bz.pt(c,fa?m:1-m);if(Math.hypot(P.x-F.x,P.z-F.z)<r)lo=m;else hi=m}return{seg:g.id,t:fa?lo:1-lo,chain}}
+    acc+=g.len;const nx=[...on.segs].filter(id=>id!==g.id);if(on.segs.size===2&&!isR(on)){const g2=this.segs.get(nx[0]);if(!RT[g2.type].ped&&!g2.lv&&!RT[g2.type].hw){from=o;g=g2;continue}}
+    return{node:o,avail:acc,chain,ramp:isR(on)}}return{node:0,avail:acc,chain}};
+  const pick=sid=>{let w=walk(sid,48);if(w.node){if(w.ramp&&w.avail<=52)return{node:w.node,chain:w.chain};if(w.avail*0.6<20)return null;w=walk(sid,w.avail*0.6)}return w};
+  const wX=pick(X.id),wY=pick(Y.id);if(!wX||!wY)return{ok:false,reason:'离下一个路口太近（不到 35 米），匝道放不下。换个路口，或者把旁边的路口拆远一点'};
+  const ptOf=w=>w.node?(n=>({x:n.x,z:n.z}))(this.nodes.get(w.node)):Bz.pt(this.curveOf(this.segs.get(w.seg)),w.t),PA=ptOf(wX),PB=ptOf(wY),DX=Math.hypot(PA.x-nd.x,PA.z-nd.z),DY=Math.hypot(PB.x-nd.x,PB.z-nd.z);
+  const fX=wX.node?this.nodes.get(wX.node):null,fY=wY.node?this.nodes.get(wY.node):null,uX=!!fX,uY=!!fY,skip=new Set([...wX.chain,...wY.chain]);
+  const perp=(u,v)=>{const k=v.x*u.x+v.z*u.z,x=v.x-k*u.x,z=v.z-k*u.z,l=Math.hypot(x,z)||1;return{x:x/l,z:z/l}},oX=RT[gX.type].w/2+2,oY=RT[gY.type].w/2+2;
+  const pX=perp(X.d,Y.d),pY=perp(Y.d,X.d),c1={x:nd.x+X.d.x*DX*0.45+pX.x*oX,z:nd.z+X.d.z*DX*0.45+pX.z*oX},c2={x:nd.x+Y.d.x*DY*0.45+pY.x*oY,z:nd.z+Y.d.z*DY*0.45+pY.z*oY},M={x:(c1.x+c2.x)/2,z:(c1.z+c2.z)/2};
   for(const f of[uX&&fX,uY&&fY])if(f)for(const id of f.segs){const g=this.segs.get(id);if(g.type!=='ramp')continue;const o=this.nodes.get(g.a===f.id?g.b:g.a);if(o&&Math.hypot(o.x-M.x,o.z-M.z)<15)return{ok:false,reason:'这个角已经有匝道了'}}
   const curves=[[PA,c1,M],[M,c2,PB]];let len=0;
-  for(const cv of curves){len+=Bz.len(cv);for(const q of Bz.poly(cv,10).slice(1,-1)){if(isMtn(q))return{ok:false,curves,reason:'匝道经过山'};for(const g of this.segs.values()){if(g.id===gX.id||g.id===gY.id)continue;if((uX&&(g.a===fX.id||g.b===fX.id))||(uY&&(g.a===fY.id||g.b===fY.id)))continue;if(distPoly(q,g.poly).d<RT[g.type].w/2+2)return{ok:false,curves,reason:'匝道会压到别的路'}}}}
-  return{ok:true,curves,node:nd.id,X:X.id,Y:Y.id,tX,tY,uA:uX?fX.id:0,uB:uY?fY.id:0,cost:Math.round(len*RT.ramp.price)}}
+  for(const cv of curves){len+=Bz.len(cv);for(const q of Bz.poly(cv,10).slice(1,-1)){if(isMtn(q))return{ok:false,curves,reason:'匝道经过山'};for(const g of this.segs.values()){if(skip.has(g.id))continue;if((uX&&(g.a===fX.id||g.b===fX.id))||(uY&&(g.a===fY.id||g.b===fY.id)))continue;if(distPoly(q,g.poly).d<RT[g.type].w/2+2)return{ok:false,curves,reason:'匝道会压到别的路'}}}}
+  return{ok:true,curves,node:nd.id,X:wX.seg,Y:wY.seg,tX:wX.t,tY:wY.t,uA:uX?fX.id:0,uB:uY?fY.id:0,cost:Math.round(len*RT.ramp.price)}}
  splitSeg(sid,t){const s=this.segs.get(sid),c=this.curveOf(s),q=Bz.pt(c,t),id=this.addNode(q.x,q.z);this.removeSeg(sid,true);
   for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
  applySlip(R){if(!R||!R.ok)return false;const A=R.uA||this.splitSeg(R.X,R.tX),B=R.uB||this.splitSeg(R.Y,R.tY),m=R.curves[0][2],M=this.addNode(m.x,m.z);
