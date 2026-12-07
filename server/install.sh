@@ -52,6 +52,20 @@ if command -v firewall-cmd >/dev/null 2>&1 && $SUDO firewall-cmd --state >/dev/n
 fi
 if command -v ufw >/dev/null 2>&1 && $SUDO ufw status | grep -q active; then $SUDO ufw allow $PORT/tcp >/dev/null; fi
 
+# 自动更新：每 30 分钟从 GitHub（或国内镜像）取最新的游戏文件，玩家刷新就是新版本
+$SUDO tee $DIR/update.sh >/dev/null <<'EOF2'
+#!/bin/bash
+D=/opt/tianji
+for f in index.html sim.js; do
+  for base in https://dushixiaozhen.github.io/tianji-xiaocheng https://cdn.jsdelivr.net/gh/dushixiaozhen/tianji-xiaocheng@main https://fastly.jsdelivr.net/gh/dushixiaozhen/tianji-xiaocheng@main; do
+    if curl -fsSL --connect-timeout 8 -m 90 "$base/$f?t=$(date +%s)" -o "$D/web/$f.tmp" && [ -s "$D/web/$f.tmp" ]; then mv "$D/web/$f.tmp" "$D/web/$f"; break; fi
+  done
+  rm -f "$D/web/$f.tmp"
+done
+EOF2
+$SUDO chmod +x $DIR/update.sh
+( crontab -l 2>/dev/null | grep -v tianji/update.sh; echo "*/30 * * * * $DIR/update.sh >/dev/null 2>&1" ) | crontab - 2>/dev/null && echo "  ✓ 已设置每 30 分钟自动更新"
+
 if curl -fs -m 5 http://127.0.0.1:$PORT/api/ping >/dev/null; then
   IP=$(curl -fs -m 5 http://100.100.100.200/latest/meta-data/eipv4 || curl -fs -m 5 http://100.100.100.200/latest/meta-data/public-ipv4 || echo "你的公网IP")
   echo ""
