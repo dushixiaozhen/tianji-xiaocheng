@@ -433,6 +433,10 @@ const SV={
  jail:{n:'监狱',w:4,d:4,cost:22000,up:600,cells:120,d2:'关押警察抓到的犯人；警察局的拘留室满了，警车就不出警了'},
  incin:{n:'垃圾焚化厂',w:4,d:3,cost:30000,up:900,garbage:120,d2:'处理垃圾 120，不会被填满，污染比填埋场大'},
  heli:{n:'消防直升机场',w:3,d:3,cost:20000,up:500,rad:1600,cv:'fire',d2:'覆盖 1600 米，直升机飞过去灭火，不怕堵车；也能扑灭大火'},
+ train:{n:'火车站',w:6,d:3,cost:20000,up:500,tour:150,hide:1,d2:'火车线路的车站，火车走高架铁轨'},
+ mono:{n:'单轨站',w:2,d:2,cost:9000,up:250,hide:1,d2:'单轨线路的车站，单轨在空中走'},
+ airport:{n:'机场',w:16,d:10,cost:150000,up:3000,tour:2000,unlock:'pop2000',d2:'游客大量增加，带动商业；有噪音'},
+ taxi:{n:'出租车公司',w:3,d:3,cost:9000,up:250,d2:'城里有出租车跑，一部分人不再开私家车，收车费'},
  pier:{n:'轮渡码头',w:2,d:2,cost:5000,up:150,pier:1,hide:1,d2:'轮渡线路的码头'}
 };
 const RNP='人民建设解放中山和平胜利友谊光明幸福文化青年东风长江黄河新华朝阳振兴迎宾滨河海滨春晓金桥银杏梧桐松林竹园望江',RNS={hw:'高速',big:'大道',exp:'快速路',avenue:'大道',main:'路',small:'街',one:'路',path:'步道',gravel:'小道'};
@@ -579,8 +583,8 @@ class City{
   s.eRoad=Math.round(rl*0.02);s.eSvc=Math.round(up);s.ePol=Math.round(s.pop*((this.pol.eco?0.25:0)+(this.pol.recycle?0.3:0)));let lp=0;for(const L of this.loans){lp+=L.pay;L.left--}this.loans=this.loans.filter(L=>L.left>0);s.eLoan=Math.round(lp);
   {let t=0;for(const v of this.svc.values()){if(!v.conn)continue;t+=SV[v.type].tour||{tower:300,stadium:500,univ:80,park:15,plaza:30,port:60}[v.type]||0}for(const b of this.bld.values())if(ZT[b.zn].k==='C'&&b.lv===3)t+=this.dpol(b,'tour')||this.dspec(b,'C')==='tour'?10:5;for(const b of this.bld.values())if(this.dspec(b,'C')==='leisure')t+=1;if(this.lines.size)t*=1.2;s.tour=Math.round(t);s.iT=Math.round(t*4)}
   {let g=0;for(const b of this.bld.values()){if(this.dpol(b,'green'))g+=3;if(this.dpol(b,'smoke'))g+=1}s.ePol+=g}
-  s.iToll=Math.round((this.traffic&&this.traffic.st.toll||0)*3);if(this.traffic)this.traffic.st.toll=0;
-  s.inc=s.iR+s.iC+s.iI+s.iO+ti+s.iT+s.iToll;s.exp=s.eRoad+s.eSvc+Math.round(tr)+s.eLoan+s.ePol;this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
+  {let nt=0;for(const v of this.svc.values())if(v.type==='taxi'&&v.conn)nt+=v.lv||1;this.taxiP=Math.min(0.25,nt*0.07);s.iTaxi=Math.round((this.taxiN||0)*4);this.taxiN=0}s.iToll=Math.round((this.traffic&&this.traffic.st.toll||0)*3);if(this.traffic)this.traffic.st.toll=0;
+  s.inc=s.iR+s.iC+s.iI+s.iO+ti+s.iT+s.iToll+(s.iTaxi||0);s.exp=s.eRoad+s.eSvc+Math.round(tr)+s.eLoan+s.ePol;this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
  /* ---------- 人口为什么减少：记下每次搬走的原因 ---------- */
  whyBad(b){if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return(b.trash||0)>=90?'garbage':'garbcap';if((b.deadT||0)>60)return'dead';if(b.short)return'goods';return'other'}
  lose(why,b){if(b.ab)return;const n=this.cap(b);if(!n)return;const k=ZT[b.zn].k==='R'?'R':'J';const L=this.lossM||(this.lossM={R:{},J:{}});L[k][why]=(L[k][why]||0)+n}
@@ -686,7 +690,7 @@ class City{
   for(const o of this.stops.values())if(Math.hypot(o.x-q.x,o.z-q.z)<40)return{ok:false,reason:'离别的公交站太近'};
   return{ok:true,b:{kind:'bus',x:q.x,z:q.z,seg:s.id,side,ang:Math.atan2(tg.x,tg.z)}}}
  addStop(b){const st={id:this.bid++,...b};this.stops.set(st.id,st);return st}
- stopNodes(){return[...this.stops.values()].concat([...this.svc.values()].filter(v=>v.type==='metro'||v.type==='pier').map(v=>({id:v.id,kind:v.type==='pier'?'ferry':'metro',x:v.x,z:v.z})))}
+ stopNodes(){const K={metro:'metro',pier:'ferry',train:'train',mono:'mono'};return[...this.stops.values()].concat([...this.svc.values()].filter(v=>K[v.type]).map(v=>({id:v.id,kind:K[v.type],x:v.x,z:v.z})))}
  stopAt(p,kind,r){let best=null,bd=r;for(const o of this.stopNodes()){if(o.kind!==kind)continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=o}}return best}
  stopPos(id){return this.stops.get(id)||this.svc.get(id)}
  lineLen(L){let d=0;for(let i=0;i<L.stops.length;i++){const a=this.stopPos(L.stops[i]),b=this.stopPos(L.stops[(i+1)%L.stops.length]);if(a&&b)d+=Math.hypot(a.x-b.x,a.z-b.z)}return d}
@@ -698,7 +702,7 @@ class City{
  estLine(kind,ids){let pR=0,pJ=0,tR=0,tJ=0;const near=b=>ids.some(id=>{const o=this.stopPos(id);return o&&Math.hypot(o.x-b.x,o.z-b.z)<=320});
   for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R'){tR+=n;if(near(b))pR+=n}else{tJ+=n;if(near(b))pJ+=n}}
   const p=kind==='metro'?0.6:0.42;return{pR,pJ,share:tR&&tJ?Math.round(pR/tR*pJ/tJ*p*100):0}}
- lineCost(L){return L.kind==='metro'?Math.round(this.lineLen(L)*40):L.kind==='tram'?Math.round(this.lineLen(L)*15*(1-this.tramShare(L))):0}
+ lineCost(L){return L.kind==='metro'?Math.round(this.lineLen(L)*40):L.kind==='train'?Math.round(this.lineLen(L)*30):L.kind==='mono'?Math.round(this.lineLen(L)*35):L.kind==='tram'?Math.round(this.lineLen(L)*15*(1-this.tramShare(L))):0}
  tramShare(L){let n=0,t=0;for(const id of L.stops){const st=this.stops.get(id);if(!st)continue;t++;const g=this.net.segs.get(st.seg);if(g&&RT[g.type].tram)n++}return t?n/t:0}
  removeLine(id){this.lines.delete(id);if(this.traffic)this.traffic.veh=this.traffic.veh.filter(v=>v.line!==id)}
  removeStop(id){this.stops.delete(id);for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>x!==id);if(L.stops.length<2)this.lines.delete(L.id)}}
@@ -805,7 +809,7 @@ class Traffic{
   const path=this.route(A,B,type==='truck');if(!path){this.st.noRoute++;return}
   let free=4;for(const q of path){const g=this.city.net.segs.get(q.seg);free+=Math.max(0,(q.end??this.arc.get(q.seg).len)-q.s0)/this.spd(g)+1}
   const s=this.city.net.segs.get(path[0].seg),p0=path[0],lane0=this.laneFor({path,type},0);for(const o of this.veh){const q=o.path[o.i];if(q.seg===p0.seg&&q.dir===p0.dir&&o.lane===lane0&&Math.abs(o.s-p0.s0)<14)return}
-  this.veh.push({id:this.vid++,type,purpose,free,cit,cargo,src:a==='out'?0:a.id,dst:b==='out'?0:b.id,path,i:0,s:path[0].s0,lane:lane0,v:0,wait:0,len:type==='truck'?9:4.6,born:this.t,col:Math.floor(Math.random()*8)})}
+  this.veh.push({id:this.vid++,type,purpose,free,cit,cargo,src:a==='out'?0:a.id,dst:b==='out'?0:b.id,path,i:0,s:path[0].s0,lane:lane0,v:0,wait:0,len:type==='truck'?9:4.6,born:this.t,col:Math.floor(Math.random()*8),taxi:type==='car'&&Cy.taxiP&&Math.random()<Cy.taxiP?(Cy.taxiN=(Cy.taxiN||0)+1):0})}
  update(dt){if(dt<=0)return;this.t+=dt;const net=this.city.net;
   if(this.t-this.pickT>2)this.weights();
   const vm=this.vmul||1,P=this.pick,target=P?Math.min(Math.round(MAXV*vm),Math.round((this.city.st.pop+this.city.st.jC+this.city.st.jI+this.city.st.jO)*0.06*vm)):0;
@@ -853,7 +857,7 @@ class Traffic{
  /* 最近的岛外出口：城际公路或货运港口 */
  outFor(b){let best={node:this.ent},bd=Infinity;const net=this.city.net;const en=net.nodes.get(this.ent);if(en&&b)bd=Math.hypot(en.x-b.x,en.z-b.z);for(const v of this.city.svc.values()){if(v.type!=='port'||!v.conn)continue;const d=b?Math.hypot(v.x-b.x,v.z-b.z):0;if(d<bd){const P=this.posOnSeg(v);if(P){bd=d;best=P}}}return best}
  tryTransit(a,b){let best=null,bp=0;for(const L of this.city.lines.values()){let da=Infinity,db=Infinity;for(const id of L.stops){const o=this.city.stopPos(id);if(!o)continue;da=Math.min(da,Math.hypot(o.x-a.x,o.z-a.z));db=Math.min(db,Math.hypot(o.x-b.x,o.z-b.z))}
-   if(da>320||db>320)continue;let p=L.kind==='metro'?0.6:L.kind==='tram'?0.52:L.kind==='ferry'?0.5:0.42;if(L.kind==='bus'||L.kind==='tram')p*=clamp(L.sr??1,0.3,1);p*=this.city.lineAttr(L);if(this.city.pol&&this.city.pol.free)p+=0.15;if(p>bp){bp=p;best=L}}
+   if(da>320||db>320)continue;let p=L.kind==='train'?0.62:L.kind==='mono'?0.55:L.kind==='metro'?0.6:L.kind==='tram'?0.52:L.kind==='ferry'?0.5:0.42;if(L.kind==='bus'||L.kind==='tram')p*=clamp(L.sr??1,0.3,1);p*=this.city.lineAttr(L);if(this.city.pol&&this.city.pol.free)p+=0.15;if(p>bp){bp=p;best=L}}
   if(!best){/* 换乘：起点附近的线和终点附近的线有相近的车站 */const near=(L,p)=>{let m=Infinity;for(const id of L.stops){const o=this.city.stopPos(id);if(o)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z))}return m};
    const LA=[...this.city.lines.values()].filter(L=>near(L,a)<=320),LB=[...this.city.lines.values()].filter(L=>near(L,b)<=320);
    for(const L1 of LA)for(const L2 of LB){if(L1===L2)continue;let link=false;for(const i of L1.stops){const o=this.city.stopPos(i);if(!o)continue;for(const j of L2.stops){const q=this.city.stopPos(j);if(q&&Math.hypot(o.x-q.x,o.z-q.z)<120){link=true;break}}if(link)break}
