@@ -170,6 +170,46 @@ class Net{
 
  /* 节点高度：连着地面路就是地面，否则跟着高架/隧道 */
  nodeLv(id){const nd=this.nodes.get(id);let hi=0,lo=0,g=false;if(nd)for(const sid of nd.segs){const l=this.segs.get(sid).lv||0;if(!l)g=true;else if(l>0)hi=1;else lo=-1}return g?0:hi||lo}
+ /* 苜蓿叶立交：一条路架高跨过去；右转走外侧匝道，左转走四个“叶子”绕 270°，全程不等灯 */
+ planClover(p){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
+  if(!best)return{ok:false,reason:'点在十字路口上'};
+  const ids=[...best.segs];if(ids.length!==4||ids.some(id=>this.segs.get(id).lv))return{ok:false,reason:'只有普通十字路口才能建苜蓿叶立交'};
+  const dirs=ids.map(id=>this.outDir(id,best.id)),pairs=[];
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(dirs[i].x*dirs[j].x+dirs[i].z*dirs[j].z<-0.85)pairs.push([ids[i],ids[j]]);
+  if(pairs.length!==2)return{ok:false,reason:'两条路要直着穿过路口'};
+  let pA=pairs[0];
+  if(Math.hypot(best.x-p.x,best.z-p.z)<8)pA=pairs.slice().sort((a,b)=>RT[this.segs.get(b[0]).type].w-RT[this.segs.get(a[0]).type].w)[0];
+  else{let pd=Infinity;for(const pr of pairs)for(const id of pr){const d=distPoly(p,this.segs.get(id).poly).d;if(d<pd){pd=d;pA=pr}}}
+  const pB=pairs.find(x=>x!==pA),gA=pA.map(id=>this.segs.get(id)),gB=pB.map(id=>this.segs.get(id));
+  if([...gA,...gB].some(g=>g.locked||RT[g.type].oneway))return{ok:false,reason:'单行道、高速、城际公路的路口建不了苜蓿叶立交'};
+  const a=this.outDir(pA[1],best.id),db=this.outDir(pB[0],best.id);if(Math.abs(a.x*db.x+a.z*db.z)>0.2)return{ok:false,reason:'两条路要接近垂直（相差不超过 10°）'};
+  const clear=(g,D)=>{let cur=g,from=best.id,acc=0;const out=[];for(let k=0;k<40;k++){out.push(cur.id);acc+=cur.len;if(acc>=D)return out;const to=cur.a===from?cur.b:cur.a,nd=this.nodes.get(to);if(nd.segs.size!==2)return null;const g2=this.segs.get([...nd.segs].find(id=>id!==cur.id));if(g2.lv||g2.type!==cur.type)return null;from=to;cur=g2}return null};
+  const L=165,cs=[...gA,...gB].map(g=>clear(g,L));if(cs.some(c=>!c))return{ok:false,reason:'苜蓿叶立交很大：路口四个方向 165 米内都不能有别的路口'};
+  const N={x:best.x,z:best.z},n={x:-a.z,z:a.x},W=(u,v)=>({x:N.x+a.x*u+n.x*v,z:N.z+a.z*u+n.z*v});
+  for(const[c,d]of[[cs[0],a],[cs[1],a],[cs[2],n],[cs[3],n]])for(const id of c)for(const q of this.segs.get(id).poly)if(Math.hypot(q.x-N.x,q.z-N.z)<L&&Math.abs((q.x-N.x)*d.z-(q.z-N.z)*d.x)>4)return{ok:false,reason:'路不够直，建不了立交'};
+  const r=18,RO=150,arc=(cx,cy,R,t0,t1,k)=>{const out=[];for(let i=0;i<k;i++){const u0=t0+(t1-t0)*i/k,u1=t0+(t1-t0)*(i+1)/k,um=(u0+u1)/2,f=1/Math.cos((u1-u0)/2);out.push([[cx+R*Math.cos(u0),cy+R*Math.sin(u0)],[cx+R*f*Math.cos(um),cy+R*f*Math.sin(um)],[cx+R*Math.cos(u1),cy+R*Math.sin(u1)]])}return out};
+  const D=Math.PI/180,tmpl=[arc(r,r,r,-90*D,180*D,6),arc(RO,RO,RO,180*D,270*D,2)],rot=(q,k)=>{let[u,v]=q;for(let i=0;i<k;i++)[u,v]=[-v,u];return[u,v]};
+  const ramps=[];for(let k=0;k<4;k++)for(const t of tmpl)ramps.push(t.map(c=>c.map(q=>W(...rot(q,k)))));
+  const mine=new Set(cs.flat());
+  for(const rp of ramps)for(const c of rp){if(Bz.minR(c)<RT.one.minR)return{ok:false,reason:'匝道转弯太急'};for(const q of Bz.poly(c,10)){if(!this.inBounds(q))return{ok:false,reason:'立交超出可建区域'};if(isWater(q)||isMtn(q))return{ok:false,reason:'立交范围内有水或山'};
+   for(const g of this.segs.values()){if(mine.has(g.id))continue;const hw=(RT.one.w+RT[g.type].w)/2+1;if(q.x<g.bb.x0-hw||q.x>g.bb.x1+hw||q.z<g.bb.z0-hw||q.z>g.bb.z1+hw)continue;if(distPoly(q,g.poly).d<hw)return{ok:false,reason:'立交范围内有别的路，放不下匝道'}}}}
+  let rl=0;for(const rp of ramps)for(const c of rp)rl+=Bz.len(c);const tA=gA[0].type,cost=Math.round(300*RT[tA].price*2.5+rl*RT.one.price*2.5);
+  return{ok:true,clover:1,node:best.id,tA,a,n,N,ramps,cost,len:300+rl,type:tA,curves:[Bz.straight(W(-RO,0),W(RO,0)),...ramps.flat()]}}
+ applyClover(R){const best=this.nodes.get(R.node);if(!best)return false;const{a,n,N}=R,W=(u,v)=>({x:N.x+a.x*u+n.x*v,z:N.z+a.z*u+n.z*v});
+  const split=P=>{for(const nd of this.nodes.values())if(Math.hypot(nd.x-P.x,nd.z-P.z)<2&&!this.nodeLv(nd.id))return nd.id;let bs=null,bd2=3;
+   for(const g of this.segs.values()){if(g.lv)continue;const h=distPoly(P,g.poly);if(h.d<bd2){bd2=h.d;bs={g,t:(h.i+h.f)/g.pn}}}if(!bs)return null;
+   const g=bs.g,[c1,c2]=Bz.split(this.curveOf(g),bs.t),id=this.addNode(c1[2].x,c1[2].z);this.removeSeg(g.id,true);this.addSeg(g.a,id,c1[1],g.type,g.locked,0);this.addSeg(id,g.b,c2[1],g.type,g.locked,0);return id};
+  const RO=150,r=18;
+  const aW=split(W(-RO,0)),aE=split(W(RO,0)),bS=[split(W(0,-RO)),split(W(0,-r)),split(W(0,r)),split(W(0,RO))];if(!aW||!aE||bS.some(x=>!x))return false;
+  for(const g of[...this.segs.values()]){if(g.lv||g.locked)continue;const m=g.poly[Math.floor(g.poly.length/2)],al=(m.x-N.x)*a.x+(m.z-N.z)*a.z,pe=Math.abs((m.x-N.x)*a.z-(m.z-N.z)*a.x);if(Math.abs(al)<RO-1&&pe<4)this.removeSeg(g.id)}
+  best.light=0;const P=q=>{const id=this.addNode(q.x,q.z);return id};
+  const a1=P(W(-r,0)),a2=P(W(r,0));this.nodes.get(a1).h=8;this.nodes.get(a2).h=8;this.nodes.get(aW).h=0;this.nodes.get(aE).h=0;
+  const mid=(u,v)=>({x:(u.x+v.x)/2,z:(u.z+v.z)/2}),pw=W(-RO,0),pe=W(RO,0),q1=W(-r,0),q2=W(r,0);
+  this.addSeg(aW,a1,mid(pw,q1),R.tA,false,1);this.addSeg(a1,a2,mid(q1,q2),R.tA,false,1);this.addSeg(a2,aE,mid(q2,pe),R.tA,false,1);
+  const at=q=>{let bst=null,bd3=2.5;for(const nd of this.nodes.values()){const d=Math.hypot(nd.x-q.x,nd.z-q.z);if(d<bd3){bd3=d;bst=nd.id}}return bst};
+  for(const rp of R.ramps){const s0=at(rp[0][0]),s1=at(rp[rp.length-1][2]);if(!s0||!s1)continue;const h0=this.nodes.get(s0).h??(this.nodeLv(s0)===1?8:0),h1=this.nodes.get(s1).h??(this.nodeLv(s1)===1?8:0);let prev=s0;
+   rp.forEach((c,i)=>{let nx;if(i===rp.length-1)nx=s1;else{nx=this.addNode(c[2].x,c[2].z);this.nodes.get(nx).h=h0+(h1-h0)*(i+1)/rp.length}this.addSeg(prev,nx,c[1],'one',false,1);prev=nx})}
+  for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  /* 菱形立交：一条路架成高架跨过路口，四条匝道下到横路上的两个红绿灯路口，左右转都走匝道 */
  planDiamond(p){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
   if(!best)return{ok:false,reason:'点在十字路口上'};
@@ -246,9 +286,9 @@ class Net{
  applyRound(R){if(!this.applyPlan(R))return false;const{c,r}=R.round;
   for(const s of[...this.segs.values()]){if(s.locked||s.lv)continue;const m=s.poly[Math.floor(s.poly.length/2)];if(Math.hypot(m.x-c.x,m.z-c.z)<r-2)this.removeSeg(s.id)}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
- serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>n.light?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),1]:[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
+ serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>n.h!=null?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),n.light?1:0,+n.h.toFixed(2)]:n.light?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),1]:[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
   segs:[...this.segs.values()].map(s=>[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
- static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z,l]of o.nodes)N.nodes.set(id,{id,x,z,segs:new Set(),light:l?1:0});
+ static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z,l,h]of o.nodes){const nd={id,x,z,segs:new Set(),light:l?1:0};if(h!=null)nd.h=h;N.nodes.set(id,nd)}
   for(const[id,a,b,cx,cz,type,lk,lv]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0};N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
  static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);return N}
 }
