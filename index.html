@@ -723,9 +723,9 @@ function commitRound(){const p=rplan;rplan=null;resetDraw();if(!p)return;if(!p.o
  pushUndo();net.applyRound(p);city.rounds=(city.rounds||0)+1;city.money-=p.cost;afterChange(false,true);toast('建成环岛，车辆逆时针绕行')}
 let oplan=null;
 function overAt(p){if(!p)return;oplan=net.planOver(p);if(!oplan.ok){if(oplan.curves){const T=RT[oplan.type];setGhost(oplan.curves,T.w+2*T.side+1,'#ff4d4d')}else clearGhost();chip(oplan.reason,true);return}const T=RT[oplan.type],ok=oplan.cost<=city.money;
- setGhost(oplan.curves,T.w+2*T.side+1,ok?'#5ef08a':'#ff4d4d');chip((ok?'':'资金不足 · ')+`高架${T.n} ${fmt(oplan.len)} 米 · ¥${fmt(oplan.cost)}`,!ok)}
+ setGhost(oplan.curves,T.w+2*T.side+1,ok?'#5ef08a':'#ff4d4d');chip((ok?'':'资金不足 · ')+`${oplan.under?'下穿隧道':'高架'}${T.n} ${fmt(oplan.len)} 米 · ¥${fmt(oplan.cost)}`,!ok)}
 function commitOver(){const p=oplan;oplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
- pushUndo();net.applyOver(p);city.money-=p.cost;afterChange(false,true);toast('建成高架：直行的车走上面，转弯的车从坡道下去，在地面路口等红绿灯')}
+ pushUndo();net.applyOver(p);city.money-=p.cost;afterChange(false,true);toast(p.under?'建成下穿隧道：这条路直行的车从路口下面钻过去':'建成高架：直行的车走上面，转弯的车在地面路口等红绿灯。另一条路也堵的话，再点一次路口旁的那条路，会建下穿隧道')}
 function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='over'){overAt(p);return}if(dmode==='light'){D.light=p;return}if(dmode==='round'){roundAt(p);return}
  if(dmode==='curve'&&D.stage===1){D.b=net.snap(p,snapR());updPlan();return}
  D.a=net.snap(p,snapR());D.b=null;D.ctrl=null;D.pts=[{x:D.a.x,z:D.a.z}];D.stage=0;updPlan()}

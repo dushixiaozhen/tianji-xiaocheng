@@ -186,7 +186,9 @@ class Net{
   const at=(g,D)=>{const fromA=g.a===best.id,u=fromA?D/g.len:1-D/g.len,c=this.curveOf(g),P=Bz.pt(c,u);return{seg:g.id,t:u,x:P.x,z:P.z}};
   const D1=Math.min(140,g1.len-10),D2=Math.min(140,g2.len-10),A=at(g1,D1),B=at(g2,D2);
   let sA=A,sB=B;if(RT[type].oneway&&g1.a===best.id){sA=B;sB=A}
-  const R=this.planBuild([Bz.through(sA,{x:best.x,z:best.z},sB)],type,sA,sB,1,{noAng:true});R.node=best.id;R.over=1;
+  let lv=1;for(const g of this.segs.values())if(g.lv===1&&distPoly(best,g.poly).d<8){lv=-1;break}
+  if(lv===-1)for(const g of this.segs.values())if(g.lv===-1&&distPoly(best,g.poly).d<8)return{ok:false,reason:'这个路口上面已经有高架、下面已经有隧道了'};
+  const R=this.planBuild([Bz.through(sA,{x:best.x,z:best.z},sB)],type,sA,sB,lv,{noAng:true});R.node=best.id;R.over=1;R.under=lv===-1;
   if(!R.ok&&/弯/.test(R.reason))R.reason='这段路太弯了，架不了高架';return R}
  applyOver(R){if(!this.applyPlan(R))return false;const n=this.nodes.get(R.node);if(n&&n.segs.size>=3)n.light=1;return true}
  /* 环岛：逆时针（俯视）的一圈单行道 */
