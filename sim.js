@@ -7,6 +7,8 @@
 const RT={
  small:{n:'小路',d:'双向两车道',w:8,side:2.5,lanes:2,oneway:false,price:25,minR:10,speed:40},
  main:{n:'主干道',d:'双向四车道',w:15,side:3,lanes:4,oneway:false,price:60,minR:22,speed:60},
+ big:{n:'大道',d:'双向六车道',w:22,side:3.5,lanes:6,oneway:false,price:100,minR:30,speed:70},
+ exp:{n:'快速路',d:'双向八车道',w:29,side:3.5,lanes:8,oneway:false,price:160,minR:45,speed:80},
  one:{n:'单行道',d:'单向两车道',w:8,side:2.5,lanes:2,oneway:true,price:30,minR:10,speed:50},
  hwy:{n:'高速',d:'单向三车道',w:12,side:0,lanes:3,oneway:true,price:120,minR:60,speed:100},
  path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1}

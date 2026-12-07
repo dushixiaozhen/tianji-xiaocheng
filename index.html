@@ -42,7 +42,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #chip button{height:34px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.14);font-weight:600}
 @media(max-width:520px){#stats{gap:10px;padding:7px 10px}.st b{font-size:14px}}
 body.mini #hud{align-items:flex-start;gap:6px}
-body.mini #stats{flex:0 1 auto;align-self:flex-start;padding:5px 10px;gap:10px;opacity:.88;flex-wrap:nowrap;white-space:nowrap}
+body.mini #stats{display:none}
+body.mini #hud{justify-content:flex-end}
 body.mini .st span,body.mini #rci{display:none}
 body.mini .st b{font-size:13px}
 body.mini .side{flex-direction:row;gap:4px}
@@ -138,7 +139,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120711273"></script>
+<script src="sim.js?v=120711311"></script>
 <script>
 {
 function main(){
@@ -241,7 +242,7 @@ function buildRoads(){
   strip(T.ped?B.side:s.type==='hwy'?B.hasph:B.asph,S,s0,s1,0,T.w,yf(T.ped?Y.side+0.04:Y.asph));if(T.ped)continue;
   const cw=T.side?4.5:0,m0=s0+(ra?cw:0),m1=s1-(rb?cw:0),y=yf(Y.mark);
   if(s.type==='small')dashed(B.yellow,S,m0,m1,0,0.15,4,4,y);
-  else if(s.type==='main'){strip(B.yellow,S,m0,m1,0.22,0.15,y,3);strip(B.yellow,S,m0,m1,-0.22,0.15,y,3);dashed(B.white,S,m0,m1,3.7,0.15,4,6,y);dashed(B.white,S,m0,m1,-3.7,0.15,4,6,y);strip(B.white,S,m0,m1,hw-0.5,0.15,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.15,y,3)}
+  else if(!T.oneway&&T.lanes>=4){strip(B.yellow,S,m0,m1,0.22,0.15,y,3);strip(B.yellow,S,m0,m1,-0.22,0.15,y,3);for(let k=1;k<T.lanes/2;k++){dashed(B.white,S,m0,m1,k*3.6,0.15,4,6,y);dashed(B.white,S,m0,m1,-k*3.6,0.15,4,6,y)}strip(B.white,S,m0,m1,hw-0.5,0.15,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.15,y,3)}
   else if(s.type==='one'){dashed(B.white,S,m0,m1,0,0.15,4,6,y)}
   else{dashed(B.white,S,m0,m1,2,0.15,6,9,y);dashed(B.white,S,m0,m1,-2,0.15,6,9,y);strip(B.white,S,m0,m1,hw-0.5,0.2,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.2,y,3)}
   if(T.oneway){const offs=s.type==='hwy'?[-4,0,4]:[-2,2];for(let d=m0+12;d<m1-8;d+=s.len<90?18:45)for(const o of offs){const q=S.at(d);q.sv=d;arrow(B.white,q,o,y)}}
@@ -475,7 +476,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711273';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711311';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -553,15 +554,15 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  return '城市在成长，看右上角哪种需求高就补哪种'}
 const TIPS={view:'',pt:'',bull:'点一下要拆的道路、建筑或设施；单指滑动移动地图',zone:'单指滑动移动地图；按住等圈缩小再涂抹分区，也可以一下一下点',svc:'选好设施，在路边点一下建成；或按住等圈缩小再拖动挑位置',
  straight:'单指滑动移动地图；按住不动等圈缩小，再拖动画直路；点一下已有道路可改类型',curve0:'第一下：在起点按住等圈缩小，拖出弯道方向，松手',curve1:'第二下：按住等圈缩小后拖到终点，或直接点终点',free:'按住等圈缩小，再用手指画出路线，松手建成',clover:'点一下路口（或任何地方）放苜蓿叶立交：右转走外侧匝道，左转绕叶子，不等灯。范围内的旧路自动拆掉，出口自动接上',over:'点一下路口（或任何地方）放菱形立交：直行走高架，转弯走匝道到红绿灯。占地比苜蓿叶小',round:'点一下路口或空地建环岛（选主干道时环岛更大），穿过的路会自动接上',light:'点一下路口（三条路以上相交）装上或拆掉红绿灯。车多的大路口装了更有序，车少的路口装了可能更慢'};
-Object.assign(TIPS,{bull:'点一下要拆的东西',zone:'按住等圈缩小，再涂抹',svc:'在路边点一下建造',straight:'按住等圈缩小，再拖到终点',curve0:'第 1 步：按住拖出弯的方向',curve1:'第 2 步：拖到终点',free:'按住后用手指画出路线',round:'点一下路口建环岛',light:'点一下路口，装上或拆掉红绿灯',noleft:'点一下路口，禁止或恢复左转',prio:'点一下路口，设置或取消主路优先',over:'点一下路口，放下菱形立交',clover:'点一下路口，放下苜蓿叶立交',dist:'选一个片区，在地图上涂抹'});
+Object.assign(TIPS,{up:'上面选一种更宽的路，再点已有的路，就拓宽成这种',bull:'点一下要拆的东西',zone:'按住等圈缩小，再涂抹',svc:'在路边点一下建造',straight:'按住等圈缩小，再拖到终点',curve0:'第 1 步：按住拖出弯的方向',curve1:'第 2 步：拖到终点',free:'按住后用手指画出路线',round:'点一下路口建环岛',light:'点一下路口，装上或拆掉红绿灯',noleft:'点一下路口，禁止或恢复左转',prio:'点一下路口，设置或取消主路优先',over:'点一下路口，放下菱形立交',clover:'点一下路口，放下苜蓿叶立交',dist:'选一个片区，在地图上涂抹'});
 function tipUpd(){if(tool==='view'){$('#tip').textContent=viewTip();return}if(tool==='pt'){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g&&ptMode==='bline'&&ptLine){$('#tip').textContent=['第 1 步：在住宅区旁边的路上点一下，放第一个车站','第 2 步：再到上班、购物的地方（商业区、工业区）旁边的路上点一下','第 3 步：可以继续加站，然后点上方黄色的“完成”'][Math.min(2,ptLine.length)];return}$('#tip').textContent=PTT[ptMode];return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';if(tool==='road'&&rlv&&k!=='light'&&k!=='round'&&k!=='over'&&k!=='clover')s=(rlv===1?'高架模式：':'隧道模式：')+s;if(tool==='zone'&&zsel==='i')s='彩色格子有自然资源（浅绿农业、深绿林业、棕色矿业、黑色石油），工业刷在上面会变成专业工业';$('#tip').textContent=s}
 function fu(k,title,lines){let seen=null;try{seen=localStorage.getItem('tianji-fu-'+k)}catch(e){}if(seen)return;try{localStorage.setItem('tianji-fu-'+k,'1')}catch(e){}setTimeout(()=>{modal(`<h2>${title}</h2>${lines.map(l=>`<p>${l}</p>`).join('')}<div class="brow" style="margin-top:12px"><button class="big" id="go">知道了</button></div>`);$('#go').onclick=closeM},30)}
 const FUT={road:['修路',['按住地图，等黄圈缩小后拖动，就是修路。','上面选路的种类；下面“画路 / 路口 / 立交”三组工具。']],zone:['分区',['选一种分区，按住后在路两边涂抹。','建筑会自己长出来，右上角柱子是各类需求。']],svc:['设施',['选好设施，在路边点一下就建好。','先建电和水；城市大了再加消防、医院、学校、墓地。']],bull:['拆除',['点一下要拆的路、建筑或设施。','拆错了点“撤销”。']]};
-const FUM={over:['菱形立交',['点一下路口，放下整个立交。','直行走高架，转弯走匝道到红绿灯。范围内旧路自动拆掉，出口自动接上。']],clover:['苜蓿叶立交',['点一下路口，放下整个立交。','右转走外侧匝道，左转绕“叶子”，都不用等灯。占地约 300 米见方。']],round:['环岛',['点一下路口，建一圈单行道环岛。']],noleft:['禁止左转',['点一下路口，车就不能在这里左转，会绕别的路。','路口会立一块红牌子。']],prio:['主路优先',['点一下路口，宽的那条路直接通过，小路的车要让行。','路口会立一块黄牌子。']]};
+const FUM={up:['拓宽 / 改路',['先在上面选一种更宽的路（主干道四车道、大道六车道、快速路八车道）。','再点一下已有的路，就拓宽成这种。路变宽时，挡路的建筑会被拆掉。']],over:['菱形立交',['点一下路口，放下整个立交。','直行走高架，转弯走匝道到红绿灯。范围内旧路自动拆掉，出口自动接上。']],clover:['苜蓿叶立交',['点一下路口，放下整个立交。','右转走外侧匝道，左转绕“叶子”，都不用等灯。占地约 300 米见方。']],round:['环岛',['点一下路口，建一圈单行道环岛。']],noleft:['禁止左转',['点一下路口，车就不能在这里左转，会绕别的路。','路口会立一块红牌子。']],prio:['主路优先',['点一下路口，宽的那条路直接通过，小路的车要让行。','路口会立一块黄牌子。']]};
 function fuMode(k){const f=FUM[k];if(f)fu('m-'+k,f[0],f[1])}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
-$('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
-const GRP={draw:[['straight','直线'],['curve','曲线'],['free','自由']],junc:[['light','红绿灯'],['noleft','禁止左转'],['prio','主路优先'],['round','环岛']],ic:[['clover','苜蓿叶立交'],['over','菱形立交']]};let rgrp='draw';
+$('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${!t.oneway&&!t.ped?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
+const GRP={draw:[['straight','直线'],['curve','曲线'],['free','自由'],['up','拓宽 / 改路']],junc:[['light','红绿灯'],['noleft','禁止左转'],['prio','主路优先'],['round','环岛']],ic:[['clover','苜蓿叶立交'],['over','菱形立交']]};let rgrp='draw';
 function renderModes(){$('#grp').innerHTML=[['draw','画路'],['junc','路口'],['ic','立交']].map(([k,n])=>`<button class="md${k===rgrp?' on':''}" data-g="${k}">${n}</button>`).join('');$('#modes').innerHTML=GRP[rgrp].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');$('#lvls').style.display=rgrp==='draw'?'':'none'}
 renderModes();$('#grp').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rgrp=b.dataset.g;dmode=GRP[rgrp][0][0];renderModes();resetDraw();fuMode(dmode)};
 $('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;rtype=b.dataset.k;document.querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
@@ -603,7 +604,7 @@ function showVeh(v){const e=$('#info'),bn=id=>{const b=id&&city.bld.get(id);if(b
  const segs=v.path.slice(v.i).map(q=>net.segs.get(q.seg)).filter(Boolean),d=v.dst&&city.bld.get(v.dst);setGhost(segs.map(g=>net.curveOf(g)),4,'#ffd166',d?[{x:d.x,z:d.z,r:6}]:[])}
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);let mini=false;try{mini=localStorage.getItem('tianji-mini')==='1'}catch(e){}const miniUp=()=>{document.body.classList.toggle('mini',mini);$('#hcol').textContent=mini?'展开':'收起'};miniUp();$('#hcol').onclick=()=>{mini=!mini;try{localStorage.setItem('tianji-mini',mini?'1':'0')}catch(e){}miniUp();toast(mini?'顶部已收起，只在有问题时显示提示':'顶部已展开')};$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
+let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);let mini=false;try{mini=localStorage.getItem('tianji-mini')==='1'}catch(e){}const miniUp=()=>{document.body.classList.toggle('mini',mini);$('#hcol').textContent=mini?'展开':'收起'};miniUp();$('#hcol').onclick=()=>{mini=!mini;try{localStorage.setItem('tianji-mini',mini?'1':'0')}catch(e){}miniUp();toast(mini?'顶部已收起，有问题时才显示提示':'顶部已展开')};$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
 function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
  const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['dist','片区'],['goal','任务'],...(online?[['net','联机']]:[]),['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
  let body='';
@@ -772,15 +773,23 @@ function overAt(p){if(!p)return;const kind=dmode==='clover'?'clover':'diamond',n
 function commitOver(){const p=oplan;oplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
  pushUndo();net.applyPrefab(p);city.money-=p.cost;afterChange(false,true);
  toast((p.kind==='clover'?'建成苜蓿叶立交：右转走外侧匝道，左转绕叶子，都不等灯':'建成菱形立交：直行走高架，转弯走匝道到红绿灯')+(p.loose?`。有 ${p.loose} 条路没接上，自己连一下`:''))}
-function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='over'||dmode==='clover'){overAt(p);return}if(dmode==='light'||dmode==='noleft'||dmode==='prio'){D.light=p;return}if(dmode==='round'){roundAt(p);return}
+let uplan=null;
+function upAt(p){if(!p)return;const s=net.pick(p,4);uplan=null;if(!s){clearGhost();chip('点在要拓宽的路上',true);return}const T=RT[rtype],O=RT[s.type];
+ const bad=s.locked?'城际公路不能改':s.type===rtype?(T.oneway?'':'这段已经是'+T.n+'，上面选一种更宽的路'):Bz.minR(net.curveOf(s))<T.minR?'这段弯太急，改不成'+T.n:'';
+ const cost=Math.round(s.len*T.price*0.6),hw=T.w/2+T.side+0.5,kill=[...city.bld.values()].filter(b=>SIM.rectPts(b).some(q=>distPoly(q,s.poly).d<hw)).length;
+ uplan={s,ok:!bad||(s.type===rtype&&T.oneway),cost,kill,rev:s.type===rtype&&T.oneway};setGhost([net.curveOf(s)],T.w+2*T.side+1,uplan.ok&&cost<=city.money?'#5ef08a':'#ff4d4d');
+ chip(uplan.rev?'调转单行方向 · 免费':uplan.ok?`${O.n} → ${T.n}（${T.d}）· ¥${fmt(cost)}${kill?` · 会拆掉路边 ${kill} 栋建筑`:''}`:bad,!uplan.ok)}
+function commitUp(){const u=uplan;uplan=null;resetDraw();if(!u)return;if(!u.ok){return}if(u.rev){pushUndo();net.reverse(u.s.id);afterChange(false,true);toast('已调转行驶方向');return}if(u.cost>city.money){toast('资金不足',true);return}
+ pushUndo();net.setType(u.s.id,rtype);city.money-=u.cost;afterChange(false,true);toast(`已拓宽成${RT[rtype].n}`+(u.kill?`，拆掉了 ${u.kill} 栋建筑`:''))}
+function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='up'){upAt(p);return}if(dmode==='over'||dmode==='clover'){overAt(p);return}if(dmode==='light'||dmode==='noleft'||dmode==='prio'){D.light=p;return}if(dmode==='round'){roundAt(p);return}
  if(dmode==='curve'&&D.stage===1){D.b=net.snap(p,snapR());updPlan();return}
  D.a=net.snap(p,snapR());D.b=null;D.ctrl=null;D.pts=[{x:D.a.x,z:D.a.z}];D.stage=0;updPlan()}
-function drawMove(e){if(dmode==='light'||dmode==='noleft'||dmode==='prio')return;if(dmode==='over'||dmode==='clover'){overAt(gp(e));return}if(dmode==='round'){roundAt(gp(e));return}const p=gp(e);if(!p||!D.a)return;
+function drawMove(e){if(dmode==='up'){upAt(gp(e));return}if(dmode==='light'||dmode==='noleft'||dmode==='prio')return;if(dmode==='over'||dmode==='clover'){overAt(gp(e));return}if(dmode==='round'){roundAt(gp(e));return}const p=gp(e);if(!p||!D.a)return;
  if(dmode==='straight')D.b=snapEnd(p);
  else if(dmode==='curve'){if(D.stage===0)D.ctrl={x:p.x,z:p.z};else D.b=net.snap(p,snapR())}
  else{const l=D.pts[D.pts.length-1];if(V.d(p,l)>=3)D.pts.push({x:p.x,z:p.z});D.b=net.snap(p,snapR());if(!D.b.node&&!D.b.seg)D.b=null}
  updPlan()}
-function drawUp(e){if(dmode==='over'||dmode==='clover'){commitOver();return}if(dmode==='round'){commitRound();return}if(dmode==='light'||dmode==='noleft'||dmode==='prio'){const p=D.light;resetDraw();if(!p)return;let best=null,bd=30;for(const n of net.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}if(!best){toast('点在路口上（三条路以上相交的地方）',true);return}pushUndo();const k={light:'light',noleft:'noLeft',prio:'prio'}[dmode];best[k]=best[k]?0:1;afterChange();city.traffic.rebuild();toast({light:best.light?'装上红绿灯':'拆掉红绿灯',noLeft:best.noLeft?'这个路口禁止左转了，车会绕路':'恢复左转',prio:best.prio?'主路优先：宽的那条路直接过，小路要让行':'取消主路优先'}[k]);return}
+function drawUp(e){if(dmode==='up'){commitUp();return}if(dmode==='over'||dmode==='clover'){commitOver();return}if(dmode==='round'){commitRound();return}if(dmode==='light'||dmode==='noleft'||dmode==='prio'){const p=D.light;resetDraw();if(!p)return;let best=null,bd=30;for(const n of net.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}if(!best){toast('点在路口上（三条路以上相交的地方）',true);return}pushUndo();const k={light:'light',noleft:'noLeft',prio:'prio'}[dmode];best[k]=best[k]?0:1;afterChange();city.traffic.rebuild();toast({light:best.light?'装上红绿灯':'拆掉红绿灯',noLeft:best.noLeft?'这个路口禁止左转了，车会绕路':'恢复左转',prio:best.prio?'主路优先：宽的那条路直接过，小路要让行':'取消主路优先'}[k]);return}
  if(moved<8&&!(dmode==='curve'&&D.stage===1)){resetDraw();const p=gp(e);if(p)upgradeAt(p);return}
  if(dmode==='curve'&&D.stage===0){if(D.ctrl&&V.d(D.a,D.ctrl)>5){D.stage=1;updPlan();tipUpd();return}resetDraw();return}
  commit()}
