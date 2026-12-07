@@ -170,6 +170,47 @@ class Net{
 
  /* 节点高度：连着地面路就是地面，否则跟着高架/隧道 */
  nodeLv(id){const nd=this.nodes.get(id);let hi=0,lo=0,g=false;if(nd)for(const sid of nd.segs){const l=this.segs.get(sid).lv||0;if(!l)g=true;else if(l>0)hi=1;else lo=-1}return g?0:hi||lo}
+ /* 菱形立交：一条路架成高架跨过路口，四条匝道下到横路上的两个红绿灯路口，左右转都走匝道 */
+ planDiamond(p){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
+  if(!best)return{ok:false,reason:'点在十字路口上'};
+  const ids=[...best.segs];if(ids.length!==4||ids.some(id=>this.segs.get(id).lv))return{ok:false,fb:1,reason:'只有普通十字路口才能建带匝道的立交'};
+  const dirs=ids.map(id=>this.outDir(id,best.id)),pairs=[];
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(dirs[i].x*dirs[j].x+dirs[i].z*dirs[j].z<-0.85)pairs.push([ids[i],ids[j]]);
+  if(pairs.length!==2)return{ok:false,fb:1,reason:'两条路要直着穿过路口'};
+  let pA=pairs[0];
+  if(Math.hypot(best.x-p.x,best.z-p.z)<8)pA=pairs.slice().sort((a,b)=>RT[this.segs.get(b[0]).type].w-RT[this.segs.get(a[0]).type].w)[0];
+  else{let pd=Infinity;for(const pr of pairs)for(const id of pr){const d=distPoly(p,this.segs.get(id).poly).d;if(d<pd){pd=d;pA=pr}}}
+  const pB=pairs.find(x=>x!==pA),gA=pA.map(id=>this.segs.get(id)),gB=pB.map(id=>this.segs.get(id));
+  if([...gA,...gB].some(g=>g.locked||RT[g.type].oneway))return{ok:false,fb:1,reason:'单行道、高速、城际公路的路口建不了带匝道的立交'};
+  const a=this.outDir(pA[1],best.id),db=this.outDir(pB[0],best.id);if(Math.abs(a.x*db.x+a.z*db.z)>0.5)return{ok:false,fb:1,reason:'两条路要接近垂直'};
+  const clear=(g,D)=>{let cur=g,from=best.id,acc=0;const out=[];for(let k=0;k<40;k++){out.push(cur.id);acc+=cur.len;if(acc>=D)return out;const to=cur.a===from?cur.b:cur.a,nd=this.nodes.get(to);if(nd.segs.size!==2)return null;const g2=this.segs.get([...nd.segs].find(id=>id!==cur.id));if(g2.lv||g2.type!==cur.type)return null;from=to;cur=g2}return null};
+  const LA=165,LB=50,cA=gA.map(g=>clear(g,LA)),cB=gB.map(g=>clear(g,LB));
+  if(!cA[0]||!cA[1])return{ok:false,fb:1,reason:'沿高架方向，路口前后各 165 米内不能有别的路口'};
+  if(!cB[0]||!cB[1])return{ok:false,fb:1,reason:'横路在路口两边各 50 米内不能有别的路口'};
+  const N={x:best.x,z:best.z},n={x:-a.z,z:a.x},P=(d,k,e,m)=>({x:N.x+d.x*k+(e?e.x*m:0),z:N.z+d.z*k+(e?e.z*m:0)});
+  const off=(q,d)=>Math.abs((q.x-N.x)*d.z-(q.z-N.z)*d.x);
+  for(const c of cA)for(const id of c)for(const q of this.segs.get(id).poly)if(Math.hypot(q.x-N.x,q.z-N.z)<LA&&off(q,a)>4)return{ok:false,fb:1,reason:'这段路不够直，建不了立交'};
+  const A1=P(a,-160),A2=P(a,160),E1=P(a,-70),E2=P(a,70),b1=P(db,36),b2=P(db,-36),pos=db.x*n.x+db.z*n.z>0,Bp=pos?b1:b2,Bm=pos?b2:b1;
+  const pr=(u,v)=>(v.x-u.x)*a.x+(v.z-u.z)*a.z,mv=(q,k)=>({x:q.x+a.x*k,z:q.z+a.z*k});
+  const ramps=[[E1,mv(Bp,-pr(E1,Bp)/2),Bp],[Bp,mv(Bp,pr(Bp,E2)/2),E2],[E2,mv(Bm,pr(Bm,E2)/2),Bm],[Bm,mv(Bm,-pr(E1,Bm)/2),E1]];
+  for(const c of ramps)if(Bz.minR(c)<RT.one.minR)return{ok:false,fb:1,reason:'匝道转弯太急'};
+  const mine=new Set([...cA.flat(),...cB.flat()]);
+  for(const c of ramps){const q0=Bz.poly(c,24);for(const q of q0){if(!this.inBounds(q))return{ok:false,fb:1,reason:'立交超出可建区域'};if(isWater(q)||isMtn(q))return{ok:false,fb:1,reason:'立交范围内有水或山'};
+   for(const g of this.segs.values()){if(mine.has(g.id))continue;const hw=(RT.one.w+RT[g.type].w)/2+1;if(q.x<g.bb.x0-hw||q.x>g.bb.x1+hw||q.z<g.bb.z0-hw||q.z>g.bb.z1+hw)continue;if(distPoly(q,g.poly).d<hw)return{ok:false,fb:1,reason:'立交范围内有别的路，放不下匝道'}}}}
+  const tA=gA[0].type;let rl=0;for(const c of ramps)rl+=Bz.len(c);const cost=Math.round(320*RT[tA].price*2.5+rl*RT.one.price*2.5);
+  return{ok:true,dia:1,node:best.id,tA,a,A1,A2,E1,E2,Bp,Bm,ramps,cost,len:320+rl,type:tA,curves:[Bz.straight(A1,A2),...ramps]}}
+ applyDiamond(R){const best=this.nodes.get(R.node);if(!best)return false;const{a,A1,A2,E1,E2,Bp,Bm}=R;
+  const split=P=>{for(const nd of this.nodes.values())if(Math.hypot(nd.x-P.x,nd.z-P.z)<3&&!this.nodeLv(nd.id))return nd.id;let bs=null,bd2=4;
+   for(const g of this.segs.values()){if(g.lv)continue;const h=distPoly(P,g.poly);if(h.d<bd2){bd2=h.d;bs={g,t:(h.i+h.f)/g.pn}}}if(!bs)return null;
+   const g=bs.g,[c1,c2]=Bz.split(this.curveOf(g),bs.t),id=this.addNode(c1[2].x,c1[2].z);this.removeSeg(g.id,true);this.addSeg(g.a,id,c1[1],g.type,g.locked,0);this.addSeg(id,g.b,c2[1],g.type,g.locked,0);return id};
+  const nA1=split(A1),nA2=split(A2),nBp=split(Bp),nBm=split(Bm);if(!nA1||!nA2||!nBp||!nBm)return false;
+  const N={x:best.x,z:best.z};
+  for(const g of[...this.segs.values()]){if(g.lv||g.locked)continue;const m=g.poly[Math.floor(g.poly.length/2)],al=(m.x-N.x)*a.x+(m.z-N.z)*a.z,pe=Math.abs((m.x-N.x)*a.z-(m.z-N.z)*a.x);if(Math.abs(al)<159&&pe<4)this.removeSeg(g.id)}
+  best.light=0;const nE1=this.addNode(E1.x,E1.z),nE2=this.addNode(E2.x,E2.z),mid=(u,v)=>({x:(u.x+v.x)/2,z:(u.z+v.z)/2});
+  this.addSeg(nA1,nE1,mid(A1,E1),R.tA,false,1);this.addSeg(nE1,nE2,mid(E1,E2),R.tA,false,1);this.addSeg(nE2,nA2,mid(E2,A2),R.tA,false,1);
+  const ends=[[nE1,nBp],[nBp,nE2],[nE2,nBm],[nBm,nE1]];R.ramps.forEach((c,i)=>this.addSeg(ends[i][0],ends[i][1],c[1],'one',false,1));
+  this.nodes.get(nBp).light=1;this.nodes.get(nBm).light=1;
+  for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  /* 路口架桥：在十字路口上方加一段高架，直行的车走上面；
     两头的坡道接回原来的路，转弯的车走下面，在地面路口等红绿灯 */
  planOver(p){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
