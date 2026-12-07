@@ -41,6 +41,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #chip.bad #ctext{color:var(--bad)}
 #chip button{height:34px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.14);font-weight:600}
 @media(max-width:520px){#stats{gap:10px;padding:7px 10px}.st b{font-size:14px}}
+body.mini #stats{flex:0 1 auto;padding:3px 10px;gap:10px;opacity:.85}
+body.mini .st span,body.mini #rci{display:none}
+body.mini .st b{font-size:13px}
+body.mini .side .hb{min-height:28px;font-size:12px;padding:0 8px}
+body.mini #tip{opacity:.9;top:calc(env(safe-area-inset-top) + 40px)}
+body.mini #tip.calm{display:none}
 </style>
 <div id="hud">
   <div id="stats" class="pn">
@@ -49,7 +55,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="st"><span>日期 <em id="ctime" style="font-style:normal"></em></span><b id="date">1年1月</b></div>
     <div id="rci" title="需求：住宅、商业、工业、办公"><div class="bar"><div><i id="dR" style="background:#6bd17a"></i></div>住</div><div class="bar"><div><i id="dC" style="background:#5aa8ef"></i></div>商</div><div class="bar"><div><i id="dI" style="background:#f0c04c"></i></div>工</div><div class="bar"><div><i id="dO" style="background:#a58cf0"></i></div>办</div></div>
   </div>
-  <div class="side"><button class="pn hb" id="speed">1×</button><button class="pn hb" id="menuBtn">菜单</button></div>
+  <div class="side"><button class="pn hb" id="speed">1×</button><button class="pn hb" id="menuBtn">菜单</button><button class="pn hb" id="hcol">收起</button></div>
 </div>
 <div id="tip" class="pn"></div>
 <div id="chip" class="pn"><span id="ctext"></span><button id="done" style="display:none;background:var(--acc);color:#1b2430">完成</button><button id="cancel">取消</button></div>
@@ -130,7 +136,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120711223"></script>
+<script src="sim.js?v=120711241"></script>
 <script>
 {
 function main(){
@@ -467,7 +473,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711223';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711241';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -484,7 +490,7 @@ function hud(){richUp();const st=city.st;$('#money').textContent=(city.money<0?'
  for(const k of['R','C','I','O']){const e=$('#d'+k),d=city.dem[k];e.style.height=Math.max(8,Math.abs(d)*100)+'%';e.style.opacity=d>0?1:0.3}
  const pOK=st.pwU<=st.pwS-0.6||!city.bld.size,wOK=st.wtU<=st.wtS-0.6||!city.bld.size;
  const u=(a,b)=>`<b class="${b-a<0.6?'no':''}">${a.toFixed(1)}/${b}</b>`;$('#util').innerHTML=`电 ${u(st.pwU,st.pwS)} · 水 ${u(st.wtU,st.wtS)} · 污水 ${u(st.swU||0,st.swS||0)} · 垃圾 ${u(st.gbU||0,st.gbS||0)}`;
- if(tool==='view')$('#tip').textContent=viewTip()}
+ if(tool==='view'){$('#tip').textContent=viewTip()}$('#tip').classList.toggle('calm',tool==='view'&&!popWhy()&&!city.fires)}
 /* 新手任务和成就 */
 const has=f=>[...city.svc.values()].some(f);
 const TUT=[['从城际公路的尽头修一条路',()=>net.segs.size>=3,5000],['沿路刷住宅区',()=>city.cells.some(c=>c.zone==='rl'||c.zone==='rh'),3000],
@@ -595,7 +601,7 @@ function showVeh(v){const e=$('#info'),bn=id=>{const b=id&&city.bld.get(id);if(b
  const segs=v.path.slice(v.i).map(q=>net.segs.get(q.seg)).filter(Boolean),d=v.dst&&city.bld.get(v.dst);setGhost(segs.map(g=>net.curveOf(g)),4,'#ffd166',d?[{x:d.x,z:d.z,r:6}]:[])}
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
+let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);let mini=false;try{mini=localStorage.getItem('tianji-mini')==='1'}catch(e){}const miniUp=()=>{document.body.classList.toggle('mini',mini);$('#hcol').textContent=mini?'展开':'收起'};miniUp();$('#hcol').onclick=()=>{mini=!mini;try{localStorage.setItem('tianji-mini',mini?'1':'0')}catch(e){}miniUp();toast(mini?'顶部已收起，只在有问题时显示提示':'顶部已展开')};$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
 function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
  const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['dist','片区'],['goal','任务'],...(online?[['net','联机']]:[]),['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
  let body='';
