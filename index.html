@@ -128,7 +128,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js"></script>
+<script src="sim.js?v=12070950"></script>
 <script>
 {
 function main(){
@@ -460,7 +460,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='12070950';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -583,7 +583,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
  else if(tab==='goal'){const t=city.tut||0;body=`<p><b>新手任务</b>（完成有奖励）</p>`+TUT.map(([n,,m],i)=>`<p style="font-size:13px;${i<t?'color:#6be38a':i===t?'color:#ffd166':'color:#9fb0bf'}">${i<t?'✅':i===t?'👉':'·'} ${n} · ¥${fmt(m)}</p>`).join('')+`<p style="margin-top:12px"><b>成就</b> ${city.ach.length}/${ACH.length}</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${ACH.map(([n,d])=>{const ok=city.ach.includes(n);return`<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,${ok?0.14:0.05});font-size:12px;${ok?'':'opacity:.55'}"><b>${ok?'🏆':'🔒'} ${n}</b><br><span style="color:#9fb0bf">${d}</span></div>`}).join('')}</div>`}
  else if(tab==='net')body=netBody();
  else body=`<p><b>存档</b>（自动存档会一直保存，另外还有 3 个存档位）</p>${[1,2,3].map(i=>{let info='空';try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+i)||'null');if(o)info=o.label}catch(e){}return`<div class="brow" style="margin:6px 0;align-items:center"><span style="flex:1;font-size:13px">存档 ${i}：${info}</span><button class="big sec" data-sv="${i}" style="flex:0 0 64px;height:38px">保存</button><button class="big sec" data-ld="${i}" style="flex:0 0 64px;height:38px">读取</button></div>`}).join('')}
-  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div>`;
+  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div>${HELP}<div class="brow" style="margin-bottom:8px"><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div><p style="font-size:12px;color:#9fb0bf;text-align:center;margin-top:10px">版本 ${VER}</p>`;
  modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
  $('#mbox').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openMenu(b.dataset.tab));
  $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});
