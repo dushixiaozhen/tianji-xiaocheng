@@ -73,6 +73,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rt.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
 .md{flex:1;height:44px;border-radius:11px;background:rgba(255,255,255,.07);font-weight:600;border:2px solid transparent}
 .md.on{border-color:var(--acc);background:rgba(255,209,102,.12)}
+#modes .md,#lvls .md{flex:1 0 auto;padding:0 12px;white-space:nowrap;font-size:14px}
 #tools{display:flex;gap:2px;padding:6px;border-radius:16px;overflow-x:auto;scrollbar-width:none}
 .tool{flex:none;width:48px;height:54px;font-size:11px;white-space:nowrap;-webkit-text-size-adjust:100%;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:13px;border:2px solid transparent}
 .tool svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -532,7 +533,8 @@ function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='non
 $('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
 $('#modes').innerHTML=[['straight','直线'],['curve','曲线'],['free','自由'],['over','路口架桥'],['round','环岛'],['light','红绿灯']].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');
 $('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;rtype=b.dataset.k;document.querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
-$('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;$('#modes').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
+const lvShow=()=>{$('#lvls').style.display=['over','round','light'].includes(dmode)?'none':''};
+$('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;$('#modes').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));lvShow();resetDraw()};
 $('#lvls').innerHTML=[[0,'地面'],[1,'高架（立交）'],[-1,'隧道']].map(([k,n])=>`<button class="md${k===rlv?' on':''}" data-l="${k}">${n}</button>`).join('');
 $('#lvls').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rlv=+b.dataset.l;$('#lvls').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));resetDraw();if(rlv)toast(rlv===1?'高架：从地面道路拉上去，跨过别的路不会形成路口，造价 2.5 倍':'隧道：从地面道路钻下去，可以穿山、穿过别的路，造价 4 倍')};
 let zsel='rl',ssel='wind';

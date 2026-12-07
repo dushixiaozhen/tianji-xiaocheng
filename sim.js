@@ -182,9 +182,15 @@ class Net{
   else for(const pr of pairs)for(const id of pr){const d=distPoly(p,this.segs.get(id).poly).d;if(d<pd){pd=d;pick=pr}}
   const g1=this.segs.get(pick[0]),g2=this.segs.get(pick[1]),type=g1.type;
   if(g1.locked||g2.locked)return{ok:false,reason:'城际公路不能改'};
-  if(Math.min(g1.len,g2.len)<55)return{ok:false,reason:'路口两边的路太短（至少 55 米），坡道放不下'};
-  const at=(g,D)=>{const fromA=g.a===best.id,u=fromA?D/g.len:1-D/g.len,c=this.curveOf(g),P=Bz.pt(c,u);return{seg:g.id,t:u,x:P.x,z:P.z}};
-  const D1=Math.min(140,g1.len-10),D2=Math.min(140,g2.len-10),A=at(g1,D1),B=at(g2,D2);
+  /* 顺着路往外走（可以跨过好几个路口），找到离路口一定距离的点 */
+  const walk=(g,D)=>{let cur=g,from=best.id,acc=0;for(let k=0;k<30;k++){const L=cur.len;
+    if(acc+L>=D){const d=D-acc,fa=cur.a===from,u=fa?d/L:1-d/L,P=Bz.pt(this.curveOf(cur),u);return{seg:cur.id,t:u,x:P.x,z:P.z,len:D}}
+    acc+=L;const to=cur.a===from?cur.b:cur.a,nd=this.nodes.get(to),back=this.outDir(cur.id,to);let nx=null,bd=-0.85;
+    for(const id of nd.segs){if(id===cur.id)continue;const g2=this.segs.get(id);if(g2.lv||g2.type!==type)continue;const o=this.outDir(id,to),dot=o.x*back.x+o.z*back.z;if(dot<bd){bd=dot;nx=g2}}
+    if(!nx)return{len:acc};from=to;cur=nx}return{len:acc}};
+  const e1=walk(g1,140),e2=walk(g2,140);
+  const A=e1.seg?e1:e1.len>=60?walk(g1,e1.len-8):null,B=e2.seg?e2:e2.len>=60?walk(g2,e2.len-8):null;
+  if(!A||!B)return{ok:false,reason:'路口两边的直路太短（每边至少 60 米），坡道放不下'};
   let sA=A,sB=B;if(RT[type].oneway&&g1.a===best.id){sA=B;sB=A}
   let lv=1;for(const g of this.segs.values())if(g.lv===1&&distPoly(best,g.poly).d<8){lv=-1;break}
   if(lv===-1)for(const g of this.segs.values())if(g.lv===-1&&distPoly(best,g.poly).d<8)return{ok:false,reason:'这个路口上面已经有高架、下面已经有隧道了'};
