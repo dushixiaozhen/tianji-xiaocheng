@@ -130,7 +130,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=12071102"></script>
+<script src="sim.js?v=12071109"></script>
 <script>
 {
 function main(){
@@ -467,7 +467,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='12071102';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='12071109';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -480,7 +480,7 @@ addEventListener('pointerdown',()=>{audioInit();if(AC&&AC.state==='suspended')AC
 let toastT;function toast(s,bad){sfx(bad?'bad':/拆|撤销|删除/.test(s)?'del':'ok');const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2000)}
 function hud(){richUp();const st=city.st;$('#money').textContent=(city.money<0?'-¥':'¥')+fmt(Math.abs(city.money));$('#money').style.color=city.money<0?'var(--bad)':'';
  const ne=$('#net');ne.textContent=city.day>=30?(city.lastNet>=0?'+':'')+fmt(city.lastNet)+'/月':'';ne.style.color=city.lastNet>=0?'var(--good)':'var(--bad)';
- $('#pop').textContent=fmt(st.pop);$('#date').textContent=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 ${WXN[wx.k]}`;checkGoals();
+ $('#pop').textContent=fmt(st.pop)+(()=>{const h=city.popHist||[];if(!h.length)return'';const d=st.pop-h[h.length-1];return d<0?' ↓':d>0?' ↑':''})();$('#pop').style.color=(city.popHist||[]).length&&st.pop<city.popHist[city.popHist.length-1]?'var(--bad)':'';$('#date').textContent=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 ${WXN[wx.k]}`;checkGoals();
  for(const k of['R','C','I','O']){const e=$('#d'+k),d=city.dem[k];e.style.height=Math.max(8,Math.abs(d)*100)+'%';e.style.opacity=d>0?1:0.3}
  const pOK=st.pwU<=st.pwS-0.6||!city.bld.size,wOK=st.wtU<=st.wtS-0.6||!city.bld.size;
  const u=(a,b)=>`<b class="${b-a<0.6?'no':''}">${a.toFixed(1)}/${b}</b>`;$('#util').innerHTML=`电 ${u(st.pwU,st.pwS)} · 水 ${u(st.wtU,st.wtS)} · 污水 ${u(st.swU||0,st.swS||0)} · 垃圾 ${u(st.gbU||0,st.gbS||0)}`;
@@ -503,7 +503,16 @@ let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(
  if(!city.ach)city.ach=[];let ch=false;for(const[n,d,f]of ACH)if(!city.ach.includes(n)){let ok=false;try{ok=f()}catch(e){}if(ok){city.ach.push(n);goalQ.push('🏆 成就：'+n);ch=true}}
  city.tut=city.tut||0;while(city.tut<TUT.length){let ok=false;try{ok=TUT[city.tut][1]()}catch(e){}if(!ok)break;const[n,,m]=TUT[city.tut];city.money+=m;city.tut++;goalQ.push(`✅ 任务完成：${n}　奖励 ¥${fmt(m)}`);ch=true}
  if(ch)save();if(goalQ.length)toast(goalQ.shift())}
-function viewTip(){const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
+function viewTip(){const pw=popWhy();if(pw)return pw;const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
+const WHYN={power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
+const WHYF={power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'多建垃圾场；路太堵垃圾车也会过不去',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地，墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
+function popWhy(){const r=city.risk(),top=Object.entries(r).sort((a,b)=>b[1].n-a[1].n)[0];if(top&&top[1].soon)return `⚠️ ${top[1].b} 栋住宅${WHYN[top[0]]}，快要废弃（${fmt(top[1].n)} 人会搬走）：${WHYF[top[0]]}`;
+ const h=city.popHist||[],L=(city.lossLast||{}).R||{},lt=Object.entries(L).sort((a,b)=>b[1]-a[1])[0];if(h.length>=2&&h[h.length-1]<h[h.length-2]&&lt)return `人口在减少：最近有 ${fmt(lt[1])} 人因为“${WHYN[lt[0]]}”搬走。${WHYF[lt[0]]}`;return ''}
+function popPanel(){const h=(city.popHist||[]).concat([city.st.pop]),mx=Math.max(1,...h),r=city.risk(),L=(city.lossLast||{}).R||{},M=(city.lossM||{}).R||{};
+ const bars=h.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px"><div style="width:100%;height:${Math.max(2,v/mx*70)}px;border-radius:3px;background:${i&&v<h[i-1]?'#ff6b6b':'#6be38a'}"></div></div>`).join('');
+ const rows=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p style="font-size:13px"><span>${WHYN[k]}</span> <b>${fmt(v)} 人</b> · <small style="color:#9fb0bf">${WHYF[k]}</small></p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">没有</p>';
+ const rk=Object.entries(r).sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>`<p style="font-size:13px"><span>${WHYN[k]}</span> <b>${o.b} 栋 · ${fmt(o.n)} 人</b> · <small style="color:#9fb0bf">${WHYF[k]}</small></p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">没有，住宅都正常</p>';
+ modal(`<h2>人口 ${fmt(city.st.pop)}</h2><p style="font-size:12px;color:#9fb0bf">最近几个月（红色是比上月少）</p><div style="display:flex;gap:4px;height:74px;align-items:flex-end;margin:6px 0 12px">${bars}</div><p><b>有问题、可能会搬走的住宅</b></p>${rk}<p style="margin-top:10px"><b>本月已经搬走</b></p>${rows(M)}<p style="margin-top:10px"><b>前两个月搬走</b></p>${rows(L)}<p style="font-size:12px;color:#9fb0bf;margin-top:10px">住宅出问题会先显示标记，持续一个半月左右就会废弃，住户搬走。</p><div class="brow" style="margin-top:12px"><button class="big" id="go">知道了</button></div>`);$('#go').onclick=closeM}
 function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.bld.values()){if(b.ab)ab++;else{if(!b.conn)nc++;else if(!b.pw)np++;else if(!b.wt)nw++}}
  const zoned=city.cells.some(c=>c.zone),hasP=[...city.svc.values()].some(s=>SV[s.type].power),hasW=[...city.svc.values()].some(s=>SV[s.type].water);
  if(net.segs.size<=1)return '先选“道路”，从城际公路的尽头开始修路';
@@ -511,6 +520,7 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  if(!hasP)return '居民需要电：选“水电”，在路边建风力发电机或电厂';
  if(!hasW)return '还缺水：在挨着河边或海边的路旁建水泵站';
  if(city.fires)return `${city.fires} 栋建筑着火了（闪烁的红色标记）！建消防局覆盖这一带`;
+ {const w=popWhy();if(w)return w}
  if((city.peak||0)>=120&&!(st.swS>0))return '城市变大了，需要“污水排放口”（设施里，建在水边，离水泵站远一点）';
  if((city.peak||0)>=120&&!(st.gbS>0))return '城市变大了，需要“垃圾填埋场”，放在离住宅远的地方';
  if(st.pwS-st.pwU<0.6)return '电力不够了，新建筑停止增长，再建发电设施';
@@ -585,7 +595,7 @@ function showVeh(v){const e=$('#info'),bn=id=>{const b=id&&city.bld.get(id);if(b
  const segs=v.path.slice(v.i).map(q=>net.segs.get(q.seg)).filter(Boolean),d=v.dst&&city.bld.get(v.dst);setGhost(segs.map(g=>net.curveOf(g)),4,'#ffd166',d?[{x:d.x,z:d.z,r:6}]:[])}
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
+let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
 function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
  const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['dist','片区'],['goal','任务'],...(online?[['net','联机']]:[]),['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
  let body='';

@@ -396,7 +396,7 @@ class City{
   for(const c of this.cells)if(c.zone){const k=gk(c.x,c.z);(old.get(k)||old.set(k,[]).get(k)).push(c)}
   const findOld=(x,z)=>{let best=null,bd=5;const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=old.get((gx+a)+','+(gz+b));if(arr)for(const c of arr){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}return best};
   for(const[id,b]of this.svc)if(!this.footOK(b))this.svc.delete(id);
-  for(const[id,b]of this.bld)if(!this.footOK(b)||[...this.svc.values()].some(v=>rectHit(v,b)))this.bld.delete(id);
+  for(const[id,b]of this.bld)if(!this.footOK(b)||[...this.svc.values()].some(v=>rectHit(v,b))){this.lose('roads',b);this.bld.delete(id)}
   const cells=[],cmap=new Map(),grid=new Map();
   const near=(x,z)=>{const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=grid.get((gx+a)+','+(gz+b));if(arr)for(const c of arr)if(Math.hypot(c.x-x,c.z-z)<7.2)return true}return false};
   for(const s of net.segs.values()){if(s.type==='hwy'||s.lv||RT[s.type].ped)continue;const T=RT[s.type],at=arcAt(net.curveOf(s),s.len),na=net.nodes.get(s.a),nb=net.nodes.get(s.b);
@@ -413,8 +413,9 @@ class City{
  paint(pts,r,zone){let n=0;const kill=new Set();
   for(const p of pts)for(const c of this.cellsNear(p,r)){if(c.zone===zone)continue;c.zone=zone;n++;if(c.b){const b=this.bld.get(c.b);if(b&&b.zn!==zone)kill.add(b.id)}}
   for(const id of kill)this.bld.delete(id);if(kill.size)this.occupy();return n}
- cap(b){return b.ab?0:Math.round(ZT[b.zn].per[b.lv]*(b.W/8)*(b.D/8))}
- need(b){const n=this.cap(b),k=ZT[b.zn].k,e=this.pol&&this.pol.eco?0.8:1;return k==='R'?{p:n*0.012*e,w:n*0.015}:{p:n*(k==='I'?0.035:0.025)*e,w:n*0.012}}
+ cap(b){return b.ab?0:this.cap0(b)}
+ cap0(b){return Math.round(ZT[b.zn].per[b.lv]*(b.W/8)*(b.D/8))}
+ need(b){const n=this.cap0(b),k=ZT[b.zn].k,e=this.pol&&this.pol.eco?0.8:1;return k==='R'?{p:n*0.012*e,w:n*0.015}:{p:n*(k==='I'?0.035:0.025)*e,w:n*0.012}}
  landValue(b){let v=40;const k=ZT[b.zn].k;
   for(let a=0;a<8;a++){const an=a*Math.PI/4;if(height(b.x+Math.cos(an)*45,b.z+Math.sin(an)*45)<-0.6){v+=12;break}}
   if(k!=='I'){let ind=0,com=0;for(const o of this.bld.values()){const d=Math.hypot(o.x-b.x,o.z-b.z);if(d>90||o===b)continue;if(o.zn==='i')ind++;else if(o.zn==='c'&&d<60)com++}v-=Math.min(25,ind*3);if(k==='R')v+=Math.min(8,com)}
@@ -436,7 +437,7 @@ class City{
  alloc(){let ps=0,ws=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=SV[s.type].power||0;ws+=SV[s.type].water||0}
   let pu=0,wu=0;const ids=[...this.bld.keys()].sort((a,b)=>a-b);
   for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn){b.pw=b.wt=0;continue}
-   if(pu+n.p<=ps){pu+=n.p;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0}
+   if(pu+n.p<=ps){pu+=n.p;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0;b.wtOK=b.wt}
   let ss=0,gs=0;for(const v of this.svc.values()){if(!v.conn)continue;ss+=SV[v.type].sewage||0;gs+=SV[v.type].garbage||0}
   const early=(this.peak||0)<150;let su=0,gu=0;
   for(const id of ids){const b=this.bld.get(id);if(!b.conn)continue;const n=this.cap(b);const w=this.need(b).w,g=n*0.03*(this.pol&&this.pol.recycle?0.7:1);
@@ -451,7 +452,7 @@ class City{
  /* 过一天；返回画面是否需要重建 */
  tick(){this.day++;this.alloc();this.stats();let ch=false;const late=(this.peak||0)>=150;
   this.fires=0;for(const[id,b]of this.bld){
-   if(b.fire>0){b.fire--;this.fires++;if(!b.fire){this.bld.delete(id);this.burned=(this.burned||0)+1;ch=true;continue}continue}
+   if(b.fire>0){b.fire--;this.fires++;if(!b.fire){this.lose('fire',b);this.bld.delete(id);this.burned=(this.burned||0)+1;ch=true;continue}continue}
    if(!b.ab&&Math.random()<(b.cv&&b.cv.fire?0.00008:0.00035)*(b.zn==='i'?2:1)){b.fire=70;this.call('fire',b);ch=true;continue}
    const cap=this.cap(b);
    if(late&&!b.ab){b.trash=(b.trash||0)+cap*0.03*(this.pol.recycle?0.7:1);if(b.trash>20&&!b.gcall){b.gcall=1;this.call('garb',b)}}
@@ -460,7 +461,7 @@ class City{
    if(!b.crime&&cap&&Math.random()<cap*0.00003*(b.cv&&b.cv.police?0.35:1.4)*(1+(this.st.unemp||0)/20)){b.crime=this.day;this.yr.crimes++;this.call('police',b)}
    if(b.crime&&this.day-b.crime>60){b.crime=0;b.crimeH=(b.crimeH||0)+1}
    if(b.crimeH&&this.day%60===0)b.crimeH--;
-   if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)){b.bad++;if(b.bad>45&&!b.ab){b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
+   if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)||(b.deadT||0)>40){b.bad++;b.why=this.whyBad(b);if(b.bad>45&&!b.ab){this.lose(b.why,b);b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
    else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.zn==='i'&&!b.sp){b.raw=Math.max(-200,(b.raw??150)-1)}if(b.zn==='c'){b.goods=Math.max(-200,(b.goods??120)-1);const sh=b.goods<=0?1:0;if(sh!==(b.short||0)){b.short=sh;ch=true}}if(!b.short&&b.lv<3&&this.dem[ZT[b.zn].k]>0&&Math.random()<0.006&&this.lvCap(b)>b.lv){b.lv++;ch=true}}}
   const sp=this.st.pwS-this.st.pwU,sw=this.st.wtS-this.st.wtU;
   const late2=(this.peak||0)>=150,ok2=!late||(this.st.swS-this.st.swU>0.6&&this.st.gbS-this.st.gbU>0.6);
@@ -470,13 +471,17 @@ class City{
   this.life();this.syncCit();if(this.dis&&this.st.pop>=500&&Math.random()<1/2200){this.disaster(['quake','tornado','flood'][Math.floor(Math.random()*3)]);ch=true}{let g=0,ok=0,sp=0;for(const b of this.bld.values())if(b.zn==='i'&&!b.ab){if(b.sp)sp++;else{g++;if((b.raw??150)>0)ok++}}this.st.gen=g;this.st.spc=sp;this.st.rawOK=g?ok/g:1}
   if(this.day%30===0)this.monthly();
   return ch}
- monthly(){const s=this.st;let up=0;for(const v of this.svc.values())up+=SV[v.type].up;let rl=0;for(const g of this.net.segs.values())if(!g.locked)rl+=g.len;
+ monthly(){const s=this.st;(this.lossH||(this.lossH=[])).push(this.lossM||{R:{},J:{}});if(this.lossH.length>2)this.lossH.shift();this.lossLast={R:{},J:{}};for(const m of this.lossH)for(const k of['R','J'])for(const w in m[k])this.lossLast[k][w]=(this.lossLast[k][w]||0)+m[k][w];this.lossM={R:{},J:{}};(this.popHist||(this.popHist=[])).push(s.pop);if(this.popHist.length>12)this.popHist.shift();let up=0;for(const v of this.svc.values())up+=SV[v.type].up;let rl=0;for(const g of this.net.segs.values())if(!g.locked)rl+=g.len;
   let tr=0,ti=0;for(const L of this.lines.values()){ti+=this.pol.free?0:L.riders*2;L.rm=L.riders;L.riders=0;tr+=L.kind==='bus'?(L.buses||1)*60:150+this.lineLen(L)*0.05}s.tInc=ti;s.tExp=Math.round(tr);
   const t=this.tax,f=k=>t[k]/9;s.iR=Math.round(s.pop*2.4*f('R'));s.iC=Math.round(s.jC*3*f('C'));s.iI=Math.round(s.jI*2.5*f('I')*(0.8+0.4*(s.rawOK??1)));s.iO=Math.round(s.jO*3.5*f('O'));
   s.eRoad=Math.round(rl*0.02);s.eSvc=Math.round(up);s.ePol=Math.round(s.pop*((this.pol.eco?0.25:0)+(this.pol.recycle?0.3:0)));let lp=0;for(const L of this.loans){lp+=L.pay;L.left--}this.loans=this.loans.filter(L=>L.left>0);s.eLoan=Math.round(lp);
   {let t=0;for(const v of this.svc.values()){if(!v.conn)continue;t+={tower:300,stadium:500,univ:80,park:15,plaza:30,port:60}[v.type]||0}for(const b of this.bld.values())if(b.zn==='c'&&b.lv===3)t+=this.dpol(b,'tour')?10:5;if(this.lines.size)t*=1.2;s.tour=Math.round(t);s.iT=Math.round(t*4)}
   {let g=0;for(const b of this.bld.values())if(this.dpol(b,'green'))g++;s.ePol+=g*3}
   s.inc=s.iR+s.iC+s.iI+s.iO+ti+s.iT;s.exp=s.eRoad+s.eSvc+Math.round(tr)+s.eLoan+s.ePol;this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
+ /* ---------- 人口为什么减少：记下每次搬走的原因 ---------- */
+ whyBad(b){if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return'garbage';if((b.deadT||0)>40)return'dead';if(b.short)return'goods';return'other'}
+ lose(why,b){if(b.ab)return;const n=this.cap(b);if(!n)return;const k=ZT[b.zn].k==='R'?'R':'J';const L=this.lossM||(this.lossM={R:{},J:{}});L[k][why]=(L[k][why]||0)+n}
+ risk(){const r={};for(const b of this.bld.values()){if(b.ab||!b.bad||ZT[b.zn].k!=='R')continue;const w=b.why||this.whyBad(b);const o=r[w]||(r[w]={n:0,b:0,soon:0});o.n+=this.cap(b);o.b++;if(b.bad>30)o.soon++}return r}
  /* ---------- 服务呼叫：等服务车辆上门 ---------- */
  call(kind,b){this.calls.push({kind,bld:b.id,day:this.day,veh:0})}
  killOne(b){for(const c of this.cit.values())if(c.home===b.id){this.cit.delete(c.id);this.yr.deaths++;b.dead=(b.dead||0)+1;if(b.dead===1)this.call('hearse',b);return}}
@@ -513,9 +518,9 @@ class City{
   for(const o of this.bld.values()){if(o===b)continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<50&&(o.zn==='c'||o.zn==='i'))v+=0.6*(1-d/50)}for(const s of this.svc.values())if(s.type==='stadium'&&Math.hypot(s.x-b.x,s.z-b.z)<220)v+=3;return clamp(v/6,0,1)}
  /* 灾害：地震、龙卷风、洪水 */
  disaster(kind){const R=[...this.bld.values()];if(!R.length)return null;const c=R[Math.floor(Math.random()*R.length)];let hit=0;
-  if(kind==='quake'){for(const b of R)if(Math.hypot(b.x-c.x,b.z-c.z)<260&&Math.random()<0.22){this.bld.delete(b.id);hit++}}
-  else if(kind==='tornado'){const an=Math.random()*Math.PI*2,dx=Math.cos(an),dz=Math.sin(an);for(const b of R){const u=(b.x-c.x)*dx+(b.z-c.z)*dz,v=Math.abs(-(b.x-c.x)*dz+(b.z-c.z)*dx);if(Math.abs(u)<350&&v<22){this.bld.delete(b.id);hit++}}}
-  else{for(const b of R){const d=Math.abs(b.x-riverX(b.z));if(d<120&&Math.random()<0.5){b.ab=1;b.bad=60;hit++}}}
+  if(kind==='quake'){for(const b of R)if(Math.hypot(b.x-c.x,b.z-c.z)<260&&Math.random()<0.22){this.lose('disaster',b);this.bld.delete(b.id);hit++}}
+  else if(kind==='tornado'){const an=Math.random()*Math.PI*2,dx=Math.cos(an),dz=Math.sin(an);for(const b of R){const u=(b.x-c.x)*dx+(b.z-c.z)*dz,v=Math.abs(-(b.x-c.x)*dz+(b.z-c.z)*dx);if(Math.abs(u)<350&&v<22){this.lose('disaster',b);this.bld.delete(b.id);hit++}}}
+  else{for(const b of R){const d=Math.abs(b.x-riverX(b.z));if(d<120&&Math.random()<0.5){this.lose('disaster',b);b.ab=1;b.bad=60;hit++}}}
   if(hit)this.occupy();this.event={kind,x:c.x,z:c.z,hit};return this.event}
  /* 公共设施：贴着最近的道路放 */
  planSvc(type,p){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost};const ns=this.nearSeg(p,50,true);if(!ns){R.reason='要建在道路旁边';return R}
