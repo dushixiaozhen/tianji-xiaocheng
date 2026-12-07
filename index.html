@@ -122,6 +122,7 @@ body.mini #tip.calm{display:none}
     <div class="row" id="grp"></div>
     <div class="row" id="modes"></div>
     <div class="row" id="lvls"></div>
+    <div class="row" id="pfsize" style="display:none"></div>
   </div>
   <div id="zsub" class="pn sub"><div class="zg" id="zmodes" style="margin-bottom:6px"></div><div class="zg" id="zones"></div><div class="row" id="dlist" style="display:none"></div></div>
   <div id="usub" class="pn sub"><div class="zg" id="umodes" style="margin-bottom:6px"></div><div class="row" id="svcs"></div><div class="zg" id="decor" style="display:none"></div><div class="zg" id="terr" style="display:none"></div><div id="util"></div></div>
@@ -145,7 +146,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120721214"></script>
+<script src="sim.js?v=120721425"></script>
 <script>
 {
 function main(){
@@ -402,14 +403,16 @@ function drawCells(){let n=0;const show=tool==='zone';
  if(cellM.count===undefined)return;const need=city.cells.length;const cm=pool('cell',pools.cell.geo,cellM.material,need);
  const rs=show&&zsel==='i';for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;if(rs&&c.res===undefined)c.res=SIM.resAt(c.x,c.z)||'';putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:rs&&c.res?SIM.RES[c.res].c:'#ffffff')}
  doneI(cm,n)}
+const pkOf=b=>b.D<12?0:b.zn==='rl'?2.6:b.zn==='i'?5:4;
 function drawBuildings(){const groups={};for(const b of city.bld.values()){const k=b.sp?'sp_'+b.sp:b.zn+b.lv+(b.v%4);(groups[k]||(groups[k]=[])).push(b)}
  for(const k in pools){if(/^(b|r)_/.test(k)&&!groups[k.slice(2)])doneI(pools[k].m,0)}
  bTop.clear();
  for(const k in groups){const arr=groups[k],b0=arr[0],a=arch(b0.zn,b0.lv,b0.v%4,b0.sp),bm=pool('b_'+k,a.body,bodyMat,arr.length),rm=a.roof?pool('r_'+k,a.roof,roofMat,arr.length):null;let n=0;
-  for(const b of arr){const spc=!b.sp&&city.dspec(b,ZT[b.zn].k),wc=lmet.has(b.id)?heat(lmet.get(b.id)):b.ab?'#6f6b66':b.sp?SPW[b.sp]:spc&&SPECW[spc]?SPECW[spc]:WALL[b.zn][(b.id*7+b.v)%WALL[b.zn].length];putI(bm,n,b.x,0.1,b.z,b.ang,b.W,1,b.D,wc);if(rm)putI(rm,n,b.x,0.1,b.z,b.ang,b.W,1,b.D,b.ab?'#55524e':ROOFC[(b.id*3)%ROOFC.length]);n++;bTop.set(b.id,a.h)}
+  for(const b of arr){const spc=!b.sp&&city.dspec(b,ZT[b.zn].k),wc=lmet.has(b.id)?heat(lmet.get(b.id)):b.ab?'#6f6b66':b.sp?SPW[b.sp]:spc&&SPECW[spc]?SPECW[spc]:WALL[b.zn][(b.id*7+b.v)%WALL[b.zn].length];const PK=pkOf(b),bx=b.x+Math.sin(b.ang)*PK/2,bz=b.z+Math.cos(b.ang)*PK/2,bd=b.D-PK;putI(bm,n,bx,0.1,bz,b.ang,b.W,1,bd,wc);if(rm)putI(rm,n,bx,0.1,bz,b.ang,b.W,1,bd,b.ab?'#55524e':ROOFC[(b.id*3)%ROOFC.length]);n++;bTop.set(b.id,a.h)}
   doneI(bm,n);if(rm)doneI(rm,n)}
  const pm=pool('pad',pools.pad.geo,padM.material,city.bld.size);let n=0;
  for(const b of city.bld.values())putI(pm,n++,b.x,0.09,b.z,b.ang,b.W-0.6,1,b.D-0.6,b.sp==='farm'?'#c9b46a':b.zn==='rl'?'#86b764':b.zn==='i'?'#a39d90':'#bdbbb3');doneI(pm,n);
+ {const km=pool('lot',pools.pad.geo,padM.material,city.bld.size);let k=0;for(const b of city.bld.values()){const PK=pkOf(b);if(!PK||b.sp==='farm')continue;putI(km,k++,b.x-Math.sin(b.ang)*(b.D/2-PK/2),0.12,b.z-Math.cos(b.ang)*(b.D/2-PK/2),b.ang,b.W-0.8,1,PK-0.4,b.zn==='rl'?'#9a958b':'#56595f')}doneI(km,k)}
  drawMarks()}
 function drawMarks(){const mm=pool('mark',pools.mark.geo,markM.material,city.bld.size+city.svc.size);let n=0;
  for(const b of city.bld.values()){if(b.fire){putI(mm,n++,b.x,(bTop.get(b.id)||8)+4,b.z,0,2.4,3.4,2.4,(performance.now()/120|0)%2?'#ff3b1f':'#ffb02e');continue}const prob=!b.conn||!b.pw||!b.wt||b.gb===0||b.short||b.dead||b.crime||b.sick;if(b.ab||!prob)continue;putI(mm,n++,b.x,(bTop.get(b.id)||8)+6,b.z,0,1,1.3,1,!b.conn?'#c8c8c8':!b.pw?'#ffd166':!b.wt?'#5ab8ff':b.gb===0?'#9a6a3a':b.short?'#ff8c42':b.dead?'#222222':b.crime?'#3b5bdb':'#ff7eb6')}
@@ -484,9 +487,9 @@ function layerMetrics(){lmet=new Map();if(layer==='none'||layer==='dist')return;
 function stopsNear(b){for(const o of city.stopNodes()){if(Math.abs(o.x-b.x)<320&&Math.abs(o.z-b.z)<320&&Math.hypot(o.x-b.x,o.z-b.z)<320&&[...city.lines.values()].some(L=>L.stops.includes(o.id)))return true}return false}
 const heat=(v)=>{const c=new THREE.Color('#e5383b');return '#'+c.lerp(new THREE.Color('#f2c230'),Math.min(1,v*2)).lerp(new THREE.Color('#3ccf6e'),Math.max(0,v*2-1)).getHexString()};const flowMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.75,depthWrite:false,side:THREE.DoubleSide}));flowMesh.renderOrder=2;flowMesh.frustumCulled=false;scene.add(flowMesh);
 function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=new THREE.Color(),g=new THREE.Color('#3ccf6e'),y=new THREE.Color('#f2c230'),r=new THREE.Color('#e5383b'),T=city.traffic,BIN=25,bins=new Map();
- for(const v of T.veh){if(v.bay||v.dwell>0)continue;const p=v.path[v.i],a=T.arc.get(p.seg);if(!a)continue;const s0=p.dir===1?v.s:a.len-v.s,k=p.seg+'|'+Math.floor(s0/BIN);let o=bins.get(k);if(!o)bins.set(k,o={n:0,r:0});const sg=net.segs.get(p.seg);o.n++;o.r+=sg?v.v/T.spd(sg):1}
+ for(const v of T.veh){if(v.bay||v.dwell>0)continue;const p=v.path[v.i],a=T.arc.get(p.seg);if(!a)continue;const s0=p.dir===1?v.s:a.len-v.s,k=p.seg+'|'+Math.floor(s0/BIN);let o=bins.get(k);if(!o)bins.set(k,o={n:0,r:0,w:0});const sg=net.segs.get(p.seg);o.n++;o.r+=sg?v.v/T.spd(sg):1;if(v.wait>3)o.w++}
  for(const s of net.segs.values()){const Tt=RT[s.type];if((s.locked&&s.len>1500)||s.lv===-1||Tt.ped)continue;const S=sampler(net.curveOf(s),s.len),nb=Math.max(1,Math.ceil(S.L/BIN));
-  for(let bi=0;bi<nb;bi++){const o=bins.get(s.id+'|'+bi),ratio=o&&o.n>=2?o.r/o.n:1;if(ratio>0.6)c.copy(g).lerp(y,(1-ratio)/0.4);else c.copy(y).lerp(r,Math.min(1,(0.6-ratio)/0.4));
+  for(let bi=0;bi<nb;bi++){const o=bins.get(s.id+'|'+bi),jf=o&&o.n>=3?o.w/o.n:0,slow=o&&o.n>=4&&o.r/o.n<0.35;if(jf>=0.5)c.copy(r);else if(jf>=0.25||slow)c.copy(y);else c.copy(g);
    const a0=bi*BIN,a1=Math.min(S.L,(bi+1)*BIN),m=Math.max(1,Math.ceil((a1-a0)/5));let pv=null;
    for(let k=0;k<=m;k++){const q=S.at(a0+(a1-a0)*k/m),nx=-q.tz,nz=q.tx,w=Tt.w/2;const fy=0.65+(s.lv>0?segY(s,a0+(a1-a0)*k/m):0),A=[q.x+nx*w,fy,q.z+nz*w],Bq=[q.x-nx*w,fy,q.z-nz*w];
     if(pv){P.push(...pv[0],...pv[1],...A,...pv[1],...Bq,...A);for(let i=0;i<6;i++)C.push(c.r,c.g,c.b)}pv=[A,Bq]}}}
@@ -527,7 +530,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721214';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721425';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -623,9 +626,10 @@ function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='non
 $('#types').innerHTML=Object.entries(RT).flatMap(([k,t])=>k==='hwy'?[[k,t],['dual',{n:'双向高速',d:'一次修两条单向高速',price:240,hw:1,oneway:1}]]:[[k,t]]).map(([k,t])=>`<button class="rt${(k==='dual'?dualHw:k===rtype&&!dualHw)?' on':''}" data-k="${k}"><b><i style="background:${t.hw?'#4a4d53':k==='gravel'?'#8f8370':'#3b3e44'};outline:1px solid ${!t.oneway&&!t.ped?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d} · ¥${t.price}/米</small></button>`).join('');
 const GRP={draw:[['straight','直线'],['curve','曲线'],['free','自由'],['up','拓宽 / 改路']],junc:[['light','红绿灯'],['autoar','智能车道'],['arrows','手动箭头'],['noleft','禁止左转'],['prio','主路优先'],['stop','停车让行'],['nobl','禁止堵塞路口'],['nocw','人行横道'],['round','环岛']],ic:[['slip','转弯匝道'],['clover','苜蓿叶立交'],['over','菱形立交'],['trumpet','喇叭形立交'],['turbine','涡轮立交'],['stack','堆叠式立交']],mg:[['speed','限速'],['toll','收费站']]};let rgrp='draw';
 function renderModes(){$('#grp').innerHTML=[['draw','画路'],['junc','路口'],['ic','立交'],['mg','管理']].map(([k,n])=>`<button class="md${k===rgrp?' on':''}" data-g="${k}">${n}</button>`).join('');$('#modes').innerHTML=GRP[rgrp].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');$('#lvls').style.display=rgrp==='draw'?'':'none'}
-renderModes();$('#grp').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rgrp=b.dataset.g;dmode=GRP[rgrp][0][0];renderModes();resetDraw();fuMode(dmode)};
+renderModes();$('#grp').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rgrp=b.dataset.g;dmode=GRP[rgrp][0][0];renderModes();resetDraw();fuMode(dmode);lvShow()};
 $('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;const k=b.dataset.k;dualHw=k==='dual';rtype=dualHw?'hwy':k;$('#types').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw();if(dualHw)fu('dual','双向高速',['画一条线，会在两边各修一条单向高速，中间留隔离带，方向自动摆好（靠右行驶）。','修好后还是两条单向高速，可以各自接匝道、建立交。'])};
-const lvShow=()=>{};
+let pfsc=1;const lvShow=()=>{const e=$('#pfsize');if(!e)return;const on=isPF(dmode);e.style.display=on?'flex':'none';if(on)e.innerHTML=[[0.65,'小'],[0.8,'较小'],[1,'中'],[1.15,'较大'],[1.3,'大']].map(([v,n])=>`<button class="md${v===pfsc?' on':''}" data-sc="${v}">${n}</button>`).join('')};
+$('#pfsize').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;pfsc=+b.dataset.sc;lvShow();toast(pfsc<1?'小号立交：占地少，适合小路口，匝道弯一些':pfsc>1?'大号立交：占地多，匝道更平缓，车速更快':'中号立交')};
 $('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;fuMode(dmode);$('#modes').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));lvShow();resetDraw()};
 $('#lvls').innerHTML=[[0,'地面'],[1,'高架一层'],[2,'高架二层'],[-1,'隧道']].map(([k,n])=>`<button class="md${k===rlv?' on':''}" data-l="${k}">${n}</button>`).join('');
 $('#lvls').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rlv=+b.dataset.l;$('#lvls').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));resetDraw();if(rlv)fu('lv',rlv>0?'高架':'隧道',[rlv>0?'沿着地面路拖，就会在它上面修一段高架，两头自动做坡道。':'沿着地面路拖，就会在它下面修一段隧道，也能穿过山。','和别的路交叉时不会形成路口。'])};
@@ -902,9 +906,9 @@ function roundAt(p){if(!p)return;const big=RT[rtype].lanes>=3||RT[rtype].hw,r=bi
 function commitRound(){const p=rplan;rplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
  pushUndo();net.applyRound(p);city.rounds=(city.rounds||0)+1;city.money-=p.cost;afterChange(false,true);toast('建成环岛，车辆逆时针绕行')}
 let oplan=null;
-function overAt(p){if(!p)return;const kind=dmode==='over'?'diamond':dmode,nm=PFN[kind];oplan=net.planPrefab(kind,p);
+function overAt(p){if(!p)return;const kind=dmode==='over'?'diamond':dmode,nm=PFN[kind];oplan=net.planPrefab(kind,p,pfsc);
  const ok=oplan.ok&&oplan.cost<=city.money;setGhost(oplan.curves||[],RT.one.w+2,ok?'#5ef08a':'#ff4d4d');
- chip(oplan.ok?(ok?'':'资金不足 · ')+`${nm}${oplan.cut?` · 会拆掉范围内 ${oplan.cut} 段路`:''} · ¥${fmt(oplan.cost)}`:oplan.reason,!ok)}
+ chip(oplan.ok?(ok?'':'资金不足 · ')+`${nm}${pfsc!==1?'（'+({0.65:'小',0.8:'较小',1.15:'较大',1.3:'大'}[pfsc])+'号）':''}${oplan.cut?` · 会拆掉范围内 ${oplan.cut} 段路`:''} · ¥${fmt(oplan.cost)}`:oplan.reason,!ok)}
 function commitOver(){const p=oplan;oplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
  pushUndo();net.applyPrefab(p);city.money-=p.cost;afterChange(false,true);
  toast(PFT[p.kind]+(p.loose?`。有 ${p.loose} 条路没接上，自己连一下`:''))}
@@ -922,8 +926,8 @@ function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='up'){upAt(p);return}
 function guide(e){D.guide='';if(!e||e.node||e.seg||!D.a)return e;const a=D.a,vx=e.x-a.x,vz=e.z-a.z,len=Math.hypot(vx,vz);if(len<6)return e;const dirs=[];
  const addD=(t,lb)=>{dirs.push([t,lb+'平行']);dirs.push([{x:-t.z,z:t.x},lb+'垂直'])};
  if(a.seg){const g=net.segs.get(a.seg);if(g)addD(Bz.tan(net.curveOf(g),a.t),'和这条路')}else if(a.node){const nd=net.nodes.get(a.node);if(nd)for(const id of nd.segs)addD(net.outDir(id,a.node),'和这条路')}
- else{const g=net.pick(a,200);if(g){const h=SIM.distPoly(a,g.poly);addD(Bz.tan(net.curveOf(g),(h.i+h.f)/g.pn),'和附近的路')}}
- let best=null,ba=0.07;for(const[d,lb]of dirs)for(const sg of[1,-1]){const dx=d.x*sg,dz=d.z*sg,c=(vx*dx+vz*dz)/len;const an=Math.acos(Math.min(1,c));if(an<ba){ba=an;best=[dx,dz,lb]}}
+ {const near=[];for(const g of net.segs.values()){if(RT[g.type].ped||g.locked&&g.len>1500)continue;const h=SIM.distPoly(a,g.poly);if(h.d<220)near.push([h.d,g,h])}near.sort((x,y)=>x[0]-y[0]);for(const[,g,h]of near.slice(0,4))addD(Bz.tan(net.curveOf(g),(h.i+h.f)/g.pn),a.seg||a.node?'和附近的路':'和附近的路')}
+ let best=null,ba=0.14;for(const[d,lb]of dirs)for(const sg of[1,-1]){const dx=d.x*sg,dz=d.z*sg,c=(vx*dx+vz*dz)/len;const an=Math.acos(Math.min(1,c));if(an<ba){ba=an;best=[dx,dz,lb]}}
  if(!best)return e;const L2=Math.max(8,Math.round(len/8)*8);D.guide=best[2]+` · ${L2} 米`;return{x:a.x+best[0]*L2,z:a.z+best[1]*L2}}
 function drawMove(e){if(dmode==='up'){upAt(gp(e),true);return}if(JK[dmode]||dmode==='arrows'||dmode==='autoar'||dmode==='speed'||dmode==='toll')return;if(isPF(dmode)){overAt(gp(e));return}if(dmode==='round'){roundAt(gp(e));return}if(dmode==='slip'){slipAt(gp(e));return}const p=gp(e);if(!p||!D.a)return;
  if(dmode==='straight')D.b=guide(snapEnd(p));
