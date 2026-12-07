@@ -526,11 +526,11 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
  return '城市在成长，看右上角哪种需求高就补哪种'}
 const TIPS={view:'',pt:'',bull:'点一下要拆的道路、建筑或设施；单指滑动移动地图',zone:'单指滑动移动地图；按住等圈缩小再涂抹分区，也可以一下一下点',svc:'选好设施，在路边点一下建成；或按住等圈缩小再拖动挑位置',
- straight:'单指滑动移动地图；按住不动等圈缩小，再拖动画直路；点一下已有道路可改类型',curve0:'第一下：在起点按住等圈缩小，拖出弯道方向，松手',curve1:'第二下：按住等圈缩小后拖到终点，或直接点终点',free:'按住等圈缩小，再用手指画出路线，松手建成',round:'点一下路口或空地建环岛（选主干道时环岛更大），穿过的路会自动接上',light:'点一下路口（三条路以上相交）装上或拆掉红绿灯。车多的大路口装了更有序，车少的路口装了可能更慢'};
-function tipUpd(){if(tool==='view'){$('#tip').textContent=viewTip();return}if(tool==='pt'){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g&&ptMode==='bline'&&ptLine){$('#tip').textContent=['第 1 步：在住宅区旁边的路上点一下，放第一个车站','第 2 步：再到上班、购物的地方（商业区、工业区）旁边的路上点一下','第 3 步：可以继续加站，然后点上方黄色的“完成”'][Math.min(2,ptLine.length)];return}$('#tip').textContent=PTT[ptMode];return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';if(tool==='road'&&rlv&&k!=='light'&&k!=='round')s=(rlv===1?'高架模式：':'隧道模式：')+s;if(tool==='zone'&&zsel==='i')s='彩色格子有自然资源（浅绿农业、深绿林业、棕色矿业、黑色石油），工业刷在上面会变成专业工业';$('#tip').textContent=s}
+ straight:'单指滑动移动地图；按住不动等圈缩小，再拖动画直路；点一下已有道路可改类型',curve0:'第一下：在起点按住等圈缩小，拖出弯道方向，松手',curve1:'第二下：按住等圈缩小后拖到终点，或直接点终点',free:'按住等圈缩小，再用手指画出路线，松手建成',over:'点一下十字路口：一条路会抬成高架，从另一条路上面跨过去。点路口旁边哪条路，就抬哪条；点路口正中间，抬较宽的那条',round:'点一下路口或空地建环岛（选主干道时环岛更大），穿过的路会自动接上',light:'点一下路口（三条路以上相交）装上或拆掉红绿灯。车多的大路口装了更有序，车少的路口装了可能更慢'};
+function tipUpd(){if(tool==='view'){$('#tip').textContent=viewTip();return}if(tool==='pt'){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g&&ptMode==='bline'&&ptLine){$('#tip').textContent=['第 1 步：在住宅区旁边的路上点一下，放第一个车站','第 2 步：再到上班、购物的地方（商业区、工业区）旁边的路上点一下','第 3 步：可以继续加站，然后点上方黄色的“完成”'][Math.min(2,ptLine.length)];return}$('#tip').textContent=PTT[ptMode];return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';if(tool==='road'&&rlv&&k!=='light'&&k!=='round'&&k!=='over')s=(rlv===1?'高架模式：':'隧道模式：')+s;if(tool==='zone'&&zsel==='i')s='彩色格子有自然资源（浅绿农业、深绿林业、棕色矿业、黑色石油），工业刷在上面会变成专业工业';$('#tip').textContent=s}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
 $('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
-$('#modes').innerHTML=[['straight','直线'],['curve','曲线'],['free','自由'],['round','环岛'],['light','红绿灯']].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#modes').innerHTML=[['straight','直线'],['curve','曲线'],['free','自由'],['over','路口架桥'],['round','环岛'],['light','红绿灯']].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');
 $('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;rtype=b.dataset.k;document.querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
 $('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;$('#modes').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
 $('#lvls').innerHTML=[[0,'地面'],[1,'高架（立交）'],[-1,'隧道']].map(([k,n])=>`<button class="md${k===rlv?' on':''}" data-l="${k}">${n}</button>`).join('');
@@ -721,15 +721,20 @@ function roundAt(p){if(!p)return;const r=rtype==='main'||rtype==='hwy'?32:22;rpl
  const ok=rplan.ok&&rplan.cost<=city.money;setGhost(rplan.curves,RT.one.w+2*RT.one.side,ok?'#5ef08a':'#ff4d4d');chip(rplan.ok?(rplan.cost>city.money?'资金不足 · ':'')+`环岛 · 半径 ${r} 米 · ¥${fmt(rplan.cost)}`:rplan.reason,!ok)}
 function commitRound(){const p=rplan;rplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
  pushUndo();net.applyRound(p);city.rounds=(city.rounds||0)+1;city.money-=p.cost;afterChange(false,true);toast('建成环岛，车辆逆时针绕行')}
-function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='light'){D.light=p;return}if(dmode==='round'){roundAt(p);return}
+let oplan=null;
+function overAt(p){if(!p)return;oplan=net.planOver(p);if(!oplan.ok){clearGhost();chip(oplan.reason,true);return}const T=RT[oplan.type],ok=oplan.cost<=city.money;
+ setGhost(oplan.curves,T.w+2*T.side+1,ok?'#5ef08a':'#ff4d4d');chip((ok?'':'资金不足 · ')+`把这条${T.n}架过路口 · ¥${fmt(oplan.cost)}`+(oplan.short?' · 两边路段太短，坡会很陡':''),!ok)}
+function commitOver(){const p=oplan;oplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
+ pushUndo();net.applyOver(p);city.money-=p.cost;afterChange(false,true);const lost=[...city.bld.values()].filter(b=>!b.conn).length;toast(lost?`建成立交。注意：两条路不再相通，${lost} 栋建筑断开了，要另修匝道或别的路连起来`:'建成立交：这条路从上面跨过去，两条路不再相交',!!lost)}
+function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='over'){overAt(p);return}if(dmode==='light'){D.light=p;return}if(dmode==='round'){roundAt(p);return}
  if(dmode==='curve'&&D.stage===1){D.b=net.snap(p,snapR());updPlan();return}
  D.a=net.snap(p,snapR());D.b=null;D.ctrl=null;D.pts=[{x:D.a.x,z:D.a.z}];D.stage=0;updPlan()}
-function drawMove(e){if(dmode==='light')return;if(dmode==='round'){roundAt(gp(e));return}const p=gp(e);if(!p||!D.a)return;
+function drawMove(e){if(dmode==='light')return;if(dmode==='over'){overAt(gp(e));return}if(dmode==='round'){roundAt(gp(e));return}const p=gp(e);if(!p||!D.a)return;
  if(dmode==='straight')D.b=snapEnd(p);
  else if(dmode==='curve'){if(D.stage===0)D.ctrl={x:p.x,z:p.z};else D.b=net.snap(p,snapR())}
  else{const l=D.pts[D.pts.length-1];if(V.d(p,l)>=3)D.pts.push({x:p.x,z:p.z});D.b=net.snap(p,snapR());if(!D.b.node&&!D.b.seg)D.b=null}
  updPlan()}
-function drawUp(e){if(dmode==='round'){commitRound();return}if(dmode==='light'){const p=D.light;resetDraw();if(!p)return;let best=null,bd=30;for(const n of net.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}if(!best){toast('点在路口上（三条路以上相交的地方）',true);return}pushUndo();best.light=best.light?0:1;afterChange();toast(best.light?'装上红绿灯':'拆掉红绿灯');return}
+function drawUp(e){if(dmode==='over'){commitOver();return}if(dmode==='round'){commitRound();return}if(dmode==='light'){const p=D.light;resetDraw();if(!p)return;let best=null,bd=30;for(const n of net.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}if(!best){toast('点在路口上（三条路以上相交的地方）',true);return}pushUndo();best.light=best.light?0:1;afterChange();toast(best.light?'装上红绿灯':'拆掉红绿灯');return}
  if(moved<8&&!(dmode==='curve'&&D.stage===1)){resetDraw();const p=gp(e);if(p)upgradeAt(p);return}
  if(dmode==='curve'&&D.stage===0){if(D.ctrl&&V.d(D.a,D.ctrl)>5){D.stage=1;updPlan();tipUpd();return}resetDraw();return}
  commit()}

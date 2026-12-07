@@ -170,6 +170,23 @@ class Net{
 
  /* 节点高度：连着地面路就是地面，否则跟着高架/隧道 */
  nodeLv(id){const nd=this.nodes.get(id);let hi=0,lo=0,g=false;if(nd)for(const sid of nd.segs){const l=this.segs.get(sid).lv||0;if(!l)g=true;else if(l>0)hi=1;else lo=-1}return g?0:hi||lo}
+ /* 路口架桥：把穿过路口的一条路抬成高架，从另一条路上面跨过去 */
+ planOver(p){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
+  if(!best)return{ok:false,reason:'点在十字路口上，或路口旁边你想架高的那条路上'};
+  const ids=[...best.segs].filter(id=>!this.segs.get(id).lv),dirs=ids.map(id=>this.outDir(id,best.id)),pairs=[];
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)if(dirs[i].x*dirs[j].x+dirs[i].z*dirs[j].z<-0.8)pairs.push([ids[i],ids[j]]);
+  if(!pairs.length)return{ok:false,reason:'这个路口没有能直着穿过去的路'};
+  let pick=pairs[0],pd=Infinity;
+  if(Math.hypot(best.x-p.x,best.z-p.z)<8)pick=pairs.slice().sort((a,b)=>RT[this.segs.get(b[0]).type].w-RT[this.segs.get(a[0]).type].w)[0];
+  else for(const pr of pairs)for(const id of pr){const d=distPoly(p,this.segs.get(id).poly).d;if(d<pd){pd=d;pick=pr}}
+  if(best.segs.size-2<2)return{ok:false,reason:'丁字路口不能架桥：剩下那条路会变成断头路'};
+  if(pick.some(id=>this.segs.get(id).locked))return{ok:false,reason:'城际公路不能改'};
+  let cost=0;for(const id of pick){const g=this.segs.get(id);cost+=g.len*RT[g.type].price*1.5}
+  const short=pick.some(id=>this.segs.get(id).len<60);
+  return{ok:true,node:best.id,pick,cost:Math.round(cost),short,curves:pick.map(id=>this.curveOf(this.segs.get(id))),type:this.segs.get(pick[0]).type}}
+ applyOver(R){const n=this.nodes.get(R.node);if(!n)return false;const n2=this.addNode(n.x,n.z);
+  for(const id of R.pick){const g=this.segs.get(id);if(!g)continue;const a=g.a===n.id?n2:g.a,b=g.b===n.id?n2:g.b,ctrl={x:g.cx,z:g.cz},type=g.type;this.removeSeg(id,true);this.addSeg(a,b,ctrl,type,false,1)}
+  if(n.segs.size<3)n.light=0;return true}
  /* 环岛：逆时针（俯视）的一圈单行道 */
  planRound(c,r){let off=0;for(let k=0;k<12;k++){const P={x:c.x+r*Math.cos(off),z:c.z+r*Math.sin(off)};if(!this.pick(P,6))break;off+=0.13}
   for(const s of this.segs.values())if(s.locked&&distPoly(c,s.poly).d<r+12)return{ok:false,reason:'城际公路上不能建环岛'};
