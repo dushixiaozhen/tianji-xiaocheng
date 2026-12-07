@@ -473,7 +473,7 @@ class City{
   for(const id of ids){const b=this.bld.get(id);if(!b.conn)continue;const n=this.cap(b);const w=this.need(b).w,g=n*0.03*(this.pol&&this.pol.recycle?0.7:1);
    if(b.wt){if(su+w<=ss){su+=w;b.sw=1}else{b.sw=0;if(!early)b.wt=0}}if(gu+g<=gs){gu+=g;b.gb=1}else b.gb=early?1:0}
   const cvs=[...this.svc.values()].filter(v=>v.conn&&SV[v.type].cv);
-  for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ')c.uni=1}}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=60)b.gb=0}
+  for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ')c.uni=1}}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90)b.gb=0}
   let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll;
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
@@ -708,9 +708,9 @@ class Traffic{
   this.segSt=seg;this.nodeQ=nq;this.appQ=aq;let jams=0;for(const g of seg.values())if(g.n>=4&&g.vs/g.n<g.vm*0.3)jams++;this.st.jams=jams}
  /* 服务车辆：从最近的服务建筑派车，到了解决问题，再开回去 */
  dispatch(){const C=this.city;C.calls=C.calls.filter(c=>{const b=C.bld.get(c.bld);if(!b)return false;if(c.kind==='fire'&&!b.fire)return false;if(c.kind==='amb'&&!b.sick)return false;if(c.kind==='police'&&!b.crime)return false;if(c.kind==='hearse'&&!b.dead)return false;if(c.kind==='garb'&&!b.gcall)return false;return true});
-  let n=0;for(const c of C.calls){if(c.veh||n>=4)continue;const b=C.bld.get(c.bld),st=CALLSV[c.kind],T=SV[st];let best=null,bd=Infinity;
+  const PRI={fire:0,amb:1,police:2,hearse:3,garb:4};C.calls.sort((a,b)=>PRI[a.kind]-PRI[b.kind]||a.day-b.day);let n=0,busy=new Set();for(const c of C.calls){if(c.veh||n>=60||busy.has(c.kind))continue;const b=C.bld.get(c.bld),st=CALLSV[c.kind],T=SV[st];let best=null,bd=Infinity;
    for(const v of C.svc.values()){if(v.type!==st||!v.conn||(v.out||0)>=svv(v,'fleet'))continue;if(st==='cem'&&(v.used||0)>=svv(v,'cap'))continue;const d=Math.hypot(v.x-b.x,v.z-b.z);if(T.rad&&d>svv(v,'rad')*2)continue;if(d<bd){bd=d;best=v}}
-   if(!best)continue;const A=this.posOnSeg(best),B=this.posOnSeg(b);if(!A||!B)continue;const path=this.route(A,B,true);if(!path)continue;n++;
+   if(!best){if(c.kind==="garb")busy.add(c.kind);continue}const A=this.posOnSeg(best),B=this.posOnSeg(b);if(!A||!B)continue;const path=this.route(A,B,true);if(!path)continue;n++;
    best.out=(best.out||0)+1;c.veh=1;const big=c.kind==='fire'||c.kind==='garb';
    this.veh.push({id:this.vid++,type:'svc',kind:c.kind,emg:c.kind==='fire'||c.kind==='amb'||c.kind==='police',home:best.id,dst:b.id,src:best.id,phase:'go',call:c,path,i:0,s:path[0].s0,lane:0,v:0,wait:0,len:big?9:4.8,born:this.t,col:0})}}
  collect(seg){const a=this.segB&&this.segB.get(seg);if(a)for(const b of a)if(b.trash>3){b.trash=0;b.gcall=0}}
