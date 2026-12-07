@@ -128,7 +128,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=12071009"></script>
+<script src="sim.js?v=12071014"></script>
 <script>
 {
 function main(){
@@ -460,7 +460,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='12071009';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='12071014';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -527,7 +527,7 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  if(top[1]>0.3)return {R:'住宅需求高，多刷些住宅区',C:'商业需求高，刷些商业区',I:'工业需求高，刷些工业区，离住宅远一点',O:'办公需求高，刷些办公区'}[top[0]];
  return '城市在成长，看右上角哪种需求高就补哪种'}
 const TIPS={view:'',pt:'',bull:'点一下要拆的道路、建筑或设施；单指滑动移动地图',zone:'单指滑动移动地图；按住等圈缩小再涂抹分区，也可以一下一下点',svc:'选好设施，在路边点一下建成；或按住等圈缩小再拖动挑位置',
- straight:'单指滑动移动地图；按住不动等圈缩小，再拖动画直路；点一下已有道路可改类型',curve0:'第一下：在起点按住等圈缩小，拖出弯道方向，松手',curve1:'第二下：按住等圈缩小后拖到终点，或直接点终点',free:'按住等圈缩小，再用手指画出路线，松手建成',clover:'点一下十字路口建苜蓿叶立交：直行走高架，右转提前走外侧匝道，左转绕“叶子”，全都不用等灯。占地大，路口四周 165 米内不能有别的路口',over:'点一下十字路口建立交：一条路从上面跨过去，四条匝道负责左转右转。点路口旁边哪条路，就把哪条架高',round:'点一下路口或空地建环岛（选主干道时环岛更大），穿过的路会自动接上',light:'点一下路口（三条路以上相交）装上或拆掉红绿灯。车多的大路口装了更有序，车少的路口装了可能更慢'};
+ straight:'单指滑动移动地图；按住不动等圈缩小，再拖动画直路；点一下已有道路可改类型',curve0:'第一下：在起点按住等圈缩小，拖出弯道方向，松手',curve1:'第二下：按住等圈缩小后拖到终点，或直接点终点',free:'按住等圈缩小，再用手指画出路线，松手建成',clover:'点一下路口（或任何地方）放苜蓿叶立交：右转走外侧匝道，左转绕叶子，不等灯。范围内的旧路自动拆掉，出口自动接上',over:'点一下路口（或任何地方）放菱形立交：直行走高架，转弯走匝道到红绿灯。占地比苜蓿叶小',round:'点一下路口或空地建环岛（选主干道时环岛更大），穿过的路会自动接上',light:'点一下路口（三条路以上相交）装上或拆掉红绿灯。车多的大路口装了更有序，车少的路口装了可能更慢'};
 function tipUpd(){if(tool==='view'){$('#tip').textContent=viewTip();return}if(tool==='pt'){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g&&ptMode==='bline'&&ptLine){$('#tip').textContent=['第 1 步：在住宅区旁边的路上点一下，放第一个车站','第 2 步：再到上班、购物的地方（商业区、工业区）旁边的路上点一下','第 3 步：可以继续加站，然后点上方黄色的“完成”'][Math.min(2,ptLine.length)];return}$('#tip').textContent=PTT[ptMode];return}let k=tool==='road'?(dmode==='curve'?(D.stage?'curve1':'curve0'):dmode):tool;let s=TIPS[k];if(tool==='road'&&rtype==='hwy'&&k!=='curve1')s+='。高速是单向的，往返要修两条';if(tool==='road'&&rlv&&k!=='light'&&k!=='round'&&k!=='over'&&k!=='clover')s=(rlv===1?'高架模式：':'隧道模式：')+s;if(tool==='zone'&&zsel==='i')s='彩色格子有自然资源（浅绿农业、深绿林业、棕色矿业、黑色石油），工业刷在上面会变成专业工业';$('#tip').textContent=s}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
 $('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${k==='hwy'?'#4a4d53':'#3b3e44'};outline:1px solid ${k==='small'||k==='main'?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d}<br>¥${t.price}/米</small></button>`).join('');
@@ -724,10 +724,12 @@ function roundAt(p){if(!p)return;const r=rtype==='main'||rtype==='hwy'?32:22;rpl
 function commitRound(){const p=rplan;rplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
  pushUndo();net.applyRound(p);city.rounds=(city.rounds||0)+1;city.money-=p.cost;afterChange(false,true);toast('建成环岛，车辆逆时针绕行')}
 let oplan=null;
-function overAt(p){if(!p)return;if(dmode==='clover'){oplan=net.planClover(p);if(!oplan.ok){clearGhost();chip(oplan.reason,true);return}const ok=oplan.cost<=city.money;setGhost(oplan.curves,RT.one.w+2,ok?'#5ef08a':'#ff4d4d');chip((ok?'':'资金不足 · ')+`苜蓿叶立交 · ¥${fmt(oplan.cost)}`,!ok);return}oplan=net.planDiamond(p);if(!oplan.ok&&oplan.fb){const why=oplan.reason;oplan=net.planOver(p);if(oplan.ok)oplan.why=why}if(!oplan.ok){if(oplan.curves){const T=RT[oplan.type];setGhost(oplan.curves,T.w+2*T.side+1,'#ff4d4d')}else clearGhost();chip(oplan.reason,true);return}const T=RT[oplan.type],ok=oplan.cost<=city.money;
- setGhost(oplan.curves,T.w+2*T.side+1,ok?'#5ef08a':'#ff4d4d');chip((ok?'':'资金不足 · ')+(oplan.dia?`带匝道的立交 · ¥${fmt(oplan.cost)}`:`${oplan.why?'空间不够做匝道（'+oplan.why+'），只能建直行':''}${oplan.under?'下穿隧道':'高架'} · ¥${fmt(oplan.cost)}`),!ok)}
+function overAt(p){if(!p)return;const kind=dmode==='clover'?'clover':'diamond',nm=kind==='clover'?'苜蓿叶立交':'菱形立交';oplan=net.planPrefab(kind,p);
+ const ok=oplan.ok&&oplan.cost<=city.money;setGhost(oplan.curves||[],RT.one.w+2,ok?'#5ef08a':'#ff4d4d');
+ chip(oplan.ok?(ok?'':'资金不足 · ')+`${nm}${oplan.cut?` · 会拆掉范围内 ${oplan.cut} 段路`:''} · ¥${fmt(oplan.cost)}`:oplan.reason,!ok)}
 function commitOver(){const p=oplan;oplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
- pushUndo();if(p.clover){if(!net.applyClover(p)){toast('建不了',true);return}city.money-=p.cost;afterChange(false,true);toast('建成苜蓿叶立交：直行走高架，右转走外侧匝道，左转绕叶子，都不用等灯');return}if(p.dia){if(!net.applyDiamond(p)){toast('建不了',true);return}city.money-=p.cost;afterChange(false,true);toast('建成立交：直行走高架；左转右转从匝道下去，在横路的红绿灯路口转');return}net.applyOver(p);city.money-=p.cost;afterChange(false,true);toast(p.under?'建成下穿隧道：这条路直行的车从路口下面钻过去':'建成高架：直行的车走上面，转弯的车在地面路口等红绿灯。另一条路也堵的话，再点一次路口旁的那条路，会建下穿隧道')}
+ pushUndo();net.applyPrefab(p);city.money-=p.cost;afterChange(false,true);
+ toast((p.kind==='clover'?'建成苜蓿叶立交：右转走外侧匝道，左转绕叶子，都不等灯':'建成菱形立交：直行走高架，转弯走匝道到红绿灯')+(p.loose?`。有 ${p.loose} 条路没接上，自己连一下`:''))}
 function drawDown(e){const p=gp(e);if(!p)return;if(dmode==='over'||dmode==='clover'){overAt(p);return}if(dmode==='light'){D.light=p;return}if(dmode==='round'){roundAt(p);return}
  if(dmode==='curve'&&D.stage===1){D.b=net.snap(p,snapR());updPlan();return}
  D.a=net.snap(p,snapR());D.b=null;D.ctrl=null;D.pts=[{x:D.a.x,z:D.a.z}];D.stage=0;updPlan()}
