@@ -446,7 +446,7 @@ const SV={
  pump:{n:'水泵站',w:2,d:2,cost:6000,up:220,water:60,d2:'供水 60，要建在水边'},
  metro:{n:'地铁站',w:2,d:2,cost:8000,up:300,d2:'地铁线路的车站',hide:1},
  sewer:{n:'污水排放口',w:2,d:2,cost:5000,up:150,sewage:70,d2:'处理污水 70，要建在水边，会污染下游'},
- dump:{n:'垃圾填埋场',w:4,d:4,cost:8000,up:280,garbage:60,store:3000,d2:'处理垃圾 60，周围有污染'},
+ dump:{n:'垃圾填埋场',w:4,d:4,cost:8000,up:280,garbage:60,store:6000,d2:'处理垃圾 60，周围有污染'},
  fire:{n:'消防局',w:2,d:3,cost:7000,up:250,rad:650,cv:'fire',d2:'覆盖 650 米，派消防车灭火'},
  police:{n:'警察局',w:2,d:3,cost:6000,up:220,rad:650,cv:'police',cells:10,d2:'覆盖 650 米，减少犯罪'},
  clinic:{n:'医院',w:3,d:3,cost:9000,up:300,rad:750,cv:'health',beds:40,d2:'覆盖 750 米，派救护车'},
@@ -587,7 +587,7 @@ class City{
   let pu=0,wu=0;const ids=[...this.bld.keys()].sort((a,b)=>a-b);
   for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn){b.pw=b.wt=0;continue}
    if(pu+n.p<=ps){pu+=n.p;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0;b.wtOK=b.wt}
-  let ss=0,gs=0;for(const v of this.svc.values()){if(!v.conn)continue;ss+=svv(v,'sewage');gs+=(v.empty||(v.type==='dump'&&(v.fill||0)>=svv(v,'store')))?0:svv(v,'garbage')}
+  let ss=0,gs=0;for(const v of this.svc.values()){if(!v.conn)continue;ss+=svv(v,'sewage');gs+=svv(v,'garbage')*(v.empty?0.3:(v.type==='dump'&&(v.fill||0)>=svv(v,'store'))?0.3:1)}
   const early=(this.peak||0)<150;let su=0,gu=0;
   for(const id of ids){const b=this.bld.get(id);if(!b.conn)continue;const n=this.cap(b);const w=this.need(b).w,g=n*0.03*(this.pol&&this.pol.recycle?0.7:1);
    if(b.wt){if(su+w<=ss){su+=w;b.sw=1}else{b.sw=0;if(!early)b.wt=0}}if(gu+g<=gs){gu+=g;b.gb=1}else b.gb=early?1:0}
@@ -597,7 +597,9 @@ class City{
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
   Object.assign(this.st,{pop,jC,jI,jO});this.peak=Math.max(this.peak||0,pop);const wk=pop*0.6,cl=v=>clamp(v,-1,1);
-  const pen=this.traffic?clamp((this.traffic.ratio-1.8)*0.5,0,0.6):0;this.dem={R:cl(((jC+jI+jO)*1.1+50-wk)/(wk*0.5+50)-pen),C:cl((pop*0.12+15-jC)/(pop*0.12+15)),I:cl((pop*0.22+20-jI)/(pop*0.22+20)),O:cl((pop*0.1-30-jO)/(pop*0.1+20))};for(const k of['R','C','I','O']){const T=this.tax,tk=k==='R'?((T.rl??T.R)+(T.rh??T.R))/2:k==='C'?((T.c??T.C)+(T.ch??T.C))/2:T[k];this.dem[k]=cl(this.dem[k]-(tk-9)*0.05)}if(this.bld.size){let r=0,e=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R'){r++;if(b.cv&&b.cv.edu)e++}if(r)this.dem.O=cl(this.dem.O-(1-e/r)*0.6)}}
+  const pen=this.traffic?clamp((this.traffic.ratio-1.8)*0.5,0,0.6):0;/* 和都市天际线一样：住宅需求看工作岗位够不够；商业需求看居民购物；工业和办公需求看有多少人没工作（劳动力） */
+  const hasO=this.cells.some(c=>c.zone==='o'),J=wk*1.05+40,tC=Math.max(pop*0.12+15,J*0.3),tO=hasO?J*0.2:0,tI=Math.max(pop*0.1+20,J-tC-tO);
+  this.dem={R:cl(((jC+jI+jO)*1.1+50-wk)/(wk*0.5+50)-pen),C:cl((tC-jC)/tC),I:cl((tI-jI)/tI),O:hasO?cl((tO-jO)/(tO+20)):-1};for(const k of['R','C','I','O']){const T=this.tax,tk=k==='R'?((T.rl??T.R)+(T.rh??T.R))/2:k==='C'?((T.c??T.C)+(T.ch??T.C))/2:T[k];this.dem[k]=cl(this.dem[k]-(tk-9)*0.05)}if(this.bld.size){let r=0,e=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R'){r++;if(b.cv&&b.cv.edu)e++}if(r)this.dem.O=cl(this.dem.O-(1-e/r)*0.6)}}
  /* 过一天；返回画面是否需要重建 */
  tick(){this.day++;this.alloc();this.stats();let ch=false;const late=(this.peak||0)>=150;
   this.fires=0;for(const[id,b]of this.bld){
