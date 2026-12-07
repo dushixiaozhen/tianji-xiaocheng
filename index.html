@@ -146,7 +146,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120721425"></script>
+<script src="sim.js?v=120721505"></script>
 <script>
 {
 function main(){
@@ -260,7 +260,7 @@ function buildRoads(){
     if(T.bike){strip(B.bikeg,S,m0,m1,hw-0.9,1.6,y,3);strip(B.bikeg,S,m0,m1,-hw+0.9,1.6,y,3)}}
    else{const n=T.lanes;for(let k=1;k<n;k++)dashed(B.white,S,m0,m1,(k-n/2)*3.6,0.15,4,6,y);if(T.hw||n>=3){strip(B.white,S,m0,m1,hw-0.5,0.2,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.2,y,3)}
     for(let d=m0+12;d<m1-8;d+=s.len<90?18:45)for(let l=0;l<n;l++){const q=S.at(d);q.sv=d;arrow(B.white,q,(l+0.5-n/2)*3.6,y)}}
-   if(T.side){for(const[on,a,b,nid]of[[ra,s0+0.8,s0+3.8,s.a],[rb,s1-3.8,s1-0.8,s.b]]){if(!on||(net.nodes.get(nid)||{}).nocw)continue;for(let o=-hw+0.9;o<=hw-0.9;o+=1.4)strip(B.white,S,a,b,o,0.7,y,3)}}
+   if(T.side){for(const[on,a,b,nid]of[[ra,s0+0.8,s0+3.8,s.a],[rb,s1-3.8,s1-0.8,s.b]]){if(!on||noCW(nid))continue;for(let o=-hw+0.9;o<=hw-0.9;o+=1.4)strip(B.white,S,a,b,o,0.7,y,3)}}
    if(s.toll){const mid=L/2;strip(B.conc,S,mid-3,mid+3,0,T.w+4,yf(5.5),3);strip(B.red,S,mid-3.2,mid+3.2,0,T.w+4.4,yf(6),3);for(const o of[-hw-1.2,hw+1.2]){const q=S.at(mid),nx=-q.tz,nz=q.tx;qt.setFromAxisAngle(UP,Math.atan2(q.tx,q.tz));m4.compose(pv3.set(q.x+nx*o,0,q.z+nz*o),qt,sv3.set(1.2,5.5,4));pillarM.setMatrixAt(pc++,m4)}}}
   else if(!(lv>0))continue;
   const P=S.P,tw=hw+T.side;let lastP=-99;
@@ -403,6 +403,7 @@ function drawCells(){let n=0;const show=tool==='zone';
  if(cellM.count===undefined)return;const need=city.cells.length;const cm=pool('cell',pools.cell.geo,cellM.material,need);
  const rs=show&&zsel==='i';for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;if(rs&&c.res===undefined)c.res=SIM.resAt(c.x,c.z)||'';putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:rs&&c.res?SIM.RES[c.res].c:'#ffffff')}
  doneI(cm,n)}
+const noCW=id=>{const nd=net.nodes.get(id);if(!nd)return true;if(nd.nocw)return true;let ow=0,n=0;for(const sid of nd.segs){const g=net.segs.get(sid);if(!g)continue;n++;if(g.type==='ramp'||RT[g.type].hw)return true;if(RT[g.type].oneway)ow++}return n>0&&ow===n};
 const pkOf=b=>b.D<12?0:b.zn==='rl'?2.6:b.zn==='i'?5:4;
 function drawBuildings(){const groups={};for(const b of city.bld.values()){const k=b.sp?'sp_'+b.sp:b.zn+b.lv+(b.v%4);(groups[k]||(groups[k]=[])).push(b)}
  for(const k in pools){if(/^(b|r)_/.test(k)&&!groups[k.slice(2)])doneI(pools[k].m,0)}
@@ -530,7 +531,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721425';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721505';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
