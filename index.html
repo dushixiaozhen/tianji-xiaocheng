@@ -36,7 +36,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .bar{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;color:var(--mute)}
 .bar div{width:8px;height:26px;background:rgba(255,255,255,.12);border-radius:3px;position:relative;overflow:hidden}
 .bar i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;transition:height .4s}
-#tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);padding:7px 14px;font-size:13px;max-width:calc(100% - 16px);width:max-content;text-align:center;z-index:4;pointer-events:none}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 72px);padding:7px 14px;font-size:13px;max-width:calc(100% - 16px);width:max-content;text-align:center;z-index:4;pointer-events:auto}
 #chip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 112px);padding:8px 8px 8px 14px;font-weight:600;font-size:14px;display:none;align-items:center;gap:10px;z-index:6;white-space:nowrap;max-width:calc(100% - 16px)}
 #chip.bad #ctext{color:var(--bad)}
 #chip button{height:34px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.14);font-weight:600}
@@ -139,7 +139,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120711311"></script>
+<script src="sim.js?v=120712183"></script>
 <script>
 {
 function main(){
@@ -153,7 +153,7 @@ const SK='tianji-v3';let rich=true;try{rich=localStorage.getItem('tianji-rich')!
 const richUp=()=>{if(rich&&city)city.money=Math.max(city.money,99999999)};
 let city,net,undoStack=[],visiting=null,online=false,acct=null;try{acct=JSON.parse(localStorage.getItem('tianji-acct')||'null')}catch(e){}
 let cloudSave=()=>{};Object.defineProperty(window,'__city',{get:()=>city,configurable:true});
-function save(){if(visiting)return;try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){}cloudSave()}
+let saveWarn=0;function save(){if(visiting)return;try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){if(Date.now()-saveWarn>60000){saveWarn=Date.now();setTimeout(()=>toast('自动存档失败：手机浏览器的存储空间满了',true),0)}}cloudSave()}
 function load(){try{const o=JSON.parse(localStorage.getItem(SK));if(!o||!o.net)return false;city=City.load(o);net=city.net;return true}catch(e){return false}}
 function fresh(){city=City.fresh();net=city.net;undoStack=[]}
 function pushUndo(){undoStack.push(JSON.stringify(city.serialize()));if(undoStack.length>20)undoStack.shift();updUndo()}
@@ -476,7 +476,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120711311';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120712183';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
