@@ -275,6 +275,9 @@ class Net{
   const curves=[[PA,c1,M],[M,c2,PB]];let len=0;
   for(const cv of curves){len+=Bz.len(cv);for(const q of Bz.poly(cv,10).slice(1,-1)){if(isMtn(q))return{ok:false,curves,reason:'匝道经过山'};for(const g of this.segs.values()){if(skip.has(g.id))continue;if((uX&&(g.a===fX.id||g.b===fX.id))||(uY&&(g.a===fY.id||g.b===fY.id)))continue;if(distPoly(q,g.poly).d<RT[g.type].w/2+2)return{ok:false,curves,reason:'匝道会压到别的路'}}}}
   return{ok:true,curves,node:nd.id,X:wX.seg,Y:wY.seg,tX:wX.t,tY:wY.t,uA:uX?fX.id:0,uB:uY?fY.id:0,cost:Math.round(len*RT.ramp.price)}}
+ /* 城际公路只锁住地图外面那一段；岛上（地图里）那段和普通路一样，可以拆、改、拓宽、建立交 */
+ freeIntercity(){for(const g of[...this.segs.values()]){if(!g.locked)continue;const c=this.curveOf(g),inM=q=>Math.abs(q.x)<=1500&&Math.abs(q.z)<=1500,A=inM(c[0]),B=inM(c[2]);if(A&&B){g.locked=false;continue}if(!A&&!B)continue;let lo=0,hi=1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(inM(Bz.pt(c,m))===A)lo=m;else hi=m}const t=(lo+hi)/2;if(t<0.01||t>0.99){if(A)g.locked=false;continue}
+   const id=this.splitSeg(g.id,t);for(const sid of this.nodes.get(id).segs){const h=this.segs.get(sid),o=this.nodes.get(h.a===id?h.b:h.a);h.locked=!inM(o)}}}
  splitSeg(sid,t){const s=this.segs.get(sid),c=this.curveOf(s),q=Bz.pt(c,t),id=this.addNode(q.x,q.z);this.removeSeg(sid,true);
   for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
  applySlip(R){if(!R||!R.ok)return false;const A=R.uA||this.splitSeg(R.X,R.tX),B=R.uB||this.splitSeg(R.Y,R.tY),m=R.curves[0][2],M=this.addNode(m.x,m.z);
@@ -430,7 +433,7 @@ class Net{
   segs:[...this.segs.values()].map(s=>s.vmax||s.toll?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
  static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z,l,h,nl,pr,st,nb,nc,ar]of o.nodes){const nd={id,x,z,segs:new Set(),light:l?1:0};if(h!=null)nd.h=h;if(nl)nd.noLeft=1;if(pr)nd.prio=1;if(st)nd.stop=1;if(nb)nd.nobl=1;if(nc)nd.nocw=1;if(ar)nd.arrows=ar;N.nodes.set(id,nd)}
   for(const[id,a,b,cx,cz,type,lk,lv,vm,tl]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0};if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
- static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);return N}
+ static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);N.freeIntercity();return N}
 }
 
 /* ================= 第 2 步：分区、建筑、水电 ================= */
@@ -785,7 +788,7 @@ class City{
   z:this.cells.filter(c=>c.zone).map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),c.zone]),
   b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150,Math.round(b.trash||0),b.dead||0]),ach:this.ach,tut:this.tut,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
   s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D,s.lv||1,Math.round(s.used||0),s.extra||0,Math.round(s.fill||0),Math.round(s.pat||0),Math.round(s.pris||0),s.empty||0])}}
- static load(o){const C=new City(Net.load(o.net));C.peak=o.peak||0;if(o.tax)C.tax=o.tax;C.bud=o.bud||{};BUD=C.bud;C.mile=o.mile??mileOf(o.peak||0);C.chirps=o.ch||[];C.unlockAll=!!o.ua;C.props=(o.pr||[]).map(([t,x,z,a])=>({t,x,z,a}));TERR.clear();for(const[k,v]of o.tr||[])TERR.set(k,v);C.pol=o.pol||{};C.loans=o.loans||[];C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
+ static load(o){const C=new City(Net.load(o.net));C.net.freeIntercity();C.peak=o.peak||0;if(o.tax)C.tax=o.tax;C.bud=o.bud||{};BUD=C.bud;C.mile=o.mile??mileOf(o.peak||0);C.chirps=o.ch||[];C.unlockAll=!!o.ua;C.props=(o.pr||[]).map(([t,x,z,a])=>({t,x,z,a}));TERR.clear();for(const[k,v]of o.tr||[])TERR.set(k,v);C.pol=o.pol||{};C.loans=o.loans||[];C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
   C.cells=(o.z||[]).map(([x,z,zone])=>({x,z,zone}));
   for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab,goods,sp,raw,trash,dead]of o.b||[]){const b={id,zn,lv,x,z,ang,W,D,v,bad,ab,goods:goods??120,short:(goods??120)<=0?1:0,conn:1,pw:1,wt:1};if(trash)b.trash=trash;if(dead)b.dead=dead;if(sp)b.sp=sp;if(zn==='i'&&!sp)b.raw=raw??150;C.bld.set(id,b)}C.ach=o.ach||[];C.tut=o.tut||0;C.rounds=o.rounds||0;C.dis=o.dis??1;for(const d of o.dists||[])C.dists.set(d.id,d);C.dgrid=new Map(o.dgrid||[]);
   for(const[id,type,x,z,ang,W,D,lv,used,extra,fill,pat,pris,empty]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0,extra:extra||0,fill:fill||0,pat:pat||0,pris:pris||0,empty:empty||0});
