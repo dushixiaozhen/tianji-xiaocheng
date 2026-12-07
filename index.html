@@ -143,7 +143,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120718583"></script>
+<script src="sim.js?v=120719062"></script>
 <script>
 {
 function main(){
@@ -507,7 +507,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120718583';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719062';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -544,8 +544,8 @@ let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(
  city.tut=city.tut||0;while(city.tut<TUT.length){let ok=false;try{ok=TUT[city.tut][1]()}catch(e){}if(!ok)break;const[n,,m]=TUT[city.tut];city.money+=m;city.tut++;goalQ.push(`✅ 任务完成：${n}　奖励 ¥${fmt(m)}`);ch=true}
  if(ch)save();if(goalQ.length)toast(goalQ.shift())}
 function viewTip(){const pw=popWhy();if(pw)return pw;const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
-const WHYN={power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
-const WHYF={power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'多建垃圾场；路太堵垃圾车也会过不去',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地，墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
+const WHYN={garbcap:'垃圾处理能力不够',power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
+const WHYF0=0,WHYF={garbcap:'垃圾场的处理量不够了：升级垃圾场或多建一个（菜单 → 预算里能看到用量）',power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'垃圾车没赶到：点垃圾场加车，或在附近多建一个；路太堵也会耽误',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地或火葬场；墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
 function popWhy(){const r=city.risk(),top=Object.entries(r).sort((a,b)=>b[1].n-a[1].n)[0];if(top&&top[1].soon)return `⚠️ ${top[1].b} 栋住宅${WHYN[top[0]]}，快要废弃（${fmt(top[1].n)} 人会搬走）：${WHYF[top[0]]}`;
  const h=city.popHist||[],L=(city.lossLast||{}).R||{},lt=Object.entries(L).sort((a,b)=>b[1]-a[1])[0];if(h.length>=2&&h[h.length-1]<h[h.length-2]&&lt)return `人口在减少：最近有 ${fmt(lt[1])} 人因为“${WHYN[lt[0]]}”搬走。${WHYF[lt[0]]}`;return ''}
 function popPanel(){const h=(city.popHist||[]).concat([city.st.pop]),mx=Math.max(1,...h),r=city.risk(),L=(city.lossLast||{}).R||{},M=(city.lossM||{}).R||{};
@@ -580,6 +580,8 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
   if(r>=8&&nc/r>0.5)return `${Math.round(nc/r*100)}% 的住宅缺少消防、警察、医疗或教育：建这些服务，楼才能升到 2、3 级`}
  if((st.gen||0)>=3&&(st.rawOK??1)<0.5)return '工厂缺原料，收入下降：把工业区刷在有资源的地方（选工业时格子显示颜色），或保证通往岛外的路畅通';
  if(st.pop>300&&(st.unemp||0)>15)return `失业率 ${st.unemp}%：多刷些商业、工业或办公区，提供工作岗位`;
+ if(city.cemFull&&city.day-city.cemFull<20&&[...city.bld.values()].some(b=>b.dead))return '⚰️ 墓地都满了，灵车没地方送：再建墓地或火葬场（火葬场不占容量）';
+ {const nv=city.noVeh||{};for(const[k,nm,f]of[['garb','垃圾车','垃圾场'],['hearse','灵车','墓地或火葬场'],['amb','救护车','医院'],['fire','消防车','消防局']])if(nv[k]&&city.day-nv[k]<10&&city.calls.filter(c=>c.kind===k&&!c.veh).length>=5)return `${nm}全派出去了还不够（${city.calls.filter(c=>c.kind===k&&!c.veh).length} 家在等）：点${f}加车，或者多建一个`}
  {const j=city.traffic.worstJam;if(j&&(flowOn||j.n>=10)){const g=net.segs.get(j.seg),nd=net.nodes.get(j.node);if(g&&nd){const cross=[...nd.segs].filter(id=>id!==j.seg).map(id=>net.segs.get(id)).find(x=>x&&x.type!==g.type)||[...nd.segs].map(id=>net.segs.get(id)).find(x=>x&&x.id!==j.seg);return `🚗 ${SIM.rname(g)}往${cross?SIM.rname(cross)+'的':''}路口排队 ${j.n} 辆，堵了约 ${Math.round(j.d)} 米。可以拓宽、加车道箭头、装红绿灯或修立交`}}}
  if(city.lastNet<0&&st.pop>150&&st.upBy){const top=Object.entries(st.upBy).sort((a,b)=>b[1]-a[1])[0];return `每月亏 ¥${fmt(-city.lastNet)}：最大开支是${SV[top[0]].n}（¥${fmt(top[1])}）。可以把税调高一点，用不着的设施拆掉，或者升级设施代替多建`}
  const d=city.dem,top=Object.entries(d).sort((a,b)=>b[1]-a[1])[0];
@@ -594,11 +596,11 @@ const FUT={road:['修路',['按住地图，等黄圈缩小后拖动，就是修�
 const FUM={arrows:['车道箭头',['点一下路口，会列出每个方向的车道。','点车道按钮换箭头：全部、左转、直行、右转、左+直、直+右。车会提前并到对的车道。']],stop:['停车让行',['点一下路口，所有车进路口前都要先停一下再走。适合小路口。']],nobl:['禁止堵塞路口',['点一下路口，出口方向堵着的时候，车就在路口外等，不会卡在路口中间挡住别人。']],speed:['限速',['点一下路，换一档限速：30、40、50、60、80、100、120，再点回到默认。']],toll:['收费站',['点一下高速建收费站，每辆车收 ¥3。车会尽量绕开收费的路。']],up:['拓宽 / 改路',['先在上面选一种更宽的路（主干道四车道、大道六车道、快速路八车道）。','再点一下已有的路，就拓宽成这种。路变宽时，挡路的建筑会被拆掉。']],over:['菱形立交',['点一下路口，放下整个立交。','直行走高架，转弯走匝道到红绿灯。范围内旧路自动拆掉，出口自动接上。']],clover:['苜蓿叶立交',['点一下路口，放下整个立交。','右转走外侧匝道，左转绕“叶子”，都不用等灯。占地约 300 米见方。']],round:['环岛',['点一下路口，建一圈单行道环岛。']],noleft:['禁止左转',['点一下路口，车就不能在这里左转，会绕别的路。','路口会立一块红牌子。']],prio:['主路优先',['点一下路口，宽的那条路直接通过，小路的车要让行。','路口会立一块黄牌子。']]};
 function fuMode(k){const f=FUM[k];if(f)fu('m-'+k,f[0],f[1])}
 function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel?'':'none';c.style.display='flex'}
-$('#types').innerHTML=Object.entries(RT).map(([k,t])=>`<button class="rt${k===rtype?' on':''}" data-k="${k}"><b><i style="background:${t.hw?'#4a4d53':k==='gravel'?'#8f8370':'#3b3e44'};outline:1px solid ${!t.oneway&&!t.ped?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d} · ¥${t.price}/米</small></button>`).join('');
+$('#types').innerHTML=Object.entries(RT).flatMap(([k,t])=>k==='hwy'?[[k,t],['dual',{n:'双向高速',d:'一次修两条单向高速',price:240,hw:1,oneway:1}]]:[[k,t]]).map(([k,t])=>`<button class="rt${(k==='dual'?dualHw:k===rtype&&!dualHw)?' on':''}" data-k="${k}"><b><i style="background:${t.hw?'#4a4d53':k==='gravel'?'#8f8370':'#3b3e44'};outline:1px solid ${!t.oneway&&!t.ped?'#efc13a':'#efefe9'}"></i>${t.n}</b><small>${t.d} · ¥${t.price}/米</small></button>`).join('');
 const GRP={draw:[['straight','直线'],['curve','曲线'],['free','自由'],['up','拓宽 / 改路']],junc:[['light','红绿灯'],['arrows','车道箭头'],['noleft','禁止左转'],['prio','主路优先'],['stop','停车让行'],['nobl','禁止堵塞路口'],['nocw','人行横道'],['round','环岛']],ic:[['clover','苜蓿叶立交'],['over','菱形立交']],mg:[['speed','限速'],['toll','收费站']]};let rgrp='draw';
 function renderModes(){$('#grp').innerHTML=[['draw','画路'],['junc','路口'],['ic','立交'],['mg','管理']].map(([k,n])=>`<button class="md${k===rgrp?' on':''}" data-g="${k}">${n}</button>`).join('');$('#modes').innerHTML=GRP[rgrp].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');$('#lvls').style.display=rgrp==='draw'?'':'none'}
 renderModes();$('#grp').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rgrp=b.dataset.g;dmode=GRP[rgrp][0][0];renderModes();resetDraw();fuMode(dmode)};
-$('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;rtype=b.dataset.k;document.querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw()};
+$('#types').onclick=e=>{const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;if(!b)return;const k=b.dataset.k;dualHw=k==='dual';rtype=dualHw?'hwy':k;$('#types').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw();if(dualHw)fu('dual','双向高速',['画一条线，会在两边各修一条单向高速，中间留隔离带，方向自动摆好（靠右行驶）。','修好后还是两条单向高速，可以各自接匝道、建立交。'])};
 const lvShow=()=>{};
 $('#modes').onclick=e=>{const b=e.target.closest('.md');if(!b)return;dmode=b.dataset.k;fuMode(dmode);$('#modes').querySelectorAll('.md').forEach(x=>x.classList.toggle('on',x===b));lvShow();resetDraw()};
 $('#lvls').innerHTML=[[0,'地面'],[1,'高架一层'],[2,'高架二层'],[-1,'隧道']].map(([k,n])=>`<button class="md${k===rlv?' on':''}" data-l="${k}">${n}</button>`).join('');
@@ -695,7 +697,14 @@ function curves(){if(!D.a)return[];
  if(dmode==='curve')return D.stage===1&&D.b?[[{x:D.a.x,z:D.a.z},D.ctrl,{x:D.b.x,z:D.b.z}]]:[];
  if(!D.pts||D.pts.length<3)return[];const pts=D.pts.slice();pts[0]={x:D.a.x,z:D.a.z};if(D.b)pts[pts.length-1]={x:D.b.x,z:D.b.z};return fitFree(pts)}
 function endSnap(){if(D.b)return D.b;const cs=curves();const e=cs[cs.length-1][2];return{x:e.x,z:e.z}}
-function updPlan(){const cs=curves(),T=RT[rtype],mk=[];
+/* 双向高速：画一条线，自动在两侧各修一条单向高速（靠右行驶） */
+const DUALGAP=4;
+function offCurve(c,d){const t0=Bz.tan(c,0),t1=Bz.tan(c,1),n0={x:-t0.z,z:t0.x},n1={x:-t1.z,z:t1.x};let bx=n0.x+n1.x,bz=n0.z+n1.z;const bl=Math.hypot(bx,bz)||1;bx/=bl;bz/=bl;const cs=Math.max(0.3,bx*n0.x+bz*n0.z);
+ return[{x:c[0].x+n0.x*d,z:c[0].z+n0.z*d},{x:c[1].x+bx*d/cs,z:c[1].z+bz*d/cs},{x:c[2].x+n1.x*d,z:c[2].z+n1.z*d}]}
+function dualCurves(cs){const o=RT[rtype].w/2+DUALGAP;const R=cs.map(c=>offCurve(c,o)),L=cs.map(c=>offCurve(c,-o)).map(c=>[c[2],c[1],c[0]]).reverse();return[R,L]}
+function planDual(cs){const[A,Bc]=dualCurves(cs),fr=c=>({x:c.x,z:c.z}),pa=net.planBuild(A,rtype,fr(A[0][0]),fr(A[A.length-1][2]),rlv),pb=net.planBuild(Bc,rtype,fr(Bc[0][0]),fr(Bc[Bc.length-1][2]),rlv);
+ return{ok:pa.ok&&pb.ok,reason:pa.ok?pb.reason:pa.reason,cost:pa.cost+pb.cost,len:pa.len,bridge:pa.bridge,curves:[...A,...Bc],type:rtype,lv:rlv,dual:[A,Bc]}}
+function updPlan(){if(dualHw&&RT[rtype].hw)return updDual();const cs=curves(),T=RT[rtype],mk=[];
  if(D.a)mk.push({x:D.a.x,z:D.a.z,r:(D.a.node||D.a.seg)?Math.max(3,cam.dist*0.012):0});
  if(D.b&&(D.b.node||D.b.seg))mk.push({x:D.b.x,z:D.b.z,r:Math.max(3,cam.dist*0.012)});
  if(dmode==='curve'&&D.ctrl){mk.push({line:1,a:D.a,b:D.ctrl});if(D.b)mk.push({line:1,a:D.ctrl,b:D.b});mk.push({x:D.ctrl.x,z:D.ctrl.z})}
@@ -705,7 +714,10 @@ function updPlan(){const cs=curves(),T=RT[rtype],mk=[];
  setGhost(cs,T.w+2*T.side,ok?'#5ef08a':'#ff4d4d',fm);
  const base=`${D.guide?'📐 '+D.guide+' · ':''}${rlv>0?(rlv===2?'二层高架':'高架'):rlv===-1?'隧道':''}${T.n} · ${fmt(plan.len)} 米${plan.bridge>1?` · 桥 ${fmt(plan.bridge)} 米`:''} · ¥${fmt(plan.cost)}`;
  chip(plan.ok?(plan.cost>city.money?'资金不足 · '+base:base):plan.reason,!ok,dmode==='curve')}
+function updDual(){const cs=curves(),T=RT[rtype];if(!cs.length){plan=null;setGhost([],0,'#fff',[]);chip(null);return}plan=planDual(cs);const ok=plan.ok&&plan.cost<=city.money;setGhost(plan.curves,T.w,ok?'#5ef08a':'#ff4d4d',[]);
+ chip(plan.ok?`${plan.cost>city.money?'资金不足 · ':''}双向${T.n} · ${fmt(plan.len)} 米 · ¥${fmt(plan.cost)}`:plan.reason,!ok,dmode==='curve')}
 function commit(){updPlan();const p=plan;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
+ if(p.dual){pushUndo();const fr=c=>({x:c.x,z:c.z});for(const cs of p.dual){const q=net.planBuild(cs,p.type,fr(cs[0][0]),fr(cs[cs.length-1][2]),p.lv);if(q.ok)net.applyPlan(q)}city.money-=p.cost;afterChange(false,true);toast(`建成双向${RT[p.type].n} ${fmt(p.len)} 米：两个方向各一条，中间有隔离带`);return}
  if(p.lv!==-1&&city.roadHitsSvc(p.curves,p.type)){toast('会穿过公共设施，先拆掉设施',true);return}
  pushUndo();net.applyPlan(p);city.money-=p.cost;afterChange(false,true);toast(`建成${p.lv===1?'高架':p.lv===-1?'隧道':''} ${RT[p.type].n} ${fmt(p.len)} 米`)}
 function upgradeAt(p){const s=net.pick(p,4);if(!s){toast('按住拖动来修路');return}if(s.locked){toast('城际公路不能改',true);return}const T=RT[rtype];
