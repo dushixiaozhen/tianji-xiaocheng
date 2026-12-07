@@ -146,7 +146,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120723521"></script>
+<script src="sim.js?v=120800323"></script>
 <script>
 {
 function main(){
@@ -162,7 +162,7 @@ let vmul=1,smul=1;try{vmul=+localStorage.getItem('tianji-vmul')||1;smul=+localSt
 let city,net,undoStack=[],visiting=null,online=false,acct=null;try{acct=JSON.parse(localStorage.getItem('tianji-acct')||'null')}catch(e){}
 let cloudSave=()=>{};Object.defineProperty(window,'__city',{get:()=>city,configurable:true});
 let saveWarn=0;function save(){if(visiting)return;try{localStorage.setItem(SK,JSON.stringify(city.serialize()))}catch(e){if(Date.now()-saveWarn>60000){saveWarn=Date.now();setTimeout(()=>toast('自动存档失败：手机浏览器的存储空间满了',true),0)}}cloudSave()}
-function load(){try{const o=JSON.parse(localStorage.getItem(SK));if(!o||!o.net)return false;city=City.load(o);net=city.net;return true}catch(e){return false}}
+let localTs0=0;function load(){try{const o=JSON.parse(localStorage.getItem(SK));if(!o||!o.net)return false;localTs0=o.ts||1;city=City.load(o);net=city.net;return true}catch(e){return false}}
 function fresh(){city=City.fresh();net=city.net;undoStack=[]}
 function pushUndo(){undoStack.push(JSON.stringify(city.serialize()));if(undoStack.length>20)undoStack.shift();updUndo()}
 function undo(){const s=undoStack.pop();if(!s)return;city=City.load(JSON.parse(s));net=city.net;afterChange(true);updUndo();toast('已撤销')}
@@ -555,7 +555,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120723521';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120800323';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1049,7 +1049,8 @@ let cloudT=0,cloudTimer=null;
 cloudSave=force=>{if(!online||!acct||visiting)return;const now=Date.now();if(!force&&now-cloudT<60000){if(!cloudTimer)cloudTimer=setTimeout(()=>{cloudTimer=null;cloudSave(true)},60000-(now-cloudT));return}cloudT=now;
  const lb=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 · ${fmt(city.st.pop)} 人`;return api('save',{data:JSON.stringify(city.serialize()),pop:city.st.pop,achs:city.ach||[],label:lb}).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudSave(true)});
-if(/^https?:$/.test(location.protocol))fetch('/api/ping').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;online=true;if(acct)api('me').catch(()=>{});if(!acct)setTimeout(()=>{if(!$('#modal').style.display||$('#modal').style.display==='none')toast('联机版：菜单 → 联机，注册后城市会自动存到服务器')},2500)}).catch(()=>{});
+if(/^https?:$/.test(location.protocol))fetch('/api/ping').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;online=true;if(acct){/* 打开网页时：服务器上的城市比手机上的新，就自动用服务器上的（换手机、换浏览器都能接着玩） */api('load').then(j=>{if(!j||!j.data)return;const o=JSON.parse(j.data);const lt=localTs0;if((o.ts||1)>lt+5000||!lt){city=City.load(o);net=city.net;undoStack=[];updUndo();afterChange(true);toast('已从服务器读取你的城市')}}).catch(()=>{})}
+  if(!acct)setTimeout(()=>{if($('#modal').style.display&&$('#modal').style.display!=='none')return;modal(`<h2>存到服务器上</h2><p>起个名字、设个密码，你的城市就会自动存在服务器上。</p><p>以后不管用哪个手机，打开这个网页、登录一次，城市都在。</p><div class="brow"><button class="big sec" id="later">先不用</button><button class="big" id="reg">现在设置</button></div>`);$('#later').onclick=closeM;$('#reg').onclick=()=>{closeM();openMenu('net')}},2500)}).catch(()=>{});
 let players=null;
 function netBody(){if(!acct)return`<p style="font-size:14px">注册一个账号，城市会自动存到服务器，换手机也能接着玩；还能参观朋友的城市。</p>
  <input id="nm" placeholder="名字（2～16 个字）" autocomplete="username" style="width:100%;height:44px;border-radius:10px;border:0;padding:0 12px;font-size:16px;margin:6px 0;box-sizing:border-box">
