@@ -144,7 +144,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120720201"></script>
+<script src="sim.js?v=120720240"></script>
 <script>
 {
 function main(){
@@ -513,7 +513,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120720201';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120720240';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -549,7 +549,7 @@ let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(
  if(!city.ach)city.ach=[];let ch=false;for(const[n,d,f]of ACH)if(!city.ach.includes(n)){let ok=false;try{ok=f()}catch(e){}if(ok){city.ach.push(n);goalQ.push('🏆 成就：'+n);ch=true}}
  city.tut=city.tut||0;while(city.tut<TUT.length){let ok=false;try{ok=TUT[city.tut][1]()}catch(e){}if(!ok)break;const[n,,m]=TUT[city.tut];city.money+=m;city.tut++;goalQ.push(`✅ 任务完成：${n}　奖励 ¥${fmt(m)}`);ch=true}
  if(ch)save();if(goalQ.length)toast(goalQ.shift())}
-const GROWN={nozone:'还没人来：选“分区”，沿着道路刷住宅区',noconn:'还没人来：刷了分区的路没连到城际公路（地图边上那条），车进不来。把路接上',nopower:'没人来是因为没电：选“设施”，在路边建风力发电机或电厂',power:'电不够了，新居民不来：再建发电设施',nowater:'没人来是因为没水：在挨着河边或海边的路旁建水泵站',water:'水不够了，新居民不来：再建水泵站',sewage:'污水处理不够，新居民不来：在水边建污水排放口（离水泵站远一点）',garb:'垃圾处理不够，新居民不来：建垃圾填埋场',demR:'现在住宅需求是 0，没人想搬来：刷商业区和工业区，有了工作才会来人'};
+const GROWN={nozone:'还没人来：选“分区”，沿着道路刷住宅区',noconn:'还没人来：刷了分区的路没连到城际公路（地图边上那条），车进不来。把路接上',pwconn:'电厂没连到城际公路，电送不出去：电厂门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',wtconn:'水泵站没连到城际公路，水送不出去：水泵站门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',nopower:'没人来是因为没电：选“设施”，在路边建风力发电机或电厂',power:'电不够了，新居民不来：再建发电设施',nowater:'没人来是因为没水：在挨着河边或海边的路旁建水泵站',water:'水不够了，新居民不来：再建水泵站',sewage:'污水处理不够，新居民不来：在水边建污水排放口（离水泵站远一点）',garb:'垃圾处理不够，新居民不来：建垃圾填埋场',demR:'现在住宅需求是 0，没人想搬来：刷商业区和工业区，有了工作才会来人'};
 function viewTip(){if(city.st.pop<50||city.bld.size<5||(city.popHist||[]).length<2||city.popHist.slice(-1)[0]<=city.popHist.slice(-2)[0]){const g=city.growWhy();if(g)return GROWN[g]}const pw=popWhy();if(pw)return pw;const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
 const WHYN={garbcap:'垃圾处理能力不够',power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
 const WHYF0=0,WHYF={garbcap:'垃圾场的处理量不够了：升级垃圾场或多建一个（菜单 → 预算里能看到用量）',power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'垃圾车没赶到：点垃圾场加车，或在附近多建一个；路太堵也会耽误',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地或火葬场；墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
@@ -651,7 +651,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#vplus,#vminus')
 document.addEventListener('click',e=>{const b=e.target.closest('#svup');if(!b)return;const h=lastInfo;if(!h||!h.svc)return;const uc=SIM.upCost(h.svc);if(uc>city.money){toast('资金不足',true);return}pushUndo();const id=h.svc.id;city.upgradeSvc(id);const g=svcObjs.get(id);if(g){scene.remove(g);svcObjs.delete(id)}afterChange();const v=city.svc.get(id);toast(`${SV[v.type].n}升到 ${v.lv} 级`);showInfo({svc:v})});
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
-let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);let mini=false;try{mini=localStorage.getItem('tianji-mini')==='1'}catch(e){}const miniUp=()=>{document.body.classList.toggle('mini',mini);$('#hcol').textContent=mini?'展开':'收起'};miniUp();$('#hcol').onclick=()=>{mini=!mini;try{localStorage.setItem('tianji-mini',mini?'1':'0')}catch(e){}miniUp();toast(mini?'顶部已收起，有问题时才显示提示':'顶部已展开')};$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
+let mtab='budget';$('#menuBtn').onclick=()=>openMenu(mtab);let mini=false;try{mini=localStorage.getItem('tianji-mini')==='1'}catch(e){}const miniUp=()=>{document.body.classList.toggle('mini',mini);$('#hcol').textContent=mini?'展开':'收起'};miniUp();$('#hcol').onclick=()=>{mini=!mini;try{localStorage.setItem('tianji-mini',mini?'1':'0')}catch(e){}miniUp();toast(mini?'顶部已收起，有问题时才显示提示':'顶部已展开')};$('#pop').parentElement.style.cursor='pointer';$('#pop').parentElement.addEventListener('click',()=>popPanel());$('#tip').addEventListener('click',()=>{const w=city.whyAt;if(tool==='view'&&w&&/断开/.test($('#tip').textContent)){cam.tx=(w.a.x+w.b.x)/2;cam.tz=(w.a.z+w.b.z)/2;cam.dist=Math.max(160,Math.min(900,w.d*2.5));updCam();setGhost([Bz.straight(w.a,w.b)],10,'#ff4d4d');clearTimeout(window.__gapT);window.__gapT=setTimeout(()=>{if(tool==='view')clearGhost()},8000);toast(w.d<20?`红线这里差 ${Math.round(w.d)} 米没接上：选“道路”，把两头连起来（要在同一层，高架和地面不算连上）`:`红线两头相距 ${Math.round(w.d)} 米：选“道路”，从一头修到另一头`);return}if(tool==='view'&&(city.tut||0)<TUT.length)openMenu('goal')});
 function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥')+fmt(Math.abs(n||0));
  const tabs=`<div class="brow" style="margin:6px 0 12px;flex-wrap:wrap">${[['budget','预算'],['pol','政策'],['land','地块'],['stat','城市'],['dist','片区'],['goal','任务'],...(online?[['net','联机']]:[]),['set','设置']].map(([k,n])=>`<button class="big ${k===tab?'':'sec'}" data-tab="${k}" style="height:40px;flex:1 0 30%">${n}</button>`).join('')}</div>`;
  let body='';
