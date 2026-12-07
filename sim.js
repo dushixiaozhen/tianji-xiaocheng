@@ -127,8 +127,8 @@ class Net{
   if(!opt.noAng)for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
    const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
    if(sn.node){const nd=this.nodes.get(sn.node);if(nd.segs.size>=6){R.reason='这个路口连的路太多了';return R}
-    const og=[...nd.segs].some(id=>RT[this.segs.get(id).type].oneway);if(!angOK(d,[...nd.segs].map(id=>this.outDir(id,sn.node)),ramp||og?MRAMP:0)){R.reason=MSG;return R}}
-   else if(sn.seg){const s=this.segs.get(sn.seg),u=Bz.tan(this.curveOf(s),sn.t);if(!angOK(d,[u,{x:-u.x,z:-u.z}],ramp||RT[s.type].oneway?MRAMP:0)){R.reason=MSG;return R}}}
+    const same=[...nd.segs].filter(id=>(this.segs.get(id).lv||0)===lv),og=same.some(id=>RT[this.segs.get(id).type].oneway);if(!angOK(d,same.map(id=>this.outDir(id,sn.node)),ramp||og?MRAMP:0)){R.reason=MSG;return R}}
+   else if(sn.seg&&(this.segs.get(sn.seg).lv||0)===lv){const s=this.segs.get(sn.seg),u=Bz.tan(this.curveOf(s),sn.t);if(!angOK(d,[u,{x:-u.x,z:-u.z}],ramp||RT[s.type].oneway?MRAMP:0)){R.reason=MSG;return R}}}
   if(sA.node&&sB.node&&sA.node===sB.node&&n===1){R.reason='起点和终点是同一个路口';return R}
   const cuts=curves.map(()=>[]),skips=[];
   for(const[sn,P]of[[sA,A],[sB,B]])if(sn.node||sn.seg)skips.push({x:P.x,z:P.z,r:ramp?90:32});
