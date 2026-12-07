@@ -143,7 +143,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120719075"></script>
+<script src="sim.js?v=120719122"></script>
 <script>
 {
 function main(){
@@ -507,7 +507,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719075';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719122';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -615,7 +615,7 @@ $('#svcs').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;{const lk=ci
 document.querySelectorAll('.tool[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 $('#undo').onclick=undo;$('#north').onclick=()=>{cam.yaw=0.85;cam.tilt=0;updCam();toast('视角已回正')};$('#flow').onclick=()=>{flowOn=!flowOn;$('#flow').classList.toggle('on',flowOn);drawFlow();drawTransit();toast(flowOn?'绿色畅通，黄色缓慢，红色堵车':'已关闭车流显示')};$('#cancel').onclick=()=>resetDraw();
 $('#layer').onclick=()=>{const i=LAYERS.findIndex(x=>x[0]===layer);layer=LAYERS[(i+1)%LAYERS.length][0];$('#layer').textContent=layer==='none'?'图层':'图层：'+LAYERS.find(x=>x[0]===layer)[1];$('#layer').classList.toggle('on',layer!=='none');layerMetrics();drawBuildings();drawDist();toast(layer==='none'?'已关闭图层':LAYTIP[layer])};
-function setTool(t){if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(FUT[t])fu('t-'+t,FUT[t][0],FUT[t][1]);if(t==='svc'&&city)renderSvcs();if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#layer').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=t==='pt'&&isLine(ptMode)?[]:null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+function setTool(t){{const aw=document.getElementById('arw');if(aw)aw.style.display='none'}if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(FUT[t])fu('t-'+t,FUT[t][0],FUT[t][1]);if(t==='svc'&&city)renderSvcs();if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#layer').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#sub').style.display=t==='road'?'flex':'none';$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';ptLine=t==='pt'&&isLine(ptMode)?[]:null;if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
 let lastInfo=null;function showInfo(h){lastInfo=h;const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
  const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
  if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
@@ -818,10 +818,24 @@ function holdShow(x,y){const h=$('#hold');h.style.left=x+'px';h.style.top=y+'px'
 function holdHide(){$('#hold').style.display='none'}
 const JK={light:'light',noleft:'noLeft',prio:'prio',stop:'stop',nobl:'nobl',nocw:'nocw'};
 const ARS=['LSR','L','S','R','LS','SR'],ARN={LSR:'全部',L:'左转',S:'直行',R:'右转',LS:'左+直',SR:'直+右'};
-function arrowsUI(nd){const segs=[...nd.segs].map(id=>net.segs.get(id)).filter(g=>{const T=RT[g.type];if(T.ped)return false;return!T.oneway||(g.b===nd.id)});
- const render=()=>{const ar=nd.arrows||{};modal(`<h2>车道箭头</h2><p style="font-size:13px">每个方向开进路口的车道，点一下换箭头。</p>${segs.map(g=>{const n=SIM.RT[g.type].oneway?SIM.RT[g.type].lanes:SIM.RT[g.type].lanes/2,cur=ar[g.id]||[];return`<p style="margin:10px 0 4px"><b>${SIM.rname(g)}</b> 方向</p><div class="brow">${[...Array(n)].map((_,l)=>`<button class="big ${cur[l]?'':'sec'}" data-ar="${g.id}|${l}" style="height:38px;font-size:13px">${['左','',''][0]&&''}${l===0?'最左 ':l===n-1?'最右 ':''}${ARN[cur[l]||'LSR']}</button>`).join('')}</div>`}).join('')}<div class="brow" style="margin-top:12px"><button class="big sec" id="arclr">全部恢复</button><button class="big" id="go">完成</button></div>`);
-  $('#mbox').querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{const[sid,l]=b.dataset.ar.split('|');nd.arrows=nd.arrows||{};const a=nd.arrows[sid]=nd.arrows[sid]||[];a[+l]=ARS[(ARS.indexOf(a[+l]||'LSR')+1)%ARS.length];for(let i=0;i<a.length;i++)if(!a[i])a[i]='LSR';render()});
-  $('#arclr').onclick=()=>{delete nd.arrows;render()};$('#go').onclick=()=>{closeM();city.traffic.rebuild();afterChange();toast('车道箭头已更新')}};pushUndo();render()}
+function arrowsUI(nd){const segs=[...nd.segs].map(id=>net.segs.get(id)).filter(g=>{const T=RT[g.type];if(T.ped)return false;return!T.oneway||(g.b===nd.id)});if(!segs.length){toast('这个路口没有能设箭头的车道',true);return}
+ pushUndo();let cur=0;let el=$('#arw');if(!el){el=document.createElement('div');el.id='arw';el.className='pn';el.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:7;padding:10px 12px;max-width:520px;margin:0 auto';document.body.appendChild(el)}
+ const GL={L:'↰',S:'↑',R:'↱',LS:'↰↑',SR:'↑↱',LSR:'↰↑↱'},GN={L:'左转',S:'直行',R:'右转',LS:'左转+直行',SR:'直行+右转',LSR:'都可以'};
+ const scr=d=>{const y=cam.yaw,rx=Math.cos(y),rz=-Math.sin(y),ux=-Math.sin(y),uz=-Math.cos(y);return[d.x*rx+d.z*rz,-(d.x*ux+d.z*uz)]};
+ const render=()=>{const g=segs[cur],T=RT[g.type],n=T.oneway?T.lanes:T.lanes/2,ar=(nd.arrows||{})[g.id]||[];
+  setGhost([net.curveOf(g)],T.w+2,'#ffd166',[{x:nd.x,z:nd.z,r:6}]);
+  const lines=[...nd.segs].map(id=>net.segs.get(id)).filter(x=>x&&!RT[x.type].ped).map(x=>{const d=net.outDir(x.id,nd.id),[sx,sy]=scr(d),on=x.id===g.id;return`<line x1="90" y1="70" x2="${90+sx*62}" y2="${70+sy*62}" stroke="${on?'#ffd166':'#7a8591'}" stroke-width="${on?14:10}" stroke-linecap="round"/>`}).join('');
+  const [ax,ay]=scr(net.outDir(g.id,nd.id));
+  el.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><svg width="180" height="140" viewBox="0 0 180 140" style="flex:none">${lines}<circle cx="90" cy="70" r="9" fill="#3b3e44"/><path d="M${90+ax*40} ${70+ay*40} L${90+ax*16} ${70+ay*16}" stroke="#ffd166" stroke-width="3" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd166"/></marker></defs></svg>
+   <div style="flex:1;min-width:0"><b style="font-size:14px">${SIM.rname(g)}</b><div style="font-size:12px;color:#9fb0bf;margin:2px 0 6px">黄色这条路上开进路口的车（方向 ${cur+1}/${segs.length}）<br>按钮从左到右 = 司机看到的车道，点一下换箭头</div>
+   <div style="display:flex;gap:6px">${[...Array(n)].map((_,l)=>{const a=ar[l]||'LSR';return`<button class="big ${ar[l]&&ar[l]!=='LSR'?'':'sec'}" data-ln="${l}" style="height:56px;flex:1;font-size:20px;line-height:1.1;padding:0">${GL[a]}<br><small style="font-size:10px;font-weight:400">${GN[a]}</small></button>`}).join('')}</div></div></div>
+   <div class="brow" style="margin-top:8px;gap:6px">${segs.length>1?'<button class="big sec" id="arnx" style="height:38px">下一个方向</button>':''}<button class="big sec" id="arclr" style="height:38px">全部恢复</button><button class="big" id="ardone" style="height:38px">完成</button></div>`;
+  el.style.display='block';
+  el.querySelectorAll('[data-ln]').forEach(bn=>bn.onclick=()=>{const l=+bn.dataset.ln;nd.arrows=nd.arrows||{};const a=nd.arrows[g.id]=nd.arrows[g.id]||[];a[l]=ARS[(ARS.indexOf(a[l]||'LSR')+1)%ARS.length];for(let i=0;i<n;i++)if(!a[i])a[i]='LSR';if(a.every(x=>x==='LSR'))delete nd.arrows[g.id];if(nd.arrows&&!Object.keys(nd.arrows).length)delete nd.arrows;render()});
+  const nx=el.querySelector('#arnx');if(nx)nx.onclick=()=>{cur=(cur+1)%segs.length;render()};
+  el.querySelector('#arclr').onclick=()=>{delete nd.arrows;render()};
+  el.querySelector('#ardone').onclick=()=>{el.style.display='none';clearGhost();city.traffic.rebuild();afterChange();drawLights();toast('车道箭头已保存，车会提前并到对的车道')}};
+ render()}
 let rplan=null;
 function roundAt(p){if(!p)return;const big=RT[rtype].lanes>=3||RT[rtype].hw,r=big?45:22;rplan=net.planRound(p,r,big?'one3':'one');if(!rplan.curves){clearGhost();chip(rplan.reason,true);return}
  const ok=rplan.ok&&rplan.cost<=city.money;setGhost(rplan.curves,(RT[rtype].lanes>=3?RT.one3.w:RT.one.w)+5,ok?'#5ef08a':'#ff4d4d');chip(rplan.ok?(rplan.cost>city.money?'资金不足 · ':'')+`环岛 · 半径 ${r} 米 · ¥${fmt(rplan.cost)}`:rplan.reason,!ok)}
