@@ -187,6 +187,38 @@ class Net{
  prefabPieces(kind,tA,tB){const D=Math.PI/180,P=[],arc=(cx,cy,R,t0,t1,k)=>{const o=[];for(let i=0;i<k;i++){const u0=t0+(t1-t0)*i/k,u1=t0+(t1-t0)*(i+1)/k,um=(u0+u1)/2,f=1/Math.cos((u1-u0)/2);o.push([[cx+R*Math.cos(u0),cy+R*Math.sin(u0)],[cx+R*f*Math.cos(um),cy+R*f*Math.sin(um)],[cx+R*Math.cos(u1),cy+R*Math.sin(u1)]])}return o};
   const line=(pts,type,lv)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type,lv})}};
   const rot=(q,k)=>{let[u,v]=q;for(let i=0;i<k;i++)[u,v]=[-v,u];return[u,v]},H={},P2=[];
+  const qsub=(c,k)=>{const o=[];const pt=t=>{const a=1-t;return[a*a*c[0][0]+2*a*t*c[1][0]+t*t*c[2][0],a*a*c[0][1]+2*a*t*c[1][1]+t*t*c[2][1]]};for(let i=0;i<k;i++){const t0=i/k,t1=(i+1)/k,p0=pt(t0),p1=pt(t1),tm=(t0+t1)/2,pm=pt(tm),cx=2*pm[0]-(p0[0]+p1[0])/2,cy=2*pm[1]-(p0[1]+p1[1])/2;o.push([p0,[cx,cy],p1])}return o};
+  const bspl=W=>{const o=[];const M=i=>i===0?W[0]:i===W.length-2?W[W.length-1]:[(W[i][0]+W[i+1][0])/2,(W[i][1]+W[i+1][1])/2];for(let i=0;i<W.length-2;i++)o.push([M(i),W[i+1],M(i+1)]);return o};
+  const K2={small:'one',main:'one',busr:'one',bike:'one',gravel:'one',avenue:'one',tramr:'one',big:'one3',exp:'one4'};
+  const kk=q=>Math.round(q[0]*10)/10+','+Math.round(q[1]*10)/10;
+  /* 一条匝道：cs 是连续的几段曲线，两头高度取自车道，中间按 hm 抬高（跨过别的路） */
+  const ramp=(cs,hm,many)=>{const L=[];for(const c of cs)L.push(...qsub(c,many||1));const hs=H[kk(L[0][0])]??0,he=H[kk(L[L.length-1][2])]??0;L.forEach((c,i)=>{const f=(i+1)/L.length;if(i<L.length-1)H[kk(c[2])]=hs+(he-hs)*f+hm*Math.min(1,f/0.4,(1-f)/0.4);const h0=i?H[kk(c[0])]:hs,h1=i<L.length-1?H[kk(c[2])]:he,mx=Math.max(h0,h1);P.push({c,type:'ramp',lv:mx>12?2:mx>0.3?1:0,ramp:1})})};
+  if(kind==='stack'||kind==='turbine'){/* 堆叠式 / 涡轮：右转走外侧匝道，左转走飞越匝道（分两层），全程没有红绿灯，也没有绕圈 */
+   const cA=K2[tA]||'one',cB=K2[tB]||'one',o=Math.max(RT[cA].w,RT[cB].w)/2+2.5,PR=150,Pd=110,E=175,S=195,M=130,xm=(o+M)/2,hA=v=>8*clamp((PR-Math.abs(v))/(PR-40),0,1);
+   const vs=[S,E,PR,Pd,40,-40,-Pd,-PR,-E,-S];
+   for(let k=0;k<4;k++){const el=k%2===1,ty=el?cA:cB;
+    for(let i=1;i<vs.length-2;i++){const a=rot([o,vs[i]],k),b=rot([o,vs[i+1]],k),lv=el&&Math.abs(vs[i])<PR&&Math.abs(vs[i+1])<PR?1:0;P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type:ty,lv})}
+    const s0=rot([0,S],k),s1=rot([o,E],k),e0=rot([o,-E],k),e1=rot([0,-S],k);P.push({c:[s0,[(s0[0]+s1[0])/2,(s0[1]+s1[1])/2],s1],type:ty,lv:0});P.push({c:[e0,[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2],e1],type:ty,lv:0});
+    for(const v of vs.slice(1,-1))H[kk(rot([o,v],k))]=el?hA(v):0}
+   for(let k=0;k<4;k++){const R2=q=>rot(q,k);
+    ramp([[[o,PR],[o,M],[xm,xm]],[[xm,xm],[M,o],[PR,o]]].map(c=>c.map(R2)),0);
+    const W=kind==='stack'?[[o,Pd],[o,-o],[-Pd,-o]]:[[o,Pd],[o,50],[38,-4],[12,-52],[-50,-o],[-Pd,-o]];
+    const cs=kind==='stack'?[W]:bspl(W);ramp(cs.map(c=>c.map(R2)),k%2?20:13,kind==='stack'?8:2)}
+   return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,-S],[0,-1],tB],[[0,S],[0,1],tB]],lights:[]}}
+  if(kind==='trumpet'){/* 喇叭形（丁字路口）：支路从南边接进来。直行不受影响；右转走匝道；主路左转进支路绕一个圈；支路左转上主路走飞越匝道 */
+   const cA=K2[tA]||'one',cB=K2[tB]||'one',o=Math.max(RT[cA].w,RT[cB].w)/2+2.5,S=195,E=175,LR=32,lc=o+LR,F=150,hB=v=>8*clamp((100-Math.abs(v))/(100-40),0,1);
+   const seq=(pts,ty,hf)=>{for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1];P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type:ty,lv:hf&&(hf(a)>0.3&&hf(b)>0.3)?1:0})}if(hf)for(const q of pts)H[kk(q)]=hf(q)};
+   // 主路两条单向车道（地面）
+   seq([[-S,0],[-E,o],[-100,o],[100,o],[E,o],[S,0]],cA);seq([[S,0],[E,-o],[100,-o],[-lc,-o],[-F,-o],[-E,-o],[-S,0]],cA);for(const q of[[-E,o],[-100,o],[100,o],[E,o],[E,-o],[100,-o],[-lc,-o],[-F,-o],[-E,-o]])H[kk(q)]=0;
+   // 支路：北行到 v=60 结束；南行从圈的出口开始，架高跨过主路
+   seq([[0,S],[o,E],[o,100],[o,60]],cB,()=>0);seq([[-o,-lc],[-o,40],[-o,100],[-o,E],[0,S]],cB,q=>Math.abs(q[1])>=E?0:hB(q[1]));
+   // 右转：北行→东行；东行→南行
+   ramp([[[o,100],[o,o],[100,o]]],0,2);ramp([[[-100,o],[-o,o],[-o,100]]],0,2);
+   // 主路西行左转进支路：过了路口右出，绕 270° 的圈，接上南行
+   ramp(arc(-lc,-lc,LR,Math.PI/2,2*Math.PI,6),0);
+   // 支路左转上主路西行：飞越匝道跨过主路和南行车道
+   ramp(bspl([[o,60],[o,0],[-25,-32],[-100,-o],[-F,-o]]),18,3);
+   return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,S],[0,1],tB]],lights:[]}}
   if(kind==='clover'){/* 双向路拆成两条单向车道；右转走外侧匝道（不等灯），左转先直行过桥再右出进“叶子”绕 270°；直行上下两层互不干扰 */
    const K={small:'one',main:'one',busr:'one',bike:'one',gravel:'one',avenue:'one',tramr:'one',big:'one3',exp:'one4'},cA=K[tA]||'one',cB=K[tB]||'one',w2=Math.max(RT[cA].w,RT[cB].w)/2+2.5;
    const o=w2,L=38,LR=L-o,PR=150,E=175,S=195,M=130,xm=(o+M)/2,key=PKEY;
@@ -248,6 +280,8 @@ class Net{
   if(best){c={x:best.x,z:best.z};const ids=[...best.segs];let pick=ids[0],pd=Infinity;for(const id of ids){const g=this.segs.get(id),d=distPoly(p,g.poly).d-(Math.hypot(best.x-p.x,best.z-p.z)<8?RT[g.type].w:0);if(d<pd){pd=d;pick=id}}
    a=this.outDir(pick,best.id);const g=this.segs.get(pick);if(!RT[g.type].hw)tA=RT[g.type].oneway?'main':g.type;let bo=null,bb=2;for(const id of ids){if(id===pick)continue;const o=this.outDir(id,best.id),x=Math.abs(o.x*a.x+o.z*a.z);if(x<bb){bb=x;bo=this.segs.get(id)}}if(bo&&!RT[bo.type].hw)tB=RT[bo.type].oneway?'main':bo.type}
   else{const g=this.pick(p,25);if(g){const h=distPoly(p,g.poly),t=(h.i+h.f)/g.pn,cv=this.curveOf(g),q=Bz.pt(cv,t);c=q;a=Bz.tan(cv,t);if(!RT[g.type].hw&&!RT[g.type].oneway)tA=g.type}else c={x:p.x,z:p.z}}
+  if(kind==='trumpet'&&best){const ids=[...best.segs].filter(id=>!RT[this.segs.get(id).type].ped);let pr=null,pd=0.7;for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const u=this.outDir(ids[i],best.id),v=this.outDir(ids[j],best.id),d=-(u.x*v.x+u.z*v.z);if(d>pd){pd=d;pr=[ids[i],ids[j]]}}
+   if(pr){a=this.outDir(pr[0],best.id);const g=this.segs.get(pr[0]);tA=RT[g.type].hw||RT[g.type].oneway?'main':g.type;const st=ids.find(id=>!pr.includes(id));if(st){const sd=this.outDir(st,best.id),gs=this.segs.get(st);tB=RT[gs.type].hw||RT[gs.type].oneway?'main':gs.type;if(-a.z*sd.x+a.x*sd.z<0)a={x:-a.x,z:-a.z}}}}
   const n={x:-a.z,z:a.x},W=q=>({x:c.x+a.x*q[0]+n.x*q[1],z:c.z+a.z*q[0]+n.z*q[1]}),L=q=>[(q.x-c.x)*a.x+(q.z-c.z)*a.z,(q.x-c.x)*n.x+(q.z-c.z)*n.z];
   const F=this.prefabPieces(kind,tA,tB),inF=q=>{const l=L(q);return Math.abs(l[0])<F.ext[0]-1&&Math.abs(l[1])<F.ext[1]-1};
   let cost=0;const curves=[];for(const pc of F.P){const cv=pc.c.map(W);curves.push(cv);const len=Bz.len(cv);cost+=len*RT[pc.type].price*(pc.lv?2.5:1);
