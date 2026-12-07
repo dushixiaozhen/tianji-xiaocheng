@@ -107,7 +107,7 @@ class Net{
    const d=distPoly(p,s.poly).d;if(d<lim&&d<bd){bd=d;best=s}}return best}
 
  /* 规划：检查能不能修、算出路口切分，但不改动网络 */
- planBuild(curves,type,sA,sB,lv){lv=lv||0;
+ planBuild(curves,type,sA,sB,lv,opt){lv=lv||0;opt=opt||{};
   const T=RT[type],R={ok:false,reason:'',cost:0,len:0,bridge:0,curves,type,lv};const n=curves.length;if(!n)return R;
   const polys=[];let total=0,bridge=0;
   for(const c of curves){const L=Bz.len(c),p=Bz.poly(c,clamp(Math.ceil(L/3),8,200));polys.push(p);
@@ -124,7 +124,7 @@ class Net{
   const refOf=sn=>sn.node?{node:sn.node}:sn.seg?splitRef(this.segs.get(sn.seg),sn.t,sn.x,sn.z):{free:{x:sn.x,z:sn.z}};
   const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路夹角太小（匝道至少 8°），把方向稍微拉开一点':'和已有道路夹角太小（至少 25°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=8*Math.PI/180;
   const A=curves[0][0],B=curves[n-1][2];
-  for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
+  if(!opt.noAng)for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
    const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
    if(sn.node){const nd=this.nodes.get(sn.node);if(nd.segs.size>=6){R.reason='这个路口连的路太多了';return R}
     const og=[...nd.segs].some(id=>RT[this.segs.get(id).type].oneway);if(!angOK(d,[...nd.segs].map(id=>this.outDir(id,sn.node)),ramp||og?MRAMP:0)){R.reason=MSG;return R}}
@@ -170,23 +170,25 @@ class Net{
 
  /* 节点高度：连着地面路就是地面，否则跟着高架/隧道 */
  nodeLv(id){const nd=this.nodes.get(id);let hi=0,lo=0,g=false;if(nd)for(const sid of nd.segs){const l=this.segs.get(sid).lv||0;if(!l)g=true;else if(l>0)hi=1;else lo=-1}return g?0:hi||lo}
- /* 路口架桥：把穿过路口的一条路抬成高架，从另一条路上面跨过去 */
+ /* 路口架桥：在十字路口上方加一段高架，直行的车走上面；
+    两头的坡道接回原来的路，转弯的车走下面，在地面路口等红绿灯 */
  planOver(p){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
-  if(!best)return{ok:false,reason:'点在十字路口上，或路口旁边你想架高的那条路上'};
+  if(!best)return{ok:false,reason:'点在十字路口上，或路口旁边你想架高架的那条路上'};
   const ids=[...best.segs].filter(id=>!this.segs.get(id).lv),dirs=ids.map(id=>this.outDir(id,best.id)),pairs=[];
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)if(dirs[i].x*dirs[j].x+dirs[i].z*dirs[j].z<-0.8)pairs.push([ids[i],ids[j]]);
   if(!pairs.length)return{ok:false,reason:'这个路口没有能直着穿过去的路'};
   let pick=pairs[0],pd=Infinity;
   if(Math.hypot(best.x-p.x,best.z-p.z)<8)pick=pairs.slice().sort((a,b)=>RT[this.segs.get(b[0]).type].w-RT[this.segs.get(a[0]).type].w)[0];
   else for(const pr of pairs)for(const id of pr){const d=distPoly(p,this.segs.get(id).poly).d;if(d<pd){pd=d;pick=pr}}
-  if(best.segs.size-2<2)return{ok:false,reason:'丁字路口不能架桥：剩下那条路会变成断头路'};
-  if(pick.some(id=>this.segs.get(id).locked))return{ok:false,reason:'城际公路不能改'};
-  let cost=0;for(const id of pick){const g=this.segs.get(id);cost+=g.len*RT[g.type].price*1.5}
-  const short=pick.some(id=>this.segs.get(id).len<60);
-  return{ok:true,node:best.id,pick,cost:Math.round(cost),short,curves:pick.map(id=>this.curveOf(this.segs.get(id))),type:this.segs.get(pick[0]).type}}
- applyOver(R){const n=this.nodes.get(R.node);if(!n)return false;const n2=this.addNode(n.x,n.z);
-  for(const id of R.pick){const g=this.segs.get(id);if(!g)continue;const a=g.a===n.id?n2:g.a,b=g.b===n.id?n2:g.b,ctrl={x:g.cx,z:g.cz},type=g.type;this.removeSeg(id,true);this.addSeg(a,b,ctrl,type,false,1)}
-  if(n.segs.size<3)n.light=0;return true}
+  const g1=this.segs.get(pick[0]),g2=this.segs.get(pick[1]),type=g1.type;
+  if(g1.locked||g2.locked)return{ok:false,reason:'城际公路不能改'};
+  if(Math.min(g1.len,g2.len)<55)return{ok:false,reason:'路口两边的路太短（至少 55 米），坡道放不下'};
+  const at=(g,D)=>{const fromA=g.a===best.id,u=fromA?D/g.len:1-D/g.len,c=this.curveOf(g),P=Bz.pt(c,u);return{seg:g.id,t:u,x:P.x,z:P.z}};
+  const D1=Math.min(140,g1.len-10),D2=Math.min(140,g2.len-10),A=at(g1,D1),B=at(g2,D2);
+  let sA=A,sB=B;if(RT[type].oneway&&g1.a===best.id){sA=B;sB=A}
+  const R=this.planBuild([Bz.through(sA,{x:best.x,z:best.z},sB)],type,sA,sB,1,{noAng:true});R.node=best.id;R.over=1;
+  if(!R.ok&&/弯/.test(R.reason))R.reason='这段路太弯了，架不了高架';return R}
+ applyOver(R){if(!this.applyPlan(R))return false;const n=this.nodes.get(R.node);if(n&&n.segs.size>=3)n.light=1;return true}
  /* 环岛：逆时针（俯视）的一圈单行道 */
  planRound(c,r){let off=0;for(let k=0;k<12;k++){const P={x:c.x+r*Math.cos(off),z:c.z+r*Math.sin(off)};if(!this.pick(P,6))break;off+=0.13}
   for(const s of this.segs.values())if(s.locked&&distPoly(c,s.poly).d<r+12)return{ok:false,reason:'城际公路上不能建环岛'};
@@ -433,7 +435,7 @@ class Traffic{
    if(B.node&&n===B.node){goal={n};gc=c;break}
    if(gs){if(n===gs.a){const cc=c+cost(gs.id,1,B.s);if(cc<gc){gc=cc;goal={n,last:{seg:gs.id,dir:1,from:gs.a,to:gs.b,s0:0,end:B.s}}}}
     if(n===gs.b&&!RT[gs.type].oneway){const cc=c+cost(gs.id,-1,gs.len-B.s);if(cc<gc){gc=cc;goal={n,last:{seg:gs.id,dir:-1,from:gs.b,to:gs.a,s0:0,end:gs.len-B.s}}}}}
-   for(const e of this.adj.get(n)||[]){const s=net.segs.get(e.seg);start(e.to,c+cost(e.seg,e.dir,s.len),{seg:e.seg,dir:e.dir,from:n,to:e.to,s0:0})}}
+   for(const e of this.adj.get(n)||[]){const s=net.segs.get(e.seg),tn=net.nodes.get(e.to),jp=tn&&tn.segs.size>=3?(tn.light?4:2):0;start(e.to,c+cost(e.seg,e.dir,s.len)+jp,{seg:e.seg,dir:e.dir,from:n,to:e.to,s0:0})}}
   if(!goal)return null;const path=[];if(goal.last)path.push(goal.last);let n=goal.n;
   for(let g=0;g<5000;g++){const st=prev.get(n);if(!st)break;path.push(st);if(st.first)break;n=st.from}
   path.reverse();if(!path.length)return null;const last=path[path.length-1];if(last.end===undefined)last.end=this.arc.get(last.seg).len;return path}
