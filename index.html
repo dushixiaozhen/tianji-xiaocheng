@@ -61,6 +61,7 @@ body.mini #tip.calm{display:none}
   <div class="side"><button class="pn hb" id="speed">1×</button><button class="pn hb" id="menuBtn">菜单</button><button class="pn hb" id="hcol">收起</button></div>
 </div>
 <div id="tip" class="pn"></div>
+<script>(function(){const fit=()=>{const h=document.getElementById('hud'),t=document.getElementById('tip');if(!h||!t)return;let b=0;for(const c of h.children){const r=c.getBoundingClientRect();if(r.height&&getComputedStyle(c).display!=='none')b=Math.max(b,r.bottom)}if(b)t.style.top=(b+6)+'px'};window.__fitTip=fit;addEventListener('resize',fit);try{new ResizeObserver(fit).observe(document.getElementById('hud'))}catch(e){}setInterval(fit,1000)})()</script>
 <div id="chip" class="pn"><span id="ctext"></span><button id="done" style="display:none;background:var(--acc);color:#1b2430">完成</button><button id="cancel">取消</button></div>
 
 <style>
@@ -143,7 +144,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120720154"></script>
+<script src="sim.js?v=120720201"></script>
 <script>
 {
 function main(){
@@ -512,7 +513,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120720154';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120720201';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
