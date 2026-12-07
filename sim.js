@@ -210,6 +210,34 @@ class Net{
   line([[0,-EB],[0,-36],[0,36],[0,EB]],tB,0);H['-70,0']=8;H['70,0']=8;H['-160,0']=0;H['160,0']=0;
   const R4=[[[-70,0],[-35,36],[0,36]],[[0,36],[35,36],[70,0]],[[70,0],[35,-36],[0,-36]],[[0,-36],[-35,-36],[-70,0]]];for(const c of R4)P.push({c,type:'one',lv:1,ramp:1,i:0,n:1});
   return{P,H,ext:[E,EB],stubs:[[[-E,0],[-1,0],tA],[[E,0],[1,0],tA],[[0,-EB],[0,-1],tB],[[0,EB],[0,1],tB]],lights:['0,36','0,-36']}}
+ /* 转弯匝道：点路口的一个角，在这个角加一条右转匝道，右转的车提前拐出去，不用进路口等灯 */
+ planSlip(p){let nd=null,bd=60;const isR=n=>[...n.segs].some(id=>this.segs.get(id).type==='ramp');for(const n of this.nodes.values()){if(n.segs.size<3||isR(n))continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;nd=n}}
+  if(!nd)return{ok:false,reason:'点在路口的一个角上（离路口近一点）'};
+  const ids=[...nd.segs].filter(id=>{const g=this.segs.get(id);return!RT[g.type].ped&&!g.lv});if(ids.length<2)return{ok:false,reason:'这个路口建不了转弯匝道'};
+  const ang=d=>Math.atan2(d.z,d.x),L=ids.map(id=>{const d=this.outDir(id,nd.id);return{id,d,a:ang(d)}}).sort((x,y)=>x.a-y.a),qa=ang({x:p.x-nd.x,z:p.z-nd.z});
+  let X=null,Y=null;for(let i=0;i<L.length;i++){const A=L[i],B=L[(i+1)%L.length];let span=B.a-A.a;if(span<=0)span+=2*Math.PI;let off=qa-A.a;while(off<0)off+=2*Math.PI;while(off>=2*Math.PI)off-=2*Math.PI;if(off<=span){X=A;Y=B;break}}
+  if(!X)return{ok:false,reason:'点在两条路之间的角上'};
+  let span=Math.acos(clamp(X.d.x*Y.d.x+X.d.z*Y.d.z,-1,1));if(span<35*Math.PI/180||span>150*Math.PI/180)return{ok:false,reason:'这个角太尖或太平，放不下匝道'};
+  // 右侧通行：从 X 开进路口，右手边是 Y 才是右转；否则反过来
+  if(Y.d.x*X.d.z-Y.d.z*X.d.x<0){const t=X;X=Y;Y=t}
+  const gX=this.segs.get(X.id),gY=this.segs.get(Y.id);
+  if(RT[gX.type].oneway&&gX.b!==nd.id)return{ok:false,reason:'这条单行道是往外开的，没有车要从这里右转'};
+  if(RT[gY.type].oneway&&gY.a!==nd.id)return{ok:false,reason:'右转过去的单行道方向不对，车开不进去'};
+  if(RT[gX.type].hw||RT[gY.type].hw)return{ok:false,reason:'高速路口请用立交'};
+  const far=g=>this.nodes.get(g.a===nd.id?g.b:g.a),fX=far(gX),fY=far(gY),uX=isR(fX)&&gX.len<=52,uY=isR(fY)&&gY.len<=52;
+  const DX=uX?gX.len:Math.min(48,gX.len*0.6),DY=uY?gY.len:Math.min(48,gY.len*0.6);if(Math.min(DX,DY)<20)return{ok:false,reason:'路太短（离下一个路口太近），匝道放不下'};
+  const tAt=(g,d)=>{const c=this.curveOf(g),fromA=g.a===nd.id;let lo=0,hi=1;for(let k=0;k<30;k++){const m=(lo+hi)/2,q=Bz.pt(c,fromA?m:1-m);if(Math.hypot(q.x-nd.x,q.z-nd.z)<d)lo=m;else hi=m}return fromA?lo:1-lo};
+  const tX=uX?(gX.a===nd.id?1:0):tAt(gX,DX),tY=uY?(gY.a===nd.id?1:0):tAt(gY,DY),cX=this.curveOf(gX),cY=this.curveOf(gY),PA=Bz.pt(cX,tX),PB=Bz.pt(cY,tY);
+  const perp=(u,v)=>{const k=v.x*u.x+v.z*u.z,x=v.x-k*u.x,z=v.z-k*u.z,l=Math.hypot(x,z)||1;return{x:x/l,z:z/l}},wX=RT[gX.type].w/2+2,wY=RT[gY.type].w/2+2;
+  const pX=perp(X.d,Y.d),pY=perp(Y.d,X.d),c1={x:nd.x+X.d.x*DX*0.45+pX.x*wX,z:nd.z+X.d.z*DX*0.45+pX.z*wX},c2={x:nd.x+Y.d.x*DY*0.45+pY.x*wY,z:nd.z+Y.d.z*DY*0.45+pY.z*wY},M={x:(c1.x+c2.x)/2,z:(c1.z+c2.z)/2};
+  for(const f of[uX&&fX,uY&&fY])if(f)for(const id of f.segs){const g=this.segs.get(id);if(g.type!=='ramp')continue;const o=this.nodes.get(g.a===f.id?g.b:g.a);if(o&&Math.hypot(o.x-M.x,o.z-M.z)<15)return{ok:false,reason:'这个角已经有匝道了'}}
+  const curves=[[PA,c1,M],[M,c2,PB]];let len=0;
+  for(const cv of curves){len+=Bz.len(cv);for(const q of Bz.poly(cv,10).slice(1,-1)){if(isMtn(q))return{ok:false,curves,reason:'匝道经过山'};for(const g of this.segs.values()){if(g.id===gX.id||g.id===gY.id)continue;if((uX&&(g.a===fX.id||g.b===fX.id))||(uY&&(g.a===fY.id||g.b===fY.id)))continue;if(distPoly(q,g.poly).d<RT[g.type].w/2+2)return{ok:false,curves,reason:'匝道会压到别的路'}}}}
+  return{ok:true,curves,node:nd.id,X:X.id,Y:Y.id,tX,tY,uA:uX?fX.id:0,uB:uY?fY.id:0,cost:Math.round(len*RT.ramp.price)}}
+ splitSeg(sid,t){const s=this.segs.get(sid),c=this.curveOf(s),q=Bz.pt(c,t),id=this.addNode(q.x,q.z);this.removeSeg(sid,true);
+  for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
+ applySlip(R){if(!R||!R.ok)return false;const A=R.uA||this.splitSeg(R.X,R.tX),B=R.uB||this.splitSeg(R.Y,R.tY),m=R.curves[0][2],M=this.addNode(m.x,m.z);
+  this.addSeg(A,M,R.curves[0][1],'ramp',false,0).slip=1;this.addSeg(M,B,R.curves[1][1],'ramp',false,0).slip=1;return true}
  planPrefab(kind,p){let c=null,a={x:1,z:0},tA='main',tB='main';
   let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
   if(best){c={x:best.x,z:best.z};const ids=[...best.segs];let pick=ids[0],pd=Infinity;for(const id of ids){const g=this.segs.get(id),d=distPoly(p,g.poly).d-(Math.hypot(best.x-p.x,best.z-p.z)<8?RT[g.type].w:0);if(d<pd){pd=d;pick=id}}
@@ -548,6 +576,7 @@ class City{
  life(){if(this.day%360===0){for(const c of this.cit.values()){c.age++;if(c.age===18){const h=this.bld.get(c.home);c.edu=h&&h.cv&&h.cv.edu?(h.cv.uni?2:1):0}}this.lastYr=this.yr;this.yr={births:0,deaths:0,crimes:0}}
   for(const c of this.cit.values()){if(c.age<70)continue;if(Math.random()<0.00005*(c.age-69)){const b=this.bld.get(c.home);this.cit.delete(c.id);this.yr.deaths++;if(b){b.dead=(b.dead||0)+1;if(b.dead===1)this.call('hearse',b)}}}
   const onW=this.onWay();for(const b of this.bld.values())if(b.dead){if(onW.has('hearse|'+b.id))continue;b.deadT=(b.deadT||0)+1;if(b.deadT>60)b.bad+=1}else b.deadT=0}
+ growWhy(){const z=this.cells.filter(c=>c.zone&&!c.b);if(!this.cells.some(c=>c.zone))return'nozone';if(!z.length)return'';if(!z.some(c=>this.conn.has(c.seg)))return'noconn';const st=this.st;if(!(st.pwS>0))return'nopower';if(st.pwS-st.pwU<=0.6)return'power';if(!(st.wtS>0))return'nowater';if(st.wtS-st.wtU<=0.6)return'water';if((this.peak||0)>=150){if(!(st.swS-st.swU>0.6))return'sewage';if(!(st.gbS-st.gbU>0.6))return'garb'}if(z.some(c=>ZT[c.zone].k==='R'&&this.conn.has(c.seg))&&this.dem.R<=0)return'demR';return''}
  onWay(){const s=new Set();for(const c of this.calls)if(c.veh)s.add(c.kind+'|'+c.bld);return s}
  /* ---------- 市民：每个居民都有名字、年龄、家和工作 ---------- */
  syncCit(){const C=this.cit,homes=new Map();
