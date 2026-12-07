@@ -351,16 +351,16 @@ const SV={
  metro:{n:'地铁站',w:2,d:2,cost:8000,up:300,d2:'地铁线路的车站',hide:1},
  sewer:{n:'污水排放口',w:2,d:2,cost:5000,up:150,sewage:70,d2:'处理污水 70，要建在水边，会污染下游'},
  dump:{n:'垃圾填埋场',w:4,d:4,cost:8000,up:280,garbage:60,d2:'处理垃圾 60，周围有污染'},
- fire:{n:'消防局',w:2,d:2,cost:7000,up:250,rad:350,cv:'fire',d2:'覆盖 350 米，扑灭火灾'},
- police:{n:'警察局',w:2,d:2,cost:6000,up:220,rad:350,cv:'police',d2:'覆盖 350 米，减少犯罪'},
- clinic:{n:'医院',w:3,d:2,cost:9000,up:300,rad:400,cv:'health',d2:'覆盖 400 米，居民健康'},
+ fire:{n:'消防局',w:2,d:2,cost:7000,up:250,rad:650,cv:'fire',d2:'覆盖 650 米，派消防车灭火'},
+ police:{n:'警察局',w:2,d:2,cost:6000,up:220,rad:650,cv:'police',d2:'覆盖 650 米，减少犯罪'},
+ clinic:{n:'医院',w:3,d:2,cost:9000,up:300,rad:750,cv:'health',d2:'覆盖 750 米，派救护车'},
  park:{n:'小公园',w:2,d:2,cost:3000,up:50,park:130,lv:10,d2:'周围 130 米地价 +10'},
  plaza:{n:'广场',w:3,d:2,cost:6000,up:90,park:160,lv:12,d2:'周围 160 米地价 +12'},
  tower:{n:'观光塔（地标）',w:2,d:2,cost:30000,up:300,park:450,lv:10,d2:'周围 450 米地价 +10'},
  stadium:{n:'体育场（地标）',w:6,d:5,cost:45000,up:700,park:500,lv:14,d2:'周围 500 米地价 +14'},
- univ:{n:'大学',w:5,d:4,cost:50000,up:900,rad:900,cv:'edu',park:300,lv:8,d2:'教育覆盖 900 米，地价 +8'},
- school:{n:'学校',w:3,d:2,cost:8000,up:260,rad:350,cv:'edu',d2:'覆盖 350 米，办公区需要受教育的人'},
- cem:{n:'墓地',w:3,d:3,cost:6000,up:200,rad:700,cv:'death',cap:120,fleet:3,d2:'灵车收殓逝者，能容纳 120 位'},
+ univ:{n:'大学',w:5,d:4,cost:50000,up:900,rad:1300,cv:'edu',park:300,lv:8,d2:'教育覆盖 1300 米，地价 +8'},
+ school:{n:'学校',w:3,d:2,cost:8000,up:260,rad:600,cv:'edu',d2:'覆盖 600 米，孩子长大受过教育'},
+ cem:{n:'墓地',w:3,d:3,cost:6000,up:200,rad:1000,cv:'death',cap:200,d2:'灵车收殓逝者，能容纳 200 位'},
  port:{n:'货运港口',w:4,d:3,cost:25000,up:500,port:1,d2:'建在水边的路旁，货车可以就近进出口，减少高速车流'},
  pier:{n:'轮渡码头',w:2,d:2,cost:5000,up:150,pier:1,hide:1,d2:'轮渡线路的码头'}
 };
@@ -368,7 +368,7 @@ const hash01=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.flo
 const SUR='王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾萧田董潘袁蔡蒋余于杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛段雷侯龙史陶黎贺顾毛郝龚邵万钱严武戴莫孔向汤',GIV='伟芳娜敏静丽强磊军洋勇艳杰娟涛明超秀霞平刚桂英华玉兰萍红鹏辉建文斌宇浩凯欣怡佳雪梦晨宁博子轩雨涵思琪俊豪诗婷鸣';
 function cname(id){const a=hash01(id*1.13),b=hash01(id*2.71),c=hash01(id*5.03);return SUR[Math.floor(a*SUR.length)]+GIV[Math.floor(b*GIV.length)]+(c<0.6?GIV[Math.floor(hash01(id*7.7)*GIV.length)]:'')}
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
-const FLEET={fire:3,police:3,clinic:3,dump:4,cem:3},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem'};
+const FLEET={fire:5,police:5,clinic:4,dump:6,cem:4},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem'};
 const needWater=T=>T.water||T.sewage||T.port||T.pier;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
 function rectPts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[];for(const u of[-0.5,0,0.5])for(const v of[-0.5,0,0.5])o.push({x:b.x+u*b.W*c+v*b.D*s,z:b.z-u*b.W*s+v*b.D*c});return o}
@@ -661,7 +661,7 @@ class Traffic{
  /* 服务车辆：从最近的服务建筑派车，到了解决问题，再开回去 */
  dispatch(){const C=this.city;C.calls=C.calls.filter(c=>{const b=C.bld.get(c.bld);if(!b)return false;if(c.kind==='fire'&&!b.fire)return false;if(c.kind==='amb'&&!b.sick)return false;if(c.kind==='police'&&!b.crime)return false;if(c.kind==='hearse'&&!b.dead)return false;if(c.kind==='garb'&&!b.gcall)return false;return true});
   let n=0;for(const c of C.calls){if(c.veh||n>=4)continue;const b=C.bld.get(c.bld),st=CALLSV[c.kind],T=SV[st];let best=null,bd=Infinity;
-   for(const v of C.svc.values()){if(v.type!==st||!v.conn||(v.out||0)>=FLEET[st])continue;if(st==='cem'&&(v.used||0)>=T.cap)continue;const d=Math.hypot(v.x-b.x,v.z-b.z);if(T.rad&&d>T.rad*1.7)continue;if(d<bd){bd=d;best=v}}
+   for(const v of C.svc.values()){if(v.type!==st||!v.conn||(v.out||0)>=FLEET[st])continue;if(st==='cem'&&(v.used||0)>=T.cap)continue;const d=Math.hypot(v.x-b.x,v.z-b.z);if(T.rad&&d>T.rad*2)continue;if(d<bd){bd=d;best=v}}
    if(!best)continue;const A=this.posOnSeg(best),B=this.posOnSeg(b);if(!A||!B)continue;const path=this.route(A,B,true);if(!path)continue;n++;
    best.out=(best.out||0)+1;c.veh=1;const big=c.kind==='fire'||c.kind==='garb';
    this.veh.push({id:this.vid++,type:'svc',kind:c.kind,emg:c.kind==='fire'||c.kind==='amb'||c.kind==='police',home:best.id,dst:b.id,src:best.id,phase:'go',call:c,path,i:0,s:path[0].s0,lane:0,v:0,wait:0,len:big?9:4.8,born:this.t,col:0})}}
