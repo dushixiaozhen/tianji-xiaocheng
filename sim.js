@@ -368,7 +368,7 @@ const hash01=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.flo
 const SUR='王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾萧田董潘袁蔡蒋余于杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛段雷侯龙史陶黎贺顾毛郝龚邵万钱严武戴莫孔向汤',GIV='伟芳娜敏静丽强磊军洋勇艳杰娟涛明超秀霞平刚桂英华玉兰萍红鹏辉建文斌宇浩凯欣怡佳雪梦晨宁博子轩雨涵思琪俊豪诗婷鸣';
 function cname(id){const a=hash01(id*1.13),b=hash01(id*2.71),c=hash01(id*5.03);return SUR[Math.floor(a*SUR.length)]+GIV[Math.floor(b*GIV.length)]+(c<0.6?GIV[Math.floor(hash01(id*7.7)*GIV.length)]:'')}
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
-const FLEET={fire:5,police:5,clinic:4,dump:6,cem:4},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem'};
+const FLEET={fire:5,police:5,clinic:4,dump:10,cem:4},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem'};
 const needWater=T=>T.water||T.sewage||T.port||T.pier;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
 function rectPts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[];for(const u of[-0.5,0,0.5])for(const v of[-0.5,0,0.5])o.push({x:b.x+u*b.W*c+v*b.D*s,z:b.z-u*b.W*s+v*b.D*c});return o}
@@ -620,6 +620,7 @@ class Traffic{
   path.reverse();if(!path.length)return null;const last=path[path.length-1];if(last.end===undefined)last.end=this.arc.get(last.seg).len;return path}
  posOnSeg(b){const s=this.city.net.segs.get(b.seg);if(!s)return null;const h=distPoly(b,s.poly);return{seg:s.id,s:clamp((h.i+h.f)/s.pn,0,1)*s.len}}
  weights(){const R=[],J=[],C=[],I=[],Gn=[],S=[];for(const b of this.city.bld.values()){if(b.ab||!b.conn)continue;const n=this.city.cap(b),k=ZT[b.zn].k;if(!n)continue;if(k==='R')R.push([b,n]);else{J.push([b,n]);if(k==='C')C.push([b,n]);if(k==='I'){I.push([b,n]);(b.sp?S:Gn).push([b,n])}}}
+  const sb=new Map();for(const b of this.city.bld.values()){const a=sb.get(b.seg);if(a)a.push(b);else sb.set(b.seg,[b])}this.segB=sb;
   const tot=a=>{let t=0;for(const x of a)t+=x[1];return t};this.pick={R,J,C,I,Gn,S,tR:tot(R),tJ:tot(J),tI:tot(I),tG:tot(Gn),tS:tot(S)};this.pickT=this.t}
  wpick(a,t){let r=Math.random()*t;for(const x of a){r-=x[1];if(r<=0)return x[0]}return a.length?a[a.length-1][0]:null}
  spawn(){const P=this.pick;if(!P)return;let a,b,type='car',purpose,dst=0;const r=Math.random();
@@ -657,7 +658,7 @@ class Traffic{
    if(last&&v.s>=v.path[v.i].end-(v.type==='bus'?0.5:4)){if(this.arrive(v)!=='keep')gone.add(v);continue}
    if(v.wait>45&&v.type!=='bus'&&v.type!=='svc'){this.st.gaveUp++;gone.add(v);continue}
    if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.segs.size>=3){if(!v.emg&&this.isBusy(p.to,p.seg)){v.s=L;continue}this.busy.set(p.to+'|'+p.seg,this.t+(node.light?0.28:0.5)/Math.max(1,lanesDir(s.type)));if(!node.light)this.busy.set(p.to,this.t+(node.segs.size>=4?0.3:0.2))}
-    v.s-=L;v.i++;const ns=net.segs.get(v.path[v.i].seg);v.lane=Math.floor(Math.random()*lanesDir(ns.type))}
+    v.s-=L;v.i++;if(v.kind==='garb')this.collect(v.path[v.i].seg);const ns=net.segs.get(v.path[v.i].seg);v.lane=Math.floor(Math.random()*lanesDir(ns.type))}
    if(!last&&L-v.s<30){const ak=p.to+'|'+p.seg;aq.set(ak,(aq.get(ak)||0)+1)}
    if(v.v<0.6&&!last&&L-v.s<25){const n=p.to;nq.set(n,(nq.get(n)||0)+1)}
    const sk=p.seg+'|'+p.dir,g=seg.get(sk)||seg.set(sk,{n:0,vs:0,vm:vmax}).get(sk);g.n++;g.vs+=v.v}
@@ -670,8 +671,12 @@ class Traffic{
    if(!best)continue;const A=this.posOnSeg(best),B=this.posOnSeg(b);if(!A||!B)continue;const path=this.route(A,B,true);if(!path)continue;n++;
    best.out=(best.out||0)+1;c.veh=1;const big=c.kind==='fire'||c.kind==='garb';
    this.veh.push({id:this.vid++,type:'svc',kind:c.kind,emg:c.kind==='fire'||c.kind==='amb'||c.kind==='police',home:best.id,dst:b.id,src:best.id,phase:'go',call:c,path,i:0,s:path[0].s0,lane:0,v:0,wait:0,len:big?9:4.8,born:this.t,col:0})}}
- svcArrive(v){const C=this.city;if(v.phase==='go'){const b=C.bld.get(v.dst);if(b){if(v.kind==='fire')b.fire=0;else if(v.kind==='amb')b.sick=0;else if(v.kind==='police'){b.crime=0}else if(v.kind==='garb'){b.trash=0;b.gcall=0}else if(v.kind==='hearse'){const h=C.svc.get(v.home);if(h)h.used=(h.used||0)+(b.dead||0);b.dead=0;b.deadT=0}}
-   v.call.done=1;const home=C.svc.get(v.home),A=b?this.posOnSeg(b):null,B=home?this.posOnSeg(home):null,path=A&&B&&this.route(A,B,true);if(!path){if(home)home.out=Math.max(0,(home.out||1)-1);return}
+ collect(seg){const a=this.segB&&this.segB.get(seg);if(a)for(const b of a)if(b.trash>3){b.trash=0;b.gcall=0}}
+ svcArrive(v){const C=this.city;if(v.kind==='garb')this.collect(v.path[v.i].seg);if(v.phase==='go'){const b=C.bld.get(v.dst);if(b){if(v.kind==='fire')b.fire=0;else if(v.kind==='amb')b.sick=0;else if(v.kind==='police'){b.crime=0}else if(v.kind==='garb'){b.trash=0;b.gcall=0}else if(v.kind==='hearse'){const h=C.svc.get(v.home);if(h)h.used=(h.used||0)+(b.dead||0);b.dead=0;b.deadT=0}}
+   v.call.done=1;
+   if(v.kind==='garb'&&b&&(v.load=(v.load||0)+1)<8){let nx=null,nd=450;for(const c of C.calls){if(c.kind!=='garb'||c.veh)continue;const t=C.bld.get(c.bld);if(!t)continue;const d=Math.hypot(t.x-b.x,t.z-b.z);if(d<nd){nd=d;nx=c}}
+    if(nx){const t=C.bld.get(nx.bld),A=this.posOnSeg(b),B=this.posOnSeg(t),path=A&&B&&this.route(A,B,true);if(path){nx.veh=1;Object.assign(v,{call:nx,dst:t.id,path,i:0,s:path[0].s0,dwell:1.5});return'keep'}}}
+   const home=C.svc.get(v.home),A=b?this.posOnSeg(b):null,B=home?this.posOnSeg(home):null,path=A&&B&&this.route(A,B,true);if(!path){if(home)home.out=Math.max(0,(home.out||1)-1);return}
    Object.assign(v,{phase:'back',emg:false,path,i:0,s:path[0].s0,dwell:2});return'keep'}
   const home=C.svc.get(v.home);if(home)home.out=Math.max(0,(home.out||1)-1)}
  /* 最近的岛外出口：城际公路或货运港口 */
