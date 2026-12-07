@@ -487,7 +487,7 @@ class City{
   for(const id of ids){const b=this.bld.get(id);if(!b.conn)continue;const n=this.cap(b);const w=this.need(b).w,g=n*0.03*(this.pol&&this.pol.recycle?0.7:1);
    if(b.wt){if(su+w<=ss){su+=w;b.sw=1}else{b.sw=0;if(!early)b.wt=0}}if(gu+g<=gs){gu+=g;b.gb=1}else b.gb=early?1:0}
   const cvs=[...this.svc.values()].filter(v=>v.conn&&SV[v.type].cv);
-  for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ')c.uni=1}}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90)b.gb=0}
+  const onW=this.onWay();for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ')c.uni=1}}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90&&!onW.has('garb|'+b.id))b.gb=0}
   let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll;
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
@@ -505,7 +505,7 @@ class City{
    if(!b.crime&&cap&&Math.random()<cap*0.000012*(b.cv&&b.cv.police?0.35:1.4)*(1+(this.st.unemp||0)/20)){b.crime=this.day;this.yr.crimes++;this.call('police',b)}
    if(b.crime&&this.day-b.crime>60){b.crime=0;b.crimeH=(b.crimeH||0)+1}
    if(b.crimeH&&this.day%60===0)b.crimeH--;
-   if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)||(b.deadT||0)>40){b.bad++;b.why=this.whyBad(b);if(b.bad>45&&!b.ab){this.lose(b.why,b);b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
+   if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)||(b.deadT||0)>60){b.bad++;b.why=this.whyBad(b);if(b.bad>45&&!b.ab){this.lose(b.why,b);b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
    else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.zn==='i'&&!b.sp){b.raw=Math.max(-200,(b.raw??150)-1)}if(ZT[b.zn].k==='C'){b.goods=Math.max(-200,(b.goods??120)-1);const sh=b.goods<=0?1:0;if(sh!==(b.short||0)){b.short=sh;ch=true}}if(!b.short&&b.lv<ZT[b.zn].max&&Math.random()<0.006&&this.lvCap(b)>b.lv){b.lv++;ch=true}}}
   const sp=this.st.pwS-this.st.pwU,sw=this.st.wtS-this.st.wtU;
   const late2=(this.peak||0)>=150,ok2=!late||(this.st.swS-this.st.swU>0.6&&this.st.gbS-this.st.gbU>0.6);
@@ -526,7 +526,7 @@ class City{
   s.iToll=Math.round((this.traffic&&this.traffic.st.toll||0)*3);if(this.traffic)this.traffic.st.toll=0;
   s.inc=s.iR+s.iC+s.iI+s.iO+ti+s.iT+s.iToll;s.exp=s.eRoad+s.eSvc+Math.round(tr)+s.eLoan+s.ePol;this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
  /* ---------- 人口为什么减少：记下每次搬走的原因 ---------- */
- whyBad(b){if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return(b.trash||0)>=90?'garbage':'garbcap';if((b.deadT||0)>40)return'dead';if(b.short)return'goods';return'other'}
+ whyBad(b){if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return(b.trash||0)>=90?'garbage':'garbcap';if((b.deadT||0)>60)return'dead';if(b.short)return'goods';return'other'}
  lose(why,b){if(b.ab)return;const n=this.cap(b);if(!n)return;const k=ZT[b.zn].k==='R'?'R':'J';const L=this.lossM||(this.lossM={R:{},J:{}});L[k][why]=(L[k][why]||0)+n}
  risk(){const r={};for(const b of this.bld.values()){if(b.ab||!b.bad||ZT[b.zn].k!=='R')continue;const w=b.why||this.whyBad(b);const o=r[w]||(r[w]={n:0,b:0,soon:0});o.n+=this.cap(b);o.b++;if(b.bad>8)o.soon++}return r}
  /* ---------- 服务呼叫：等服务车辆上门 ---------- */
@@ -535,7 +535,8 @@ class City{
  /* 一生：每年长一岁；老人会去世，要灵车接走 */
  life(){if(this.day%360===0){for(const c of this.cit.values()){c.age++;if(c.age===18){const h=this.bld.get(c.home);c.edu=h&&h.cv&&h.cv.edu?(h.cv.uni?2:1):0}}this.lastYr=this.yr;this.yr={births:0,deaths:0,crimes:0}}
   for(const c of this.cit.values()){if(c.age<70)continue;if(Math.random()<0.00005*(c.age-69)){const b=this.bld.get(c.home);this.cit.delete(c.id);this.yr.deaths++;if(b){b.dead=(b.dead||0)+1;if(b.dead===1)this.call('hearse',b)}}}
-  for(const b of this.bld.values())if(b.dead){b.deadT=(b.deadT||0)+1;if(b.deadT>40)b.bad+=1}else b.deadT=0}
+  const onW=this.onWay();for(const b of this.bld.values())if(b.dead){if(onW.has('hearse|'+b.id))continue;b.deadT=(b.deadT||0)+1;if(b.deadT>60)b.bad+=1}else b.deadT=0}
+ onWay(){const s=new Set();for(const c of this.calls)if(c.veh)s.add(c.kind+'|'+c.bld);return s}
  /* ---------- 市民：每个居民都有名字、年龄、家和工作 ---------- */
  syncCit(){const C=this.cit,homes=new Map();
   for(const c of C.values()){const b=this.bld.get(c.home);if(!b||ZT[b.zn].k!=='R'){C.delete(c.id);continue}(homes.get(b.id)||homes.set(b.id,[]).get(b.id)).push(c)}

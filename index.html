@@ -143,7 +143,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120719264"></script>
+<script src="sim.js?v=120719384"></script>
 <script>
 {
 function main(){
@@ -512,7 +512,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719264';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719384';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -552,7 +552,7 @@ function viewTip(){const pw=popWhy();if(pw)return pw;const a=advise();if(!city||
 const WHYN={garbcap:'垃圾处理能力不够',power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
 const WHYF0=0,WHYF={garbcap:'垃圾场的处理量不够了：升级垃圾场或多建一个（菜单 → 预算里能看到用量）',power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'垃圾车没赶到：点垃圾场加车，或在附近多建一个；路太堵也会耽误',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地或火葬场；墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
 function popWhy(){const r=city.risk(),top=Object.entries(r).sort((a,b)=>b[1].n-a[1].n)[0];if(top&&top[1].soon)return `⚠️ ${top[1].b} 栋住宅${WHYN[top[0]]}，快要废弃（${fmt(top[1].n)} 人会搬走）：${WHYF[top[0]]}`;
- const h=city.popHist||[],L=(city.lossLast||{}).R||{},lt=Object.entries(L).sort((a,b)=>b[1]-a[1])[0];if(h.length>=2&&h[h.length-1]<h[h.length-2]&&lt)return `人口在减少：最近有 ${fmt(lt[1])} 人因为“${WHYN[lt[0]]}”搬走。${WHYF[lt[0]]}`;return ''}
+ const h=city.popHist||[],L=(city.lossLast||{}).R||{},lt=Object.entries(L).sort((a,b)=>b[1]-a[1])[0];if(h.length>=2&&h[h.length-1]<h[h.length-2]&&lt)return r[lt[0]]?`人口在减少：近两个月有 ${fmt(lt[1])} 人因为“${WHYN[lt[0]]}”搬走，现在还有 ${r[lt[0]].b} 栋有这个问题。${WHYF[lt[0]]}`:`近两个月有 ${fmt(lt[1])} 人因为“${WHYN[lt[0]]}”搬走，这个问题现在已经解决，人口会慢慢回来。`;return ''}
 function popPanel(){const h=(city.popHist||[]).concat([city.st.pop]),mx=Math.max(1,...h),r=city.risk(),L=(city.lossLast||{}).R||{},M=(city.lossM||{}).R||{};
  const bars=h.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px"><div style="width:100%;height:${Math.max(2,v/mx*70)}px;border-radius:3px;background:${i&&v<h[i-1]?'#ff6b6b':'#6be38a'}"></div></div>`).join('');
  const rows=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p style="font-size:13px"><span>${WHYN[k]}</span> <b>${fmt(v)} 人</b> · <small style="color:#9fb0bf">${WHYF[k]}</small></p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">没有</p>';
