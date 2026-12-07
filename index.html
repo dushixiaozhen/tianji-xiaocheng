@@ -143,7 +143,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120719251"></script>
+<script src="sim.js?v=120719264"></script>
 <script>
 {
 function main(){
@@ -444,7 +444,9 @@ function makeSvc(s){const g=new THREE.Group();const pad=new THREE.Mesh(new THREE
  else if(s.type==='expo'){g.add(mesh(BX(44,10,36),'#e7e4dc',0,0,0));g.add(mesh(new THREE.CylinderGeometry(22,22,4,24,1,false,0,Math.PI).rotateZ(Math.PI/2).scale(1,0.4,1).translate(0,10,0),'#b9cad8',0,0,0))}
  else if(s.type==='space'){g.add(mesh(BX(40,10,40),'#d9dee4',0,0,0));g.add(mesh(new THREE.CylinderGeometry(1.2,3,400,8).translate(0,200,0),'#c9ced6',0,10,0));g.add(mesh(BX(8,6,8),'#e8423f',0,120,0))}
  else{g.add(mesh(BX(10,5,7),'#c7d3dc',0,0,-2));g.add(mesh(new THREE.CylinderGeometry(0.7,0.7,14,8).rotateX(Math.PI/2).translate(0,1,0),'#7d8a93',2,0,8))}
- g.position.set(s.x,0,s.z);g.rotation.y=s.ang;const L=s.lv||1;if(L>1)g.scale.set(1,1+0.3*(L-1),1);return g}
+ if(SIM.FLEET[s.type]){for(const ch of g.children)if(ch!==pad)ch.position.z+=4;const lot=new THREE.Mesh(new THREE.PlaneGeometry(s.W-1.2,7.2).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#4a4d53'}));lot.position.set(0,0.13,-s.D/2+4.2);lot.receiveShadow=true;g.add(lot);
+  for(let x=-s.W/2+1.8;x<=s.W/2-1.2;x+=3.2)g.add(mesh(BX(0.15,0.02,5),'#efefe9',x,0.14,-s.D/2+4.6))}
+ g.position.set(s.x,0,s.z);g.rotation.y=s.ang;const L=s.lv||1;if(L>1){g.scale.set(1,1+0.3*(L-1),1)}return g}
 function drawSvcs(){for(const[id,g]of svcObjs)if(!city.svc.has(id)){scene.remove(g);svcObjs.delete(id)}blades.length=0;
  for(const s of city.svc.values()){let g=svcObjs.get(s.id);if(!g){g=makeSvc(s);scene.add(g);svcObjs.set(s.id,g)}g.traverse(o=>{if(o.parent===g&&o.isGroup)blades.push(o)})}}
 function drawCity(){drawCells();drawBuildings();drawSvcs()}
@@ -454,10 +456,13 @@ const ghostBox=new THREE.Mesh(BX(1,1,1),new THREE.MeshBasicMaterial({color:'#5ef
 /* ---------- 车辆和车流 ---------- */
 const carGeo=archGeo([B(-.9,.9,.25,1.15,-2.2,2.2),B(-.78,.78,1.15,1.75,-1.2,.9)]),truckGeo=archGeo([B(-1.2,1.2,.35,3,2.6,4.4),B(-1.25,1.25,.45,3.7,-4.4,2.4)]);
 const vehMat=new THREE.MeshLambertMaterial({color:0xffffff});
-const CARC=['#d9433f','#f2f2f0','#2f62c4','#23262b','#e8b53a','#8a9099','#3a9a6a','#c46d2f'],TRKC=['#f0efe9','#e07b2a','#d6d6d0','#4a7fc0'],SVCC={fire:'#d62d20',amb:'#f4f6f8',police:'#2a4f9e',garb:'#3f8f4a',hearse:'#1b1b1d'},CARGOC={farm:'#8fc24a',forest:'#7a5230',ore:'#7d8288',oil:'#2b2b2b',imp:'#c9a227'};
-function drawVehicles(){const T=city.traffic,vs=T.veh;let nc=0,nt=0;const cm=pool('car',carGeo,vehMat,vs.length),tm=pool('truck',truckGeo,vehMat,vs.length);
+const CARC=['#d9433f','#f2f2f0','#2f62c4','#23262b','#e8b53a','#8a9099','#3a9a6a','#c46d2f'],TRKC=['#f0efe9','#e07b2a','#d6d6d0','#4a7fc0'],SVCC={fire:'#d62d20',amb:'#f4f6f8',police:'#2a4f9e',garb:'#3f8f4a',hearse:'#1b1b1d',road:'#f08c00'},CARGOC={farm:'#8fc24a',forest:'#7a5230',ore:'#7d8288',oil:'#2b2b2b',imp:'#c9a227'};
+const PARKK={fire:'fire',police:'police',clinic:'amb',dump:'garb',cem:'hearse',crem:'hearse',roadm:'road'};
+function drawVehicles(){const T=city.traffic,vs=T.veh;let nc=0,nt=0;const park=[];for(const s of city.svc.values()){const k=PARKK[s.type];if(!k)continue;const idle=Math.max(0,SIM.svv(s,'fleet')-(s.out||0)),slots=Math.max(1,Math.floor((s.W-2.4)/3.2)),n=Math.min(idle,slots),c=Math.cos(s.ang),sn=Math.sin(s.ang);for(let i=0;i<n;i++){const lx=-s.W/2+3.4+i*3.2,lz=-s.D/2+4.4;park.push({k,x:s.x+lx*c+lz*sn,z:s.z-lx*sn+lz*c,a:s.ang+Math.PI})}}
+ const cm=pool('car',carGeo,vehMat,vs.length+park.length),tm=pool('truck',truckGeo,vehMat,vs.length+park.length);
+ for(const p of park){const big=p.k==='fire'||p.k==='garb'||p.k==='road';if(big)putI(tm,nt++,p.x,0.22,p.z,p.a,0.8,1,0.8,SVCC[p.k]);else putI(cm,nc++,p.x,0.22,p.z,p.a,1,1,1,SVCC[p.k])}
  const bm=pool('bus',busGeo,vehMat,vs.length),trm=pool('tram',tramGeo,vehMat,vs.length);let nb=0,ntr=0;
- for(const v of vs){const q=T.pos(v);if(!q)continue;let vy=0.22;const sg=net.segs.get(q.seg);if(sg&&sg.lv){const sv=q.u*sg.len;if(hiddenAt(sg,sv))continue;vy+=segY(sg,sv)}if(v.type==='bus'){const L=city.lines.get(v.line);if(L&&L.kind==='tram')putI(trm,ntr++,q.x,vy,q.z,q.ang,1,1,1,L.color);else putI(bm,nb++,q.x,vy,q.z,q.ang,1,1,1,L?L.color:'#3d7bd6');continue}if(v.type==='svc'){const big=v.kind==='fire'||v.kind==='garb';if(big)putI(tm,nt++,q.x,vy,q.z,q.ang,1,1,1,SVCC[v.kind]);else putI(cm,nc++,q.x,vy,q.z,q.ang,1,1,1,v.emg&&(performance.now()/250|0)%2?'#ffffff':SVCC[v.kind]);continue}if(v.type==='truck')putI(tm,nt++,q.x,vy,q.z,q.ang,1,1,1,v.cargo&&CARGOC[v.cargo]||TRKC[v.col%TRKC.length]);else putI(cm,nc++,q.x,vy,q.z,q.ang,1,1,1,CARC[v.col%CARC.length])}
+ for(const v of vs){const q=T.pos(v);if(!q)continue;let vy=0.22;const sg=net.segs.get(q.seg);if(sg&&sg.lv){const sv=q.u*sg.len;if(hiddenAt(sg,sv))continue;vy+=segY(sg,sv)}if(v.type==='bus'){const L=city.lines.get(v.line);if(L&&L.kind==='tram')putI(trm,ntr++,q.x,vy,q.z,q.ang,1,1,1,L.color);else putI(bm,nb++,q.x,vy,q.z,q.ang,1,1,1,L?L.color:'#3d7bd6');continue}if(v.type==='svc'){const big=v.kind==='fire'||v.kind==='garb'||v.kind==='road';if(big)putI(tm,nt++,q.x,vy,q.z,q.ang,1,1,1,SVCC[v.kind]);else putI(cm,nc++,q.x,vy,q.z,q.ang,1,1,1,v.emg&&(performance.now()/250|0)%2?'#ffffff':SVCC[v.kind]);continue}if(v.type==='truck')putI(tm,nt++,q.x,vy,q.z,q.ang,1,1,1,v.cargo&&CARGOC[v.cargo]||TRKC[v.col%TRKC.length]);else putI(cm,nc++,q.x,vy,q.z,q.ang,1,1,1,CARC[v.col%CARC.length])}
  doneI(cm,nc);doneI(tm,nt);doneI(bm,nb);doneI(trm,ntr);drawTrains()}
 let flowOn=false,layer='none';const LAYERS=[['none','关闭'],['land','地价'],['poll','污染'],['noise','噪音'],['crime','犯罪'],['edu','教育'],['svc','公共服务'],['dist','片区']],LAYTIP={land:'地价：绿色高，红色低',poll:'污染：红色严重，绿色干净',noise:'噪音：红色吵，绿色安静',crime:'犯罪：红色多，绿色少',edu:'教育：绿色受教育的人多',svc:'公共服务：绿色四种服务都覆盖',dist:'片区：每种颜色是一个片区'};let lmet=new Map();
 function layerMetrics(){lmet=new Map();if(layer==='none'||layer==='dist')return;let eduH=null;if(layer==='edu'){eduH=new Map();for(const c of city.cit.values()){if(c.age<18)continue;const o=eduH.get(c.home)||[0,0];o[1]++;if(c.edu)o[0]++;eduH.set(c.home,o)}}
@@ -507,7 +512,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719251';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120719264';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
