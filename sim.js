@@ -449,9 +449,9 @@ const SV={
  metro:{n:'地铁站',w:2,d:2,cost:8000,up:300,d2:'地铁线路的车站',hide:1},
  sewer:{n:'污水排放口',w:2,d:2,cost:5000,up:150,sewage:70,d2:'处理污水 70，要建在水边，会污染下游'},
  dump:{n:'垃圾填埋场',w:4,d:4,cost:8000,up:280,garbage:60,store:6000,d2:'处理垃圾 60，周围有污染'},
- fire:{n:'消防局',w:2,d:3,cost:7000,up:250,rad:650,cv:'fire',d2:'覆盖 650 米，派消防车灭火'},
- police:{n:'警察局',w:2,d:3,cost:6000,up:220,rad:650,cv:'police',cells:10,d2:'覆盖 650 米，减少犯罪'},
- clinic:{n:'医院',w:3,d:3,cost:9000,up:300,rad:750,cv:'health',beds:40,d2:'覆盖 750 米，派救护车'},
+ fire:{n:'消防局',w:2,d:3,cost:7000,up:250,rad:500,cv:'fire',d2:'覆盖 500 米（升级后更大），派消防车灭火'},
+ police:{n:'警察局',w:2,d:3,cost:6000,up:220,rad:500,cv:'police',cells:10,d2:'覆盖 500 米（升级后更大），减少犯罪'},
+ clinic:{n:'医院',w:3,d:3,cost:9000,up:300,rad:600,cv:'health',beds:40,d2:'覆盖 600 米（升级后更大），派救护车'},
  park:{n:'小公园',w:2,d:2,cost:3000,up:50,park:130,lv:10,d2:'周围 130 米地价 +10'},
  plaza:{n:'广场',w:3,d:2,cost:6000,up:90,park:160,lv:12,d2:'周围 160 米地价 +12'},
  tower:{n:'观光塔（地标）',w:2,d:2,cost:30000,up:300,park:450,lv:10,d2:'周围 450 米地价 +10'},
@@ -465,7 +465,7 @@ const SV={
  sky:{n:'城市第一高楼',w:3,d:3,cost:80000,up:800,park:500,lv:10,uniq:1,unlock:'office10',tour:400,obonus:0.1,d2:'独特建筑：全城办公收入 +10%'},
  expo:{n:'会展中心',w:6,d:5,cost:90000,up:900,park:400,lv:8,uniq:1,unlock:'pop10000',tour:600,d2:'独特建筑：游客 +600'},
  space:{n:'太空电梯（奇观）',w:6,d:6,cost:300000,up:2000,park:1200,lv:15,uniq:1,unlock:'allu',tour:2000,d2:'奇观：全城地价 +15，游客 +2000'},
- school:{n:'学校',w:3,d:2,cost:8000,up:260,rad:600,cv:'edu',d2:'覆盖 600 米，孩子长大受过教育'},
+ school:{n:'学校',w:3,d:2,cost:8000,up:260,rad:500,cv:'edu',d2:'覆盖 500 米（升级后更大），孩子长大受过教育'},
  roadm:{n:'养路站',w:3,d:3,cost:5000,up:160,rad:1400,d2:'派车修补坑洼的路，下雪时铲雪'},
  crem:{n:'火葬场',w:3,d:4,cost:12000,up:320,rad:1200,cv:'death',d2:'灵车接逝者火化，不占墓地容量'},
  cem:{n:'墓地',w:3,d:4,cost:6000,up:200,rad:1000,cv:'death',cap:200,d2:'灵车收殓逝者，能容纳 200 位'},
@@ -494,7 +494,7 @@ const MREQ={roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,un
 const mileOf=p=>{let k=0;for(let i=0;i<MILE.length;i++)if(p>=MILE[i][0])k=i;return k};
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
 const FLEET={fire:5,police:5,clinic:4,dump:10,cem:4,roadm:5,crem:5,incin:12,heli:2},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem',road:'roadm',patrol:'police'},ALTSV={cem:['crem'],dump:['incin']};
-const LVM=[1,1,2,3.5],LVR=[1,1,1.3,1.6];
+const LVM=[1,1,2,3.5],LVR=[1,1,1.5,2.1];
 /* 设施升级：等级 1~3，产能、覆盖、车辆都变多 */
 /* 部门预算（和都市天际线一样 50%~150%）：影响维护费、产能、覆盖范围和车辆数 */
 const DEPT={incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通'};let BUD={};
