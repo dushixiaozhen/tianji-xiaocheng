@@ -385,7 +385,7 @@ const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
 const FLEET={fire:5,police:5,clinic:4,dump:10,cem:4},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem'};
 const LVM=[1,1,2,3.5],LVR=[1,1,1.3,1.6];
 /* 设施升级：等级 1~3，产能、覆盖、车辆都变多 */
-const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1;if(k==='rad')return T.rad?T.rad*LVR[l]:0;if(k==='up')return Math.round(T.up*0.75*(1+(l-1)*0.7));if(k==='fleet')return FLEET[v.type]?FLEET[v.type]+(l-1)*3:0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;return Math.round((T[k]||0)*LVM[l])};
+const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1;if(k==='rad')return T.rad?T.rad*LVR[l]:0;if(k==='up')return Math.round(T.up*0.75*(1+(l-1)*0.7))+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,FLEET[v.type]+(l-1)*3+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;return Math.round((T[k]||0)*LVM[l])};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
 const needWater=T=>T.water||T.sewage||T.port||T.pier;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
@@ -575,6 +575,8 @@ class City{
    case'univ':return[...this.svc.values()].some(v=>v.type==='univ')?'':'建一所大学解锁';
    case'office10':for(const b of this.bld.values())if(b.zn==='o'&&b.lv===3)n++;return n>=10?'':`有 10 栋 3 级办公楼解锁（现在 ${n}）`;
    case'allu':{const need=Object.keys(SV).filter(k=>SV[k].uniq&&k!=='space'),miss=need.filter(k=>![...this.svc.values()].some(v=>v.type===k)).length;return miss?`建齐其他 ${need.length} 座独特建筑解锁（还差 ${miss} 座）`:''}}return''}
+ /* 自己加减车辆：每辆买车 ¥2,000，每月多 ¥30 */
+ addVeh(id,d){const v=this.svc.get(id);if(!v||!FLEET[v.type])return false;const base=FLEET[v.type]+((v.lv||1)-1)*3,e=(v.extra||0)+d;if(base+e<1||e>30)return false;if(d>0){if(this.money<2000*d)return false;this.money-=2000*d}v.extra=e;return true}
  upgradeSvc(id){const v=this.svc.get(id);if(!v||(v.lv||1)>=3)return false;const c=upCost(v);if(c>this.money)return false;this.money-=c;v.lv=(v.lv||1)+1;this.alloc();this.stats();return true}
  removeSvc(id){this.svc.delete(id);for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>x!==id);if(L.stops.length<2)this.lines.delete(L.id)}this.regen();this.alloc();this.stats()}
  /* ---------- 经济和地块 ---------- */
@@ -606,11 +608,11 @@ class City{
  serialize(){return{pol:this.pol,tax:this.tax,loans:this.loans,peak:this.peak||0,net:this.net.serialize(),stops:[...this.stops.values()].map(o=>[o.id,+o.x.toFixed(1),+o.z.toFixed(1),o.side,+o.ang.toFixed(3)]),lines:[...this.lines.values()].map(L=>[L.id,L.kind,L.stops,L.color,L.no,L.rm]),day:this.day,money:Math.round(this.money),ln:this.lastNet,bid:this.bid,
   z:this.cells.filter(c=>c.zone).map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),c.zone]),
   b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150]),ach:this.ach,tut:this.tut,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
-  s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D,s.lv||1,s.used||0])}}
+  s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D,s.lv||1,s.used||0,s.extra||0])}}
  static load(o){const C=new City(Net.load(o.net));C.peak=o.peak||0;if(o.tax)C.tax=o.tax;C.pol=o.pol||{};C.loans=o.loans||[];C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
   C.cells=(o.z||[]).map(([x,z,zone])=>({x,z,zone}));
   for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab,goods,sp,raw]of o.b||[]){const b={id,zn,lv,x,z,ang,W,D,v,bad,ab,goods:goods??120,short:(goods??120)<=0?1:0,conn:1,pw:1,wt:1};if(sp)b.sp=sp;if(zn==='i'&&!sp)b.raw=raw??150;C.bld.set(id,b)}C.ach=o.ach||[];C.tut=o.tut||0;C.rounds=o.rounds||0;C.dis=o.dis??1;for(const d of o.dists||[])C.dists.set(d.id,d);C.dgrid=new Map(o.dgrid||[]);
-  for(const[id,type,x,z,ang,W,D,lv,used]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0});
+  for(const[id,type,x,z,ang,W,D,lv,used,extra]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0,extra:extra||0});
   for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm]of o.lines||[])C.lines.set(id,{id,kind,stops,color,no,rm:rm||0,riders:0});
   C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);return C}
  static fresh(){const C=new City(Net.fresh());C.regen();C.traffic=new Traffic(C);return C}

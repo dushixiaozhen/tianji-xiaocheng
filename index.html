@@ -139,7 +139,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120717043"></script>
+<script src="sim.js?v=120717232"></script>
 <script>
 {
 function main(){
@@ -496,7 +496,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120717043';
+let tool='view',rtype='small',dmode='straight',rlv=0;const VER='120717232';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -611,7 +611,7 @@ let lastInfo=null;function showInfo(h){lastInfo=h;const e=$('#info');if(!h){e.st
   e.innerHTML=`<h3>${b.sp?SIM.RES[b.sp].b:z.n} · ${b.lv}/${z.max} 级</h3><p><span>${z.k==='R'?'居民':'岗位'}</span><b>${n}</b></p><p><span>电力</span>${yn(b.pw)}</p><p><span>供水</span>${yn(b.wt)}</p><p><span>连到城际公路</span>${yn(b.conn)}</p><p><span>垃圾清运</span>${yn(b.gb!==0)}</p><p style="display:block"><span>服务</span> ${['fire','police','health','edu'].map((k,i)=>`<b style="color:${b.cv&&b.cv[k]?'var(--good)':'var(--bad)'}">${['消防','警察','医疗','教育'][i]}</b>`).join(' ')}</p>${b.fire?'<p><span>状态</span><b style="color:var(--bad)">着火了</b></p>':''}<p><span>地价</span><b>${city.landValue(b)}</b></p>${b.zn==='c'?`<p><span>货物</span><b style="color:${b.short?'var(--bad)':'inherit'}">${b.short?'缺货':'还能卖 '+Math.max(0,b.goods??120)+' 天'}</b></p>`:''}<p><span>状态</span><b>${b.ab?'已废弃':'正常'}</b></p>${b.sick?'<p><span>病人</span><b style="color:var(--bad)">等救护车</b></p>':''}${b.crime?'<p><span>案件</span><b style="color:var(--bad)">等警察</b></p>':''}${b.dead?`<p><span>逝者</span><b style="color:var(--bad)">${b.dead} 位，等灵车</b></p>`:''}${(b.trash||0)>20?`<p><span>垃圾</span><b style="color:${b.trash>=60?'var(--bad)':'inherit'}">${Math.round(b.trash)}，等垃圾车</b></p>`:''}${(()=>{const d=city.distOf(b);return d?`<p><span>片区</span><b>${d.name}</b></p>`:''})()}${ex}`;e.style.display='block';return}
  if(h.svc){const v=h.svc,T=SV[v.type],L=v.lv||1,sv=k=>SIM.svv(v,k),uc=SIM.upCost(v),nx={...v,lv:L+1};const what=T.power?`发电 ${sv('power')} 兆瓦`:T.water?`供水 ${sv('water')}`:T.sewage?`处理污水 ${sv('sewage')}`:T.garbage?`处理垃圾 ${sv('garbage')}`:T.rad?`覆盖 ${Math.round(sv('rad'))} 米`:T.park?'提升周围地价':'';
   const nxt=L<3?(T.power?`发电 ${SIM.svv(nx,'power')} 兆瓦`:T.water?`供水 ${SIM.svv(nx,'water')}`:T.sewage?`污水 ${SIM.svv(nx,'sewage')}`:T.garbage?`垃圾 ${SIM.svv(nx,'garbage')}`:T.rad?`覆盖 ${Math.round(SIM.svv(nx,'rad'))} 米`+(SIM.FLEET[v.type]?`，${SIM.svv(nx,'fleet')} 辆车`:''):''):'';const canUp=L<3&&nxt;
-  showBox(v,'#ffd166',6);e.innerHTML=`<h3>${T.n} · ${L} 级</h3><p><span>现在</span><b>${what||T.d2}</b></p>${SIM.FLEET[v.type]?`<p><span>车辆出动</span><b>${v.out||0}/${sv('fleet')}</b></p>`:''}${T.cap?`<p><span>已安葬</span><b>${v.used||0}/${sv('cap')}</b></p>`:''}${canUp?`<button class="big" id="svup" style="width:100%;height:40px;margin:6px 0;font-size:14px">升到 ${L+1} 级 · ¥${fmt(uc)}<br><small style="font-weight:400">${nxt}</small></button>`:L>=3?'<p><span>等级</span><b>已经是最高级</b></p>':''}<p><span>维护费</span><b>¥${fmt(SIM.svv(v,'up'))}/月</b></p><p><span>连到城际公路</span>${yn(v.conn)}</p>`;e.style.display='block';return}
+  showBox(v,'#ffd166',6);e.innerHTML=`<h3>${T.n} · ${L} 级</h3><p><span>现在</span><b>${what||T.d2}</b></p>${SIM.FLEET[v.type]?`<p><span>车辆出动</span><b>${v.out||0}/${sv('fleet')}</b></p><div class="brow" style="margin:6px 0;gap:6px"><button class="big sec" id="vminus" style="height:36px;font-size:14px">− 减一辆</button><button class="big" id="vplus" style="height:36px;font-size:14px">＋ 加一辆</button></div><p style="font-size:11px;color:#9fb0bf;display:block">每辆车 ¥2,000，每月维护 ¥30</p>`:''}${T.cap?`<p><span>已安葬</span><b>${v.used||0}/${sv('cap')}</b></p>`:''}${canUp?`<button class="big" id="svup" style="width:100%;height:40px;margin:6px 0;font-size:14px">升到 ${L+1} 级 · ¥${fmt(uc)}<br><small style="font-weight:400">${nxt}</small></button>`:L>=3?'<p><span>等级</span><b>已经是最高级</b></p>':''}<p><span>维护费</span><b>¥${fmt(SIM.svv(v,'up'))}/月</b></p><p><span>连到城际公路</span>${yn(v.conn)}</p>`;e.style.display='block';return}
  const s=h.seg;
  const T=RT[s.type],w=s.lv?0:net.waterLen(s);ghostBox.visible=false;const on=city.traffic.veh.filter(v=>v.path[v.i].seg===s.id),rs=new Set(),pc={work:0,home:0,shop:0,goods:0,export:0,raw:0,bus:0},dests=[];
  for(const v of on){for(const q of v.path)rs.add(q.seg);pc[v.purpose]++;const d=v.dst&&city.bld.get(v.dst);if(d)dests.push({x:d.x,z:d.z,r:5})}
@@ -626,6 +626,7 @@ function showVeh(v){const e=$('#info'),bn=id=>{const b=id&&city.bld.get(id);if(b
  else{const c=v.cit&&city.cit.get(v.cit);h=`<h3>${c?SIM.cname(c.id)+' · '+c.age+'岁':'市民'}</h3><p><span>正在</span><b>${{work:'去上班',home:'下班回家',shop:'去购物',tour:'来旅游'}[v.purpose]||'出行'}</b></p><p><span>从</span><b>${bn(v.src)}</b></p><p><span>去</span><b>${bn(v.dst)}</b></p>`}
  h+=`<p><span>车速</span><b>${Math.round(v.v/2*3.6)} 公里/时</b></p>`;e.innerHTML=h;e.style.display='block';ghostBox.visible=false;
  const segs=v.path.slice(v.i).map(q=>net.segs.get(q.seg)).filter(Boolean),d=v.dst&&city.bld.get(v.dst);setGhost(segs.map(g=>net.curveOf(g)),4,'#ffd166',d?[{x:d.x,z:d.z,r:6}]:[])}
+document.addEventListener('click',e=>{const b=e.target.closest('#vplus,#vminus');if(!b)return;const h=lastInfo;if(!h||!h.svc)return;const d=b.id==='vplus'?1:-1;if(d>0&&city.money<2000){toast('资金不足',true);return}if(!city.addVeh(h.svc.id,d)){toast(d>0?'最多再加 30 辆':'至少要留 1 辆',true);return}save();const v=city.svc.get(h.svc.id);toast(`${SV[v.type].n}现在有 ${SIM.svv(v,'fleet')} 辆车`);showInfo({svc:v})});
 document.addEventListener('click',e=>{const b=e.target.closest('#svup');if(!b)return;const h=lastInfo;if(!h||!h.svc)return;const uc=SIM.upCost(h.svc);if(uc>city.money){toast('资金不足',true);return}pushUndo();const id=h.svc.id;city.upgradeSvc(id);const g=svcObjs.get(id);if(g){scene.remove(g);svcObjs.delete(id)}afterChange();const v=city.svc.get(id);toast(`${SV[v.type].n}升到 ${v.lv} 级`);showInfo({svc:v})});
 function showBox(b,c,h){ghostBox.position.set(b.x,0,b.z);ghostBox.rotation.y=b.ang;ghostBox.scale.set(b.W+0.4,h,b.D+0.4);ghostBox.material.color.set(c);ghostBox.visible=true;clearGhost()}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').style.display='grid'}const closeM=()=>$('#modal').style.display='none';
