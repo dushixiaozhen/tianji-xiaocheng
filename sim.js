@@ -122,16 +122,16 @@ class Net{
    let arr=splits.get(s.id);if(!arr)splits.set(s.id,arr=[]);for(const e of arr)if(Math.hypot(e.x-x,e.z-z)<6)return{split:e.key};
    const key='k'+(kc++),P=Bz.pt(this.curveOf(s),t);arr.push({t,key,x:P.x,z:P.z});return{split:key}};
   const refOf=sn=>sn.node?{node:sn.node}:sn.seg?splitRef(this.segs.get(sn.seg),sn.t,sn.x,sn.z):{free:{x:sn.x,z:sn.z}};
-  const angOK=(d,dirs)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=MINANG);
+  const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路夹角太小（匝道至少 8°），把方向稍微拉开一点':'和已有道路夹角太小（至少 25°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=8*Math.PI/180;
   const A=curves[0][0],B=curves[n-1][2];
   for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
    const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
    if(sn.node){const nd=this.nodes.get(sn.node);if(nd.segs.size>=6){R.reason='这个路口连的路太多了';return R}
-    if(!angOK(d,[...nd.segs].map(id=>this.outDir(id,sn.node)))){R.reason='和已有道路夹角太小';return R}}
-   else if(sn.seg){const s=this.segs.get(sn.seg),u=Bz.tan(this.curveOf(s),sn.t);if(!angOK(d,[u,{x:-u.x,z:-u.z}])){R.reason='和已有道路夹角太小';return R}}}
+    const og=[...nd.segs].some(id=>RT[this.segs.get(id).type].oneway);if(!angOK(d,[...nd.segs].map(id=>this.outDir(id,sn.node)),ramp||og?MRAMP:0)){R.reason=MSG;return R}}
+   else if(sn.seg){const s=this.segs.get(sn.seg),u=Bz.tan(this.curveOf(s),sn.t);if(!angOK(d,[u,{x:-u.x,z:-u.z}],ramp||RT[s.type].oneway?MRAMP:0)){R.reason=MSG;return R}}}
   if(sA.node&&sB.node&&sA.node===sB.node&&n===1){R.reason='起点和终点是同一个路口';return R}
   const cuts=curves.map(()=>[]),skips=[];
-  for(const[sn,P]of[[sA,A],[sB,B]])if(sn.node||sn.seg)skips.push({x:P.x,z:P.z,r:32});
+  for(const[sn,P]of[[sA,A],[sB,B]])if(sn.node||sn.seg)skips.push({x:P.x,z:P.z,r:ramp?90:32});
   for(let i=0;i<n;i++){const p=polys[i],bb=bbox(p,0),c=curves[i];
    for(const s of this.segs.values()){if((s.lv||0)!==lv||!bbOver(bb,s.bb))continue;const q=s.poly,cs=this.curveOf(s);
     for(let a=1;a<p.length;a++){const sa={x0:Math.min(p[a-1].x,p[a].x),x1:Math.max(p[a-1].x,p[a].x),z0:Math.min(p[a-1].z,p[a].z),z1:Math.max(p[a-1].z,p[a].z)};
@@ -141,7 +141,7 @@ class Net{
       if((sA.node||sA.seg)&&V.d(X,A)<6)continue;if((sB.node||sB.seg)&&V.d(X,B)<6)continue;
       const tn=(a-1+h.u)/(p.length-1),to=(b-1+h.v)/s.pn,dn=Bz.tan(c,tn),dold=Bz.tan(cs,to);
       const ang=Math.acos(clamp(Math.abs(dn.x*dold.x+dn.z*dold.z),0,1));
-      if(ang<MINANG){R.reason='和已有道路夹角太小';return R}
+      if(ang<MINANG){R.reason='和别的路交叉的角度太小（至少 25°）。想从上面或下面穿过去，请选高架或隧道';return R}
       const ref=splitRef(s,to,x,z),r=Math.min(60,(T.w+RT[s.type].w)/2/Math.sin(ang)+4);
       cuts[i].push({t:tn,ref,x,z});skips.push({x,z,r})}}}}
   const joints=new Array(n+1).fill(null);joints[0]=refOf(sA);joints[n]=refOf(sB);
