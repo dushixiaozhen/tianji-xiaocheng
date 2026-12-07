@@ -600,8 +600,13 @@ class City{
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
   Object.assign(this.st,{pop,jC,jI,jO});this.peak=Math.max(this.peak||0,pop);const wk=pop*0.6,cl=v=>clamp(v,-1,1);
   const pen=this.traffic?clamp((this.traffic.ratio-1.8)*0.5,0,0.6):0;/* 和都市天际线一样：住宅需求看工作岗位够不够；商业需求看居民购物；工业和办公需求看有多少人没工作（劳动力） */
-  const hasO=this.cells.some(c=>c.zone==='o'),J=wk*1.05+40,tC=Math.max(pop*0.12+15,J*0.3),tO=hasO?J*0.2:0,tI=Math.max(pop*0.1+20,J-tC-tO);
-  this.dem={R:cl(((jC+jI+jO)*1.1+50-wk)/(wk*0.5+50)-pen),C:cl((tC-jC)/tC),I:cl((tI-jI)/tI),O:hasO?cl((tO-jO)/(tO+20)):-1};for(const k of['R','C','I','O']){const T=this.tax,tk=k==='R'?((T.rl??T.R)+(T.rh??T.R))/2:k==='C'?((T.c??T.C)+(T.ch??T.C))/2:T[k];this.dem[k]=cl(this.dem[k]-(tk-9)*0.05)}if(this.bld.size){let r=0,e=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R'){r++;if(b.cv&&b.cv.edu)e++}if(r)this.dem.O=cl(this.dem.O-(1-e/r)*0.6)}}
+  /* 工作岗位需求：先算城里还差多少岗位（要上班的人 - 现有岗位），再按哪类分区还有空地来分配；
+     哪类没有空地，就不给它需求，免得需求卡在盖不了的分区上（以前人口卡住就是这个原因） */
+  const J=wk*1.05+40,jobs=jC+jI+jO,G=J-jobs,fr={C:0,I:0,O:0};for(const c of this.cells)if(c.zone&&!c.b&&c.d===1&&this.conn.has(c.seg)){const k=ZT[c.zone].k;if(k!=='R')fr[k]++}
+  let eduR=1;if(this.bld.size){let r=0,e=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R'){r++;if(b.cv&&b.cv.edu)e++}if(r)eduR=e/r}
+  const wt={C:fr.C?0.5:0,I:fr.I?1:0,O:fr.O?0.3+0.7*eduR:0},ws=wt.C+wt.I+wt.O,sc2=Math.max(25,J*0.12),gd=k=>G>0?(ws?G*wt[k]/ws/sc2:0):G/Math.max(30,J*0.3);
+  const tC=pop*0.12+15;this.jobGap=G;this.penR=pen;this.jobFree=fr;
+  this.dem={R:cl((jobs*1.1+50-wk)/(wk*0.5+50)-pen),C:cl(Math.max((tC-jC)/tC,gd('C'))),I:cl(gd('I')),O:fr.O?cl(gd('O')):-1};for(const k of['R','C','I','O']){const T=this.tax,tk=k==='R'?((T.rl??T.R)+(T.rh??T.R))/2:k==='C'?((T.c??T.C)+(T.ch??T.C))/2:T[k];this.dem[k]=cl(this.dem[k]-(tk-9)*0.05)}}
  /* 过一天；返回画面是否需要重建 */
  tick(){this.day++;this.alloc();this.stats();let ch=false;const late=(this.peak||0)>=150;
   this.fires=0;for(const[id,b]of this.bld){
@@ -683,7 +688,7 @@ class City{
   if((s.happy||0)>0.7)P.push('住在这座城市真开心');if(this.lines&&this.lines.size)P.push('坐地铁上班就是快，再也不堵车了');if(this.props&&this.props.length>20)P.push('街上的树越来越多了，空气都好了');
   const lv3=[...this.bld.values()].filter(b=>b.lv>=3).length;if(lv3>10)P.push('我们小区又升级了，房价涨了！');
   if(P.length)this.chirp(P[Math.floor(Math.random()*P.length)])}
- growWhy(){const z=this.cells.filter(c=>c.zone&&!c.b);if(!this.cells.some(c=>c.zone))return'nozone';if(!z.length)return'';if(!z.some(c=>this.conn.has(c.seg)))return'noconn';const st=this.st;this.whyAt=null;const unc=f=>{const L=[...this.svc.values()].filter(v=>(SV[v.type][f]||0)>0);if(L.length&&!L.some(v=>v.conn)){this.whyAt=this.gapFor(L[0].seg);return true}return false};if(!(st.pwS>0))return unc('power')?'pwconn':'nopower';if(st.pwS-st.pwU<=0.6)return'power';if(!(st.wtS>0))return unc('water')?'wtconn':'nowater';if(st.wtS-st.wtU<=0.6)return'water';if((this.peak||0)>=150){if(!(st.swS-st.swU>0.6))return'sewage';if(!(st.gbS-st.gbU>0.6))return'garb'}const rz=z.filter(c=>ZT[c.zone].k==='R'&&this.conn.has(c.seg));if(!rz.length)return this.cells.some(c=>ZT[c.zone]&&ZT[c.zone].k==='R')?'rfull':'noR';if(!rz.some(c=>c.d===1))return'rdeep';if(this.dem.R<=0)return'demR';return''}
+ growWhy(){const z=this.cells.filter(c=>c.zone&&!c.b);if(!this.cells.some(c=>c.zone))return'nozone';if(!z.length)return'';if(!z.some(c=>this.conn.has(c.seg)))return'noconn';const st=this.st;this.whyAt=null;const unc=f=>{const L=[...this.svc.values()].filter(v=>(SV[v.type][f]||0)>0);if(L.length&&!L.some(v=>v.conn)){this.whyAt=this.gapFor(L[0].seg);return true}return false};if(!(st.pwS>0))return unc('power')?'pwconn':'nopower';if(st.pwS-st.pwU<=0.6)return'power';if(!(st.wtS>0))return unc('water')?'wtconn':'nowater';if(st.wtS-st.wtU<=0.6)return'water';if((this.peak||0)>=150){if(!(st.swS-st.swU>0.6))return'sewage';if(!(st.gbS-st.gbU>0.6))return'garb'}const rz=z.filter(c=>ZT[c.zone].k==='R'&&this.conn.has(c.seg));if(!rz.length)return this.cells.some(c=>ZT[c.zone]&&ZT[c.zone].k==='R')?'rfull':'noR';if(!rz.some(c=>c.d===1))return'rdeep';if(this.dem.R<=0){if((this.penR||0)>0.15&&(this.jobGap||0)<=60)return'traffic';return(this.jobGap||0)>0&&!(this.jobFree.C+this.jobFree.I+this.jobFree.O)?'nojobzone':'demR'}return''}
  onWay(){const s=new Set();for(const c of this.calls)if(c.veh)s.add(c.kind+'|'+c.bld);return s}
  /* ---------- 市民：每个居民都有名字、年龄、家和工作 ---------- */
  syncCit(){const C=this.cit,homes=new Map();

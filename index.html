@@ -146,7 +146,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(location.protocol==='http:'||location.port)document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=120721572"></script>
+<script src="sim.js?v=120722543"></script>
 <script>
 {
 function main(){
@@ -539,7 +539,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120721572';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='120722543';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -576,7 +576,7 @@ let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(
  if(!city.ach)city.ach=[];let ch=false;for(const[n,d,f]of ACH)if(!city.ach.includes(n)){let ok=false;try{ok=f()}catch(e){}if(ok){city.ach.push(n);goalQ.push('🏆 成就：'+n);ch=true}}
  city.tut=city.tut||0;while(city.tut<TUT.length){let ok=false;try{ok=TUT[city.tut][1]()}catch(e){}if(!ok)break;const[n,,m]=TUT[city.tut];city.money+=m;city.tut++;goalQ.push(`✅ 任务完成：${n}　奖励 ¥${fmt(m)}`);ch=true}
  if(ch)save();if(goalQ.length)toast(goalQ.shift())}
-const GROWN={nozone:'还没人来：选“分区”，沿着道路刷住宅区',noconn:'还没人来：刷了分区的路没连到城际公路（地图边上那条），车进不来。把路接上',pwconn:'电厂没连到城际公路，电送不出去：电厂门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',wtconn:'水泵站没连到城际公路，水送不出去：水泵站门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',nopower:'没人来是因为没电：选“设施”，在路边建风力发电机或电厂',power:'电不够了，新居民不来：再建发电设施',nowater:'没人来是因为没水：在挨着河边或海边的路旁建水泵站',water:'水不够了，新居民不来：再建水泵站',sewage:'污水处理不够，新居民不来：在水边建污水排放口（离水泵站远一点）',garb:'垃圾处理不够，新居民不来：建垃圾填埋场',noR:'没有住宅区，所以没人搬来：选“分区”→ 低密住宅，沿路刷一片。商业区和工业区只提供工作，不住人',rfull:'住宅区都盖满了，新居民没地方住：再刷一些住宅区',rdeep:'住宅区的格子离路太远（要挨着路边那一排才会盖房子）：沿着路边刷住宅区',demR:'现在住宅需求是 0，没人想搬来：刷商业区和工业区，有了工作才会来人'};
+const GROWN={nozone:'还没人来：选“分区”，沿着道路刷住宅区',noconn:'还没人来：刷了分区的路没连到城际公路（地图边上那条），车进不来。把路接上',pwconn:'电厂没连到城际公路，电送不出去：电厂门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',wtconn:'水泵站没连到城际公路，水送不出去：水泵站门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',nopower:'没人来是因为没电：选“设施”，在路边建风力发电机或电厂',power:'电不够了，新居民不来：再建发电设施',nowater:'没人来是因为没水：在挨着河边或海边的路旁建水泵站',water:'水不够了，新居民不来：再建水泵站',sewage:'污水处理不够，新居民不来：在水边建污水排放口（离水泵站远一点）',garb:'垃圾处理不够，新居民不来：建垃圾填埋场',noR:'没有住宅区，所以没人搬来：选“分区”→ 低密住宅，沿路刷一片。商业区和工业区只提供工作，不住人',rfull:'住宅区都盖满了，新居民没地方住：再刷一些住宅区',rdeep:'住宅区的格子离路太远（要挨着路边那一排才会盖房子）：沿着路边刷住宅区',demR:'工作岗位不够，住宅需求是 0：商业区、工业区、办公区正在盖楼，盖好就会来人；空着的工作分区不多的话，再多刷一些',nojobzone:'工作岗位不够，而且商业区、工业区、办公区都没有空地了：再刷一些工业区或商业区，盖起来就有工作，人就会来',traffic:'路太堵，通勤太慢，居民不想搬来：点“车流”找红色的路段，拓宽、修立交或建公交地铁'};
 function viewTip(){if(city.st.pop<50||city.bld.size<5||(city.popHist||[]).length<2||city.popHist.slice(-1)[0]<=city.popHist.slice(-2)[0]){const g=city.growWhy();if(g)return GROWN[g]}const pw=popWhy();if(pw)return pw;const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
 const WHYN={garbcap:'垃圾处理能力不够',power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
 const WHYF0=0,WHYF={garbcap:'垃圾场的处理量不够了：升级垃圾场或多建一个（菜单 → 预算里能看到用量）',power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'垃圾车没赶到：点垃圾场加车，或在附近多建一个；路太堵也会耽误',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地或火葬场；墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
