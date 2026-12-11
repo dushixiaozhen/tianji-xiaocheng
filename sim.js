@@ -23,7 +23,7 @@ const RT={
  gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:8,speed:30},
  path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1}
 };
-const MINANG=25*Math.PI/180,PKEY=q=>String(Math.round(q[0]*10)/10)+','+String(Math.round(q[1]*10)/10);
+const MINANG=15*Math.PI/180,PKEY=q=>String(Math.round(q[0]*10)/10)+','+String(Math.round(q[1]*10)/10);
 
 /* ---------- 几何工具 ---------- */
 const V={lerp:(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}),d:(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)};
@@ -139,7 +139,7 @@ class Net{
    let arr=splits.get(s.id);if(!arr)splits.set(s.id,arr=[]);for(const e of arr)if(Math.hypot(e.x-x,e.z-z)<6)return{split:e.key};
    const key='k'+(kc++),P=Bz.pt(this.curveOf(s),t);arr.push({t,key,x:P.x,z:P.z});return{split:key}};
   const refOf=sn=>sn.node?{node:sn.node}:sn.seg?splitRef(this.segs.get(sn.seg),sn.t,sn.x,sn.z):{free:{x:sn.x,z:sn.z}};
-  const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路夹角太小（匝道至少 8°），把方向稍微拉开一点':'和已有道路夹角太小（至少 25°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=8*Math.PI/180;
+  const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路夹角太小（匝道至少 8°），把方向稍微拉开一点':'和已有道路夹角太小（至少 15°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=8*Math.PI/180;
   const A=curves[0][0],B=curves[n-1][2];
   if(!opt.noAng)for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
    const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
@@ -158,7 +158,7 @@ class Net{
       if((sA.node||sA.seg)&&V.d(X,A)<6)continue;if((sB.node||sB.seg)&&V.d(X,B)<6)continue;
       const tn=(a-1+h.u)/(p.length-1),to=(b-1+h.v)/s.pn,dn=Bz.tan(c,tn),dold=Bz.tan(cs,to);
       const ang=Math.acos(clamp(Math.abs(dn.x*dold.x+dn.z*dold.z),0,1));
-      if(ang<MINANG){R.reason='和别的路交叉的角度太小（至少 25°）。想从上面或下面穿过去，请选高架或隧道';return R}
+      if(ang<MINANG){R.reason='和别的路交叉的角度太小（至少 15°）。想从上面或下面穿过去，请选高架或隧道';return R}
       const ref=splitRef(s,to,x,z),r=Math.min(60,(T.w+RT[s.type].w)/2/Math.sin(ang)+4);
       cuts[i].push({t:tn,ref,x,z});skips.push({x,z,r})}}}}
   const joints=new Array(n+1).fill(null);joints[0]=refOf(sA);joints[n]=refOf(sB);
