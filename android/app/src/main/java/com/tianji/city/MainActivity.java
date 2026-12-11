@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100); // 不跟着手机的“大字体”设置放大，界面按设计大小显示
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " TianjiApp/1");
         web.setWebChromeClient(new WebChromeClient());
