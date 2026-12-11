@@ -479,7 +479,13 @@ const SV={
  dump:{n:'垃圾填埋场',w:4,d:4,cost:8000,up:280,garbage:60,store:6000,d2:'处理垃圾 60，周围有污染'},
  fire:{n:'消防局',w:2,d:3,cost:7000,up:250,rad:500,cv:'fire',d2:'覆盖 500 米（升级后更大），派消防车灭火'},
  police:{n:'警察局',w:2,d:3,cost:6000,up:220,rad:500,cv:'police',cells:10,d2:'覆盖 500 米（升级后更大），减少犯罪'},
- clinic:{n:'医院',w:3,d:3,cost:9000,up:300,rad:600,cv:'health',beds:40,d2:'覆盖 600 米（升级后更大），派救护车'},
+ clinic:{n:'诊所',w:3,d:3,cost:9000,up:300,rad:550,cv:'health',beds:40,d2:'覆盖 550 米（升级后更大），派救护车'},
+ hosp:{n:'医院',w:4,d:4,cost:32000,up:950,rad:1100,cv:'health',beds:160,d2:'大医院：覆盖 1100 米，病床 160，救护车多'},
+ high:{n:'中学',w:3,d:3,cost:12000,up:380,rad:600,cv:'edu',hs:1,d2:'覆盖 600 米：孩子读完中学。高级住宅（4 级以上）要住户读过中学'},
+ wtower:{n:'水塔',w:1,d:1,cost:4000,up:120,water:20,inland:1,d2:'供水 20，不用建在水边，适合起步或内陆'},
+ wtreat:{n:'净水厂',w:3,d:3,cost:25000,up:600,sewage:120,clean:1,d2:'处理污水 120，排出干净的水，不会让下游的水泵变脏'},
+ recyc:{n:'回收中心',w:3,d:3,cost:22000,up:500,garbage:80,d2:'处理垃圾 80，回收材料每月有收入，污染很小'},
+ hotel:{n:'酒店',w:2,d:3,cost:18000,up:200,rooms:120,d2:'接待 120 位游客；游客有地方住，旅游收入更高'},
  park:{n:'小公园',w:2,d:2,cost:3000,up:50,park:130,lv:10,d2:'周围 130 米地价 +10'},
  plaza:{n:'广场',w:3,d:2,cost:6000,up:90,park:160,lv:12,d2:'周围 160 米地价 +12'},
  tower:{n:'观光塔（地标）',w:2,d:2,cost:30000,up:300,park:450,lv:10,d2:'周围 450 米地价 +10'},
@@ -499,7 +505,7 @@ const SV={
  cem:{n:'墓地',w:3,d:4,cost:6000,up:200,rad:1000,cv:'death',cap:200,d2:'灵车收殓逝者，能容纳 200 位'},
  port:{n:'货运港口',w:4,d:3,cost:25000,up:500,port:1,d2:'建在水边的路旁，货车可以就近进出口，减少高速车流'},
  jail:{n:'监狱',w:4,d:4,cost:22000,up:600,cells:120,d2:'关押警察抓到的犯人；警察局的拘留室满了，警车就不出警了'},
- incin:{n:'垃圾焚化厂',w:4,d:3,cost:30000,up:900,garbage:120,d2:'处理垃圾 120，不会被填满，污染比填埋场大'},
+ incin:{n:'垃圾焚化厂',w:4,d:3,cost:30000,up:900,garbage:120,power:20,d2:'处理垃圾 120，不会被填满；烧垃圾发电 20 兆瓦，污染比填埋场大'},
  heli:{n:'消防直升机场',w:3,d:3,cost:20000,up:500,rad:1600,cv:'fire',d2:'覆盖 1600 米，直升机飞过去灭火，不怕堵车；也能扑灭大火'},
  train:{n:'火车站',w:6,d:3,cost:20000,up:500,tour:150,hide:1,d2:'火车线路的车站，火车走高架铁轨'},
  mono:{n:'单轨站',w:2,d:2,cost:9000,up:250,hide:1,d2:'单轨线路的车站，单轨在空中走'},
@@ -518,18 +524,18 @@ const SPEC={R:{eco:{n:'自给自足住宅',d:'用电用水少 30%，地价 +3'}}
 const PROPS={tree:{n:'种树',cost:30,d:'降低噪音和污染，地价 +'},lamp:{n:'路灯',cost:80,d:'地价 +'},bench:{n:'长椅',cost:60,d:'地价 +'},flower:{n:'花坛',cost:100,d:'地价 +'},statue:{n:'雕像',cost:2000,d:'地价 ++'},fount:{n:'喷泉',cost:3000,d:'地价 ++'}};
 /* 里程碑（和都市天际线一样，按人口最高纪录升级，解锁新东西并发奖金） */
 const MILE=[[0,'小村庄',0],[300,'小镇',8000],[800,'热闹小镇',15000],[1500,'小城市',30000],[3000,'城市',60000],[6000,'大城市',120000],[12000,'都市',250000],[25000,'大都市',500000],[50000,'超级都市',1000000]];
-const MREQ={oil:1,solar:2,hydro:3,nuclear:5,roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,univ:3,incin:3,heli:3,stadium:3,train:4,port:2,mono:5,airport:5};
+const MREQ={high:1,hotel:2,hosp:3,wtreat:3,recyc:3,oil:1,solar:2,hydro:3,nuclear:5,roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,univ:3,incin:3,heli:3,stadium:3,train:4,port:2,mono:5,airport:5};
 const mileOf=p=>{let k=0;for(let i=0;i<MILE.length;i++)if(p>=MILE[i][0])k=i;return k};
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
-const FLEET={fire:5,police:5,clinic:4,dump:10,cem:4,roadm:5,crem:5,incin:12,heli:2},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem',road:'roadm',patrol:'police'},ALTSV={cem:['crem'],dump:['incin']};
+const FLEET={hosp:8,recyc:8,fire:5,police:5,clinic:4,dump:10,cem:4,roadm:5,crem:5,incin:12,heli:2},CALLSV={fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem',road:'roadm',patrol:'police'},ALTSV={cem:['crem'],dump:['incin','recyc'],clinic:['hosp']};
 const LVM=[1,1,2,3.5],LVR=[1,1,1.5,2.1];
 /* 设施升级：等级 1~3，产能、覆盖、车辆都变多 */
 /* 部门预算（和都市天际线一样 50%~150%）：影响维护费、产能、覆盖范围和车辆数 */
-const DEPT={oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通'};let BUD={};
+const DEPT={high:'edu',hosp:'health',wtower:'water',wtreat:'water',recyc:'garb',hotel:'park',oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通'};let BUD={};
 const bf=v=>(BUD[DEPT[v.type]]??100)/100;
 const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b=bf(v);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage'].includes(k)?b:1))};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
-const needWater=T=>T.water||T.sewage||T.port||T.pier||T.hydro;
+const needWater=T=>(T.water&&!T.inland)||T.sewage||T.port||T.pier||T.hydro;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
 function rectPts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[];for(const u of[-0.5,0,0.5])for(const v of[-0.5,0,0.5])o.push({x:b.x+u*b.W*c+v*b.D*s,z:b.z-u*b.W*s+v*b.D*c});return o}
 function inRect(p,b,m){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.ang),s=Math.sin(b.ang),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<=b.W/2+m&&Math.abs(lz)<=b.D/2+m}
@@ -598,7 +604,7 @@ class City{
   const LV={R:[0,0,40,50,60,72],C:[0,0,48,60]}[k];
   for(let l=2;l<=z.max;l++){const m=[];
    if(LV){if(v<LV[l])m.push(`地价 ${LV[l]}（现在 ${v}）`)}
-   if(k==='R'){if(l>=3&&ns<2)m.push('至少两种公共服务');if(l>=4&&ns<4)m.push('消防、警察、医疗、教育都要有');if(l>=4&&(b.eduR||0)<0.4)m.push(`住户受教育 40%（现在 ${Math.round((b.eduR||0)*100)}%）`);if(l>=5&&(b.eduR2||0)<0.3)m.push(`住户大学学历 30%（现在 ${Math.round((b.eduR2||0)*100)}%）`)}
+   if(k==='R'){if(l>=3&&ns<2)m.push('至少两种公共服务');if(l>=4&&ns<4)m.push('消防、警察、医疗、教育都要有');if(l>=4&&(b.eduRh||0)<0.4)m.push(`住户读过中学 40%（现在 ${Math.round((b.eduRh||0)*100)}%，附近要有中学）`);if(l>=5&&(b.eduR2||0)<0.3)m.push(`住户大学学历 30%（要中学和大学都覆盖）（现在 ${Math.round((b.eduR2||0)*100)}%）`)}
    if(k==='C'&&l>=3&&ns<2)m.push('至少两种公共服务');
    if(k==='I'){const need=[0,0,0.3,0.6][l];if((b.eduW||0)<need)m.push(`员工受教育 ${need*100}%（现在 ${Math.round((b.eduW||0)*100)}%）`)}
    if(k==='O'){const need=[0,0,0.5,0.8][l];if((b.eduW||0)<need)m.push(`员工受教育 ${need*100}%（现在 ${Math.round((b.eduW||0)*100)}%）`);if(l===3&&this.dspec(b,'O')==='it'&&(b.eduW2||0)<0.3)m.push('IT 园区要 30% 员工大学学历')}
@@ -622,7 +628,7 @@ class City{
   for(const id of ids){const b=this.bld.get(id);if(!b.conn)continue;const n=this.cap(b);const w=this.need(b).w,g=n*0.03*(this.pol&&this.pol.recycle?0.7:1);
    if(b.wt){if(su+w<=ss){su+=w;b.sw=1}else{b.sw=0;if(!early)b.wt=0}}if(gu+g<=gs){gu+=g;b.gb=1}else b.gb=early?1:0}
   const cvs=[...this.svc.values()].filter(v=>v.conn&&SV[v.type].cv);
-  const onW=this.onWay();for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ')c.uni=1}}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90&&!onW.has('garb|'+b.id))b.gb=0}
+  const onW=this.onWay();for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ')c.uni=1;if(SV[v.type].hs)c.hs=1}}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90&&!onW.has('garb|'+b.id))b.gb=0}
   let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll;
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
@@ -642,32 +648,34 @@ class City{
    if(!b.ab&&Math.random()<(b.cv&&b.cv.fire?0.00004:0.00018)*(b.zn==='i'?2:1)*(this.dpol(b,'smoke')?0.5:1)){b.fire=70;this.call('fire',b);ch=true;continue}
    const cap=this.cap(b);
    if(late&&!b.ab){b.trash=(b.trash||0)+cap*0.005*(this.pol.recycle?0.7:1);if(b.trash>30&&!b.gcall){b.gcall=1;this.call('garb',b)}}
-   if(!b.sick&&cap&&Math.random()<cap*0.000015*(b.cv&&b.cv.health?0.6:1)){b.sick=this.day;this.call('amb',b)}
+   if(!b.sick&&cap&&Math.random()<cap*0.000015*(b.cv&&b.cv.health?0.6:1)*(1+2*(b.pol||0))*(this.wpoll&&ZT[b.zn].k==='R'?1.8:1)){b.sick=this.day;this.call('amb',b)}
    if(b.sick&&this.day-b.sick>80){b.sick=0;this.killOne(b)}
    if(!b.crime&&cap&&Math.random()<cap*0.000012*(b.cv&&b.cv.police?0.35:1.4)*(b.pat&&this.day-b.pat<45?0.5:1)*(this.noJail?1.5:1)*(1+(this.st.unemp||0)/20)){b.crime=this.day;this.yr.crimes++;this.call('police',b)}
    if(b.crime&&this.day-b.crime>60){b.crime=0;b.crimeH=(b.crimeH||0)+1}
    if(b.crimeH&&this.day%60===0)b.crimeH--;
-   if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)||(b.deadT||0)>60){b.bad++;b.why=this.whyBad(b);if(b.bad>45&&!b.ab){this.lose(b.why,b);b.ab=1;ch=true}if(b.ab&&b.bad>150){this.bld.delete(id);ch=true}}
+   if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)||(b.deadT||0)>60){b.bad++;b.why=this.whyBad(b);const soft=b.why==='garbage'||b.why==='garbcap'||b.why==='sewage';if(soft&&b.bad>=80&&b.bad%60===20&&b.lv>1&&!b.ab){b.lv--;ch=true}if(!b.ab&&(soft?b.bad>90&&Math.random()<0.008:b.bad>45)){this.lose(b.why,b);b.ab=1;b.abD=this.day;ch=true}if(b.ab){if(b.abD==null)b.abD=this.day;if(this.day-b.abD>105){this.bld.delete(id);ch=true}}}
    else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.zn==='i'&&!b.sp){b.raw=Math.max(-200,(b.raw??150)-1)}if(ZT[b.zn].k==='C'){b.goods=Math.max(-200,(b.goods??120)-1);const sh=b.goods<=0?1:0;if(sh!==(b.short||0)){b.short=sh;ch=true}}if(!b.short&&b.lv<ZT[b.zn].max&&Math.random()<0.006&&this.lvCap(b)>b.lv){b.lv++;ch=true}}}
   const sp=this.st.pwS-this.st.pwU,sw=this.st.wtS-this.st.wtU;
   const late2=(this.peak||0)>=150,ok2=!late||(this.st.swS-this.st.swU>0.6&&this.st.gbS-this.st.gbU>0.6);
-  if(sp>0.6&&sw>0.6&&ok2&&late2!==undefined){const cand=this.cells.filter(c=>c.d===1&&c.zone&&!c.b&&this.conn.has(c.seg));
-   for(let k=0;k<3+Math.floor(cand.length/60)&&cand.length;k++){const c=cand[Math.floor(Math.random()*cand.length)];if(c.b)continue;const d=this.dem[ZT[c.zone].k];if(d<=0||Math.random()>d+0.15)continue;if(this.tryBuild(c))ch=true}}
+  if(late&&!ok2&&!this.warnSG){this.warnSG=1;(this.alertQ||(this.alertQ=[])).push({k:'sg',t:'人口过了 150，城里开始产生垃圾和污水。',d:'现在垃圾或污水没地方处理：新房子盖得很慢，老房子会慢慢降级，时间长了住户会搬走。在“设施”里建垃圾填埋场和污水排放口（或净水厂）。'})}
+  if(sp>0.6&&sw>0.6&&late2!==undefined){const cand=this.cells.filter(c=>c.d===1&&c.zone&&!c.b&&this.conn.has(c.seg));
+   for(let k=0;k<(ok2?3+Math.floor(cand.length/60):(this.day%3===0?1:0))&&cand.length;k++){const c=cand[Math.floor(Math.random()*cand.length)];if(c.b)continue;const d=this.dem[ZT[c.zone].k];if(d<=0||Math.random()>d+0.15)continue;if(this.tryBuild(c))ch=true}}
   if(ch){this.occupy();this.alloc();this.stats()}
   {for(const g of this.net.segs.values()){if(g.locked||RT[g.type].ped)continue;g.cond=Math.max(0,(g.cond??100)-0.004);if(this.snowing)g.snow=Math.min(1,(g.snow||0)+0.03);else if(g.snow)g.snow=Math.max(0,g.snow-0.05);if(!g.rcall&&((g.cond??100)<50||(g.snow||0)>0.6)){g.rcall=1;this.calls.push({kind:'road',seg:g.id,day:this.day,veh:0})}}}
   if(this.day%10===0){const pend=new Set(this.calls.map(c=>c.kind+'|'+c.bld));for(const b of this.bld.values()){if(b.dead&&!pend.has('hearse|'+b.id))this.call('hearse',b);if((b.trash||0)>30&&!pend.has('garb|'+b.id)){b.gcall=1;this.call('garb',b)}if(b.sick&&!pend.has('amb|'+b.id))this.call('amb',b);if(b.crime&&!pend.has('police|'+b.id))this.call('police',b);if(b.fire&&!pend.has('fire|'+b.id))this.call('fire',b)}}
   this.life();this.syncCit();this.svcDaily();if(this.dis&&this.st.pop>=500&&Math.random()<1/2200){this.disaster(['quake','tornado','flood'][Math.floor(Math.random()*3)]);ch=true}{let g=0,ok=0,sp=0;for(const b of this.bld.values())if(b.zn==='i'&&!b.ab){if(b.sp)sp++;else{g++;if((b.raw??150)>0)ok++}}this.st.gen=g;this.st.spc=sp;this.st.rawOK=g?ok/g:1}
   if(this.day%30===0)this.monthly();
   return ch}
- monthly(){const s=this.st;{let h=0,n=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R'&&!b.ab){h+=this.happyOf(b)*this.cap(b);n+=this.cap(b)}s.happy=n?h/n:0}{const m=mileOf(this.peak||0);if(m>(this.mile||0)){for(let k=(this.mile||0)+1;k<=m;k++){this.money+=MILE[k][2];const un=Object.entries(MREQ).filter(e=>e[1]===k).map(e=>e[0]);this.mileUp={k,un};this.chirp(`我们这里升级成“${MILE[k][1]}”了！`)}this.mile=m}}if(Math.random()<0.7)this.chirpTick();
+ monthly(){const s=this.st;for(const b of this.bld.values())if(ZT[b.zn].k==='R')b.pol=this.pollAt(b);{let h=0,n=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R'&&!b.ab){h+=this.happyOf(b)*this.cap(b);n+=this.cap(b)}s.happy=n?h/n:0}{const m=mileOf(this.peak||0);if(m>(this.mile||0)){for(let k=(this.mile||0)+1;k<=m;k++){this.money+=MILE[k][2];const un=Object.entries(MREQ).filter(e=>e[1]===k).map(e=>e[0]);this.mileUp={k,un};this.chirp(`我们这里升级成“${MILE[k][1]}”了！`)}this.mile=m}}if(Math.random()<0.7)this.chirpTick();
   /* 节日活动：人口过 300 后偶尔举办，十天里游客多 60%，晚上放烟花 */if((!this.fest||this.day>this.fest.until+200)&&s.pop>300&&Math.random()<0.15){const P=[...this.svc.values()].filter(v=>v.conn&&/park|plaza|stadium|tower|wheel|hall/.test(v.type));const at=P.length?P[Math.floor(Math.random()*P.length)]:[...this.bld.values()].find(b=>ZT[b.zn].k==='C');if(at){const N=['音乐节','美食节','灯光节','啤酒节','烟花大会'];this.fest={until:this.day+10,x:at.x,z:at.z,n:N[Math.floor(Math.random()*N.length)]};this.festNew=1;this.chirp(`${this.fest.n}开始啦！大家都出来玩，晚上还有烟花`)}}(this.lossH||(this.lossH=[])).push(this.lossM||{R:{},J:{}});if(this.lossH.length>2)this.lossH.shift();this.lossLast={R:{},J:{}};for(const m of this.lossH)for(const k of['R','J'])for(const w in m[k])this.lossLast[k][w]=(this.lossLast[k][w]||0)+m[k][w];this.lossM={R:{},J:{}};(this.popHist||(this.popHist=[])).push(s.pop);if(this.popHist.length>12)this.popHist.shift();let up=0;const ub={};for(const v of this.svc.values()){const u=svv(v,'up');up+=u;ub[v.type]=(ub[v.type]||0)+u}s.upBy=ub;let rl=0;for(const g of this.net.segs.values())if(!g.locked)rl+=g.len;
   let tr=0,ti=0;for(const L of this.lines.values()){ti+=this.pol.free?0:Math.round(L.riders*2*(L.fare??1));L.rm=L.riders;L.riders=0;const nv=this.lineVeh(L);tr+=L.kind==='bus'||L.kind==='tram'?nv*(L.kind==='tram'?90:60):150+this.lineLen(L)*0.05+Math.max(0,nv-this.lineAuto(L))*120}s.tInc=ti;s.tExp=Math.round(tr);
   const t=this.tax,f=k=>t[k]/9,tz=b=>(t[b.zn]??t[ZT[b.zn].k])/9;{let ir=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R')ir+=this.cap(b)*(2.2+0.6*b.lv)*tz(b);s.iR=Math.round(ir)}{let ic=0,io=0;const cb=1+[...this.svc.values()].filter(v=>SV[v.type].cbonus).length*0.1,ob=1+[...this.svc.values()].filter(v=>SV[v.type].obonus).length*0.1;for(const b of this.bld.values()){const k=ZT[b.zn].k;if(k==='C'){const sp=this.dspec(b,'C');ic+=this.cap(b)*(3+0.8*b.lv)*(sp==='leisure'?1.3:sp==='tour'?1.2:sp==='organic'?1.15:1)*tz(b)/f('C')}else if(k==='O')io+=this.cap(b)*(3.5+b.lv)*(this.dspec(b,'O')==='it'?1.4:1)}s.iC=Math.round(ic*f('C')*cb);s.iO=Math.round(io*f('O')*ob)}{let ii=0;for(const b of this.bld.values())if(b.zn==='i')ii+=this.cap(b)*(2.5+0.6*b.lv);s.iI=Math.round(ii*f('I')*(0.8+0.4*(s.rawOK??1)))}
   s.eRoad=Math.round(rl*0.02);s.eSvc=Math.round(up);s.ePol=Math.round(s.pop*((this.pol.eco?0.25:0)+(this.pol.recycle?0.3:0)));let lp=0;for(const L of this.loans){lp+=L.pay;L.left--}this.loans=this.loans.filter(L=>L.left>0);s.eLoan=Math.round(lp);
-  {let t=0;for(const v of this.svc.values()){if(!v.conn)continue;t+=SV[v.type].tour||{tower:300,stadium:500,univ:80,park:15,plaza:30,port:60}[v.type]||0}for(const b of this.bld.values())if(ZT[b.zn].k==='C'&&b.lv===3)t+=this.dpol(b,'tour')||this.dspec(b,'C')==='tour'?10:5;for(const b of this.bld.values())if(this.dspec(b,'C')==='leisure')t+=1;if(this.lines.size)t*=1.2;if(this.fest&&this.day<=this.fest.until)t*=1.6;s.tour=Math.round(t);s.iT=Math.round(t*4)}
+  {let t=0;for(const v of this.svc.values()){if(!v.conn)continue;t+=SV[v.type].tour||{tower:300,stadium:500,univ:80,park:15,plaza:30,port:60}[v.type]||0}for(const b of this.bld.values())if(ZT[b.zn].k==='C'&&b.lv===3)t+=this.dpol(b,'tour')||this.dspec(b,'C')==='tour'?10:5;for(const b of this.bld.values())if(this.dspec(b,'C')==='leisure')t+=1;if(this.lines.size)t*=1.2;if(this.fest&&this.day<=this.fest.until)t*=1.6;let rooms=0;for(const v of this.svc.values())if(v.conn&&SV[v.type].rooms)rooms+=svv(v,'rooms');t*=1+Math.min(0.5,rooms/2000);s.tour=Math.round(t);s.rooms=rooms;s.stay=Math.min(rooms,Math.round(t*0.6));s.iT=Math.round(t*4+s.stay*3)}
+  {let r=0;for(const v of this.svc.values())if(v.conn&&v.type==='recyc')r+=600*(v.lv||1);s.iRec=r}
   {let g=0;for(const b of this.bld.values()){if(this.dpol(b,'green'))g+=3;if(this.dpol(b,'smoke'))g+=1}s.ePol+=g}
   {let nt=0;for(const v of this.svc.values())if(v.type==='taxi'&&v.conn)nt+=v.lv||1;this.taxiP=Math.min(0.25,nt*0.07);s.iTaxi=Math.round((this.taxiN||0)*4);this.taxiN=0}s.iToll=Math.round((this.traffic&&this.traffic.st.toll||0)*3);if(this.traffic)this.traffic.st.toll=0;
-  s.inc=s.iR+s.iC+s.iI+s.iO+ti+s.iT+s.iToll+(s.iTaxi||0);s.exp=s.eRoad+s.eSvc+Math.round(tr)+s.eLoan+s.ePol;this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
+  s.inc=s.iR+s.iC+s.iI+s.iO+ti+s.iT+s.iToll+(s.iTaxi||0)+(s.iRec||0);s.exp=s.eRoad+s.eSvc+Math.round(tr)+s.eLoan+s.ePol;this.lastNet=s.inc-s.exp;this.money+=this.lastNet}
  /* ---------- 人口为什么减少：记下每次搬走的原因 ---------- */
  whyBad(b){if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return(b.trash||0)>=90?'garbage':'garbcap';if((b.deadT||0)>60)return'dead';if(b.short)return'goods';return'other'}
  lose(why,b){if(b.ab)return;const n=this.cap(b);if(!n)return;const k=ZT[b.zn].k==='R'?'R':'J';const L=this.lossM||(this.lossM={R:{},J:{}});L[k][why]=(L[k][why]||0)+n}
@@ -675,7 +683,7 @@ class City{
  /* ---------- 服务呼叫：等服务车辆上门 ---------- */
  svcDaily(){const S=[...this.svc.values()],jails=S.filter(v=>v.type==='jail'&&v.conn);let full=false;
   for(const v of S){const T=SV[v.type];
-   if(v.type==='clinic'&&v.pat)v.pat=Math.max(0,v.pat-Math.max(0.3,v.pat/12));
+   if((v.type==='clinic'||v.type==='hosp')&&v.pat)v.pat=Math.max(0,v.pat-Math.max(0.3,v.pat/12));
    if(v.type==='police'){if(v.pris)for(const j of jails){const sp=svv(j,'cells')-(j.pris||0);if(sp<=0)continue;const m=Math.min(sp,v.pris);j.pris=(j.pris||0)+m;v.pris-=m;if(!v.pris)break}if(v.pris)v.pris=Math.max(0,v.pris-Math.max(0.1,v.pris/45));if((v.pris||0)>=svv(v,'cells'))full=true;
     if(v.conn&&this.day%20===v.id%20&&(v.out||0)<svv(v,'fleet')/2&&!this.calls.some(c=>c.kind==='patrol'&&c.from===v.id)){const R=svv(v,'rad'),c=[...this.net.segs.values()].filter(g=>!g.locked&&!RT[g.type].ped&&!RT[g.type].hw&&this.conn.has(g.id)&&Math.hypot(g.poly[0].x-v.x,g.poly[0].z-v.z)<R);if(c.length){const g=c[Math.floor(Math.random()*c.length)];this.calls.push({kind:'patrol',seg:g.id,day:this.day,veh:0,from:v.id})}}}
    if(v.type==='jail'&&v.pris)v.pris=Math.max(0,v.pris-Math.max(0.2,v.pris/90));
@@ -693,7 +701,7 @@ class City{
  call(kind,b){this.calls.push({kind,bld:b.id,day:this.day,veh:0})}
  killOne(b){for(const c of this.cit.values())if(c.home===b.id){this.cit.delete(c.id);this.yr.deaths++;b.dead=(b.dead||0)+1;if(b.dead===1)this.call('hearse',b);return}}
  /* 一生：每年长一岁；老人会去世，要灵车接走 */
- life(){if(this.day%360===0){for(const c of this.cit.values()){c.age++;if(c.age===18){const h=this.bld.get(c.home);c.edu=h&&h.cv&&h.cv.edu?(h.cv.uni?2:1):0}}this.lastYr=this.yr;this.yr={births:0,deaths:0,crimes:0}}
+ life(){if(this.day%360===0){for(const c of this.cit.values()){c.age++;if(c.age===18){const h=this.bld.get(c.home),v=h&&h.cv||{};c.edu=v.edu?(v.uni&&v.hs?3:v.hs?2:1):0}}this.lastYr=this.yr;this.yr={births:0,deaths:0,crimes:0}}
   for(const c of this.cit.values()){if(c.age<70)continue;if(Math.random()<0.000025*(c.age-69)){const b=this.bld.get(c.home);this.cit.delete(c.id);this.yr.deaths++;if(b){b.dead=(b.dead||0)+1;if(b.dead===1)this.call('hearse',b)}}}
   const onW=this.onWay();for(const b of this.bld.values())if(b.dead){if(onW.has('hearse|'+b.id))continue;b.deadT=(b.deadT||0)+1;if(b.deadT>60)b.bad+=1}else b.deadT=0}
  gapFor(seg){const net=this.net,g=net.segs.get(seg);if(!g)return null;const comp=new Set(),st=[g.a];comp.add(g.a);while(st.length){const id=st.pop();for(const sid of net.nodes.get(id).segs){const s=net.segs.get(sid);if(RT[s.type].ped)continue;const o=s.a===id?s.b:s.a;if(!comp.has(o)){comp.add(o);st.push(o)}}}
@@ -724,7 +732,7 @@ class City{
   for(const c of C.values()){const b=this.bld.get(c.home);if(!b||ZT[b.zn].k!=='R'){C.delete(c.id);continue}(homes.get(b.id)||homes.set(b.id,[]).get(b.id)).push(c)}
   for(const b of this.bld.values()){if(ZT[b.zn].k!=='R')continue;const want=this.cap(b),have=homes.get(b.id)||[];
    if(have.length>want){for(const c of have.slice(want))C.delete(c.id)}
-   else for(let k=have.length;k<want;k++){const id=this.cid++,r=hash01(id*3.7);let age=r<0.18?Math.floor(r/0.18*18):r<0.86?18+Math.floor((r-0.18)/0.68*47):65+Math.floor((r-0.86)/0.14*25);if(this.day>0&&have.length+k>=2&&Math.random()<0.3){age=0;this.yr.births++}const cv=b.cv||{},edu=age<18?0:cv.edu?(cv.uni?2:1):hash01(id*9.1)<0.4?1:0;C.set(id,{id,home:b.id,age,job:0,edu})}}
+   else for(let k=have.length;k<want;k++){const id=this.cid++,r=hash01(id*3.7);let age=r<0.18?Math.floor(r/0.18*18):r<0.86?18+Math.floor((r-0.18)/0.68*47):65+Math.floor((r-0.86)/0.14*25);if(this.day>0&&have.length+k>=2&&Math.random()<0.3){age=0;this.yr.births++}const cv=b.cv||{},edu=age<18?0:cv.edu?(cv.uni&&cv.hs?3:cv.hs?2:1):hash01(id*9.1)<0.4?1:0;C.set(id,{id,home:b.id,age,job:0,edu})}}
   const slots=new Map();for(const b of this.bld.values()){if(ZT[b.zn].k==='R'||b.ab)continue;slots.set(b.id,{b,left:this.cap(b)})}
   for(const c of C.values())if(c.job){const sl=slots.get(c.job);if(!sl||sl.left<=0||c.age<18||c.age>=65)c.job=0;else sl.left--}
   const open=[...slots.values()].filter(x=>x.left>0);let adults=0,emp=0,kids=0,stu=0,old=0;const W=[],A=[];
@@ -733,9 +741,9 @@ class City{
     if(best){c.job=best.b.id;best.left--;if(best.left<=0)open.splice(open.indexOf(best),1)}}
    if(c.job){emp++;W.push(c.id)}}
   for(const sl of slots.values())sl.b.wk=this.cap(sl.b)-sl.left;
-  {const E=new Map(),add=(id,c)=>{let o=E.get(id);if(!o)E.set(id,o=[0,0,0]);o[0]++;if(c.edu>=1)o[1]++;if(c.edu>=2)o[2]++};for(const c of C.values()){if(c.age<18)continue;add('h'+c.home,c);if(c.job)add('w'+c.job,c)}
-   for(const b of this.bld.values()){const h=E.get('h'+b.id),w=E.get('w'+b.id);b.eduR=h?h[1]/h[0]:0;b.eduR2=h?h[2]/h[0]:0;b.eduW=w?w[1]/w[0]:0;b.eduW2=w?w[2]/w[0]:0}}
-  let ed=0;for(const c of C.values())if(c.age>=18&&c.edu)ed++;this.workers=W;this.citArr=A;Object.assign(this.st,{adults,emp,kids,stu,old,edu:adults+old?Math.round(ed/(adults+old)*100):0,unemp:adults?Math.round((adults-emp)/adults*100):0})}
+  {const E=new Map(),add=(id,c)=>{let o=E.get(id);if(!o)E.set(id,o=[0,0,0,0]);o[0]++;if(c.edu>=1)o[1]++;if(c.edu>=3)o[2]++;if(c.edu>=2)o[3]++};for(const c of C.values()){if(c.age<18)continue;add('h'+c.home,c);if(c.job)add('w'+c.job,c)}
+   for(const b of this.bld.values()){const h=E.get('h'+b.id),w=E.get('w'+b.id);b.eduR=h?h[1]/h[0]:0;b.eduR2=h?h[2]/h[0]:0;b.eduRh=h?h[3]/h[0]:0;b.eduW=w?w[1]/w[0]:0;b.eduW2=w?w[2]/w[0]:0}}
+  let ed=0,eh=0,eu=0;for(const c of C.values())if(c.age>=18){if(c.edu)ed++;if(c.edu>=2)eh++;if(c.edu>=3)eu++}this.st.eduH=adults+old?Math.round(eh/(adults+old)*100):0;this.st.eduU=adults+old?Math.round(eu/(adults+old)*100):0;this.workers=W;this.citArr=A;Object.assign(this.st,{adults,emp,kids,stu,old,edu:adults+old?Math.round(ed/(adults+old)*100):0,unemp:adults?Math.round((adults-emp)/adults*100):0})}
  /* ---------- 片区和政策 ---------- */
  dkey(p){return Math.floor(p.x/24)+','+Math.floor(p.z/24)}
  distOf(p){const id=this.dgrid.get(this.dkey(p));return id?this.dists.get(id):null}
@@ -746,7 +754,7 @@ class City{
   for(const d of[...this.dists.values()])if(![...this.dgrid.values()].includes(d.id))this.dists.delete(d.id);return n}
  /* 污染、噪音（给信息图层和地价用） */
  pollAt(b){let v=0;for(const o of this.bld.values()){if(o.zn!=='i'||o===b)continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<120)v+=o.lv*(1-d/120)*(o.sp==='oil'||o.sp==='ore'?1.5:1)}
-  for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='coal'&&d<300)v+=6*(1-d/300);if(s.type==='oil'&&d<220)v+=3.5*(1-d/220);if(s.type==='dump'&&d<200)v+=4*(1-d/200);if(s.type==='sewer'&&d<120)v+=2*(1-d/120);if(s.type==='incin'&&d<320)v+=7*(1-d/320)}return clamp(v/8*this.treeF(b),0,1)}
+  for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='coal'&&d<300)v+=6*(1-d/300);if(s.type==='oil'&&d<220)v+=3.5*(1-d/220);if(s.type==='dump'&&d<200)v+=4*(1-d/200);if(s.type==='sewer'&&d<120)v+=2*(1-d/120);if(s.type==='incin'&&d<320)v+=7*(1-d/320);if(s.type==='recyc'&&d<100)v+=1*(1-d/100)}return clamp(v/8*this.treeF(b),0,1)}
  treeF(b){if(!this.props||!this.props.length)return 1;let n=0;for(const q of this.props)if(q.t==='tree'&&Math.abs(q.x-b.x)<50&&Math.abs(q.z-b.z)<50)n++;return Math.max(0.5,1-n*0.05)}
  noiseAt(b){let v=0;const h=this.nearSeg(b,70,false);if(h){const t=h.s.type;v+=RT[t].hw?4*(1-h.d/70):t==='avenue'?1.2*(1-h.d/40):RT[t].lanes>=4?2*(1-h.d/40):0.5*(1-h.d/20)}
   for(const o of this.bld.values()){if(o===b)continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<50&&(ZT[o.zn].k==='C'||o.zn==='i'))v+=0.6*(1-d/50)*(this.dspec(o,'C')==='leisure'?2:1)}for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='stadium'&&d<220)v+=3;if(s.type==='airport'&&d<500)v+=5*(1-d/500)}return clamp(v/6*this.treeF(b),0,1)}
