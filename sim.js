@@ -426,6 +426,10 @@ class Net{
   for(const s of this.segs.values())if(s.locked&&distPoly(c,s.poly).d<r+12)return{ok:false,reason:'城际公路上不能建环岛'};
   const n=6,f=1/Math.cos(Math.PI/n),cs=[];for(let k=0;k<n;k++){const a0=off-k*Math.PI*2/n,a1=off-(k+1)*Math.PI*2/n,am=(a0+a1)/2;cs.push([{x:c.x+r*Math.cos(a0),z:c.z+r*Math.sin(a0)},{x:c.x+r*f*Math.cos(am),z:c.z+r*f*Math.sin(am)},{x:c.x+r*Math.cos(a1),z:c.z+r*Math.sin(a1)}])}
   const P=cs[0][0],R=this.planBuild(cs,rtp,{x:P.x,z:P.z},{x:P.x,z:P.z},0);R.round={c,r};return R}
+ /* 圆形路：点圆心、再点圆边，修一整圈（不拆圈里的路，和别的路交叉的地方自动变成路口） */
+ planCircle(c,r,rtp,lv){if(r<25)return{ok:false,curves:[],reason:'圆太小了（半径至少 25 米）'};let off=0;for(let k=0;k<24;k++){const P={x:c.x+r*Math.cos(off),z:c.z+r*Math.sin(off)};if(!this.pick(P,8))break;off+=0.13}
+  const n=Math.max(6,Math.ceil(2*Math.PI*r/70)),f=1/Math.cos(Math.PI/n),cs=[];for(let k=0;k<n;k++){const a0=off-k*Math.PI*2/n,a1=off-(k+1)*Math.PI*2/n,am=(a0+a1)/2;cs.push([{x:c.x+r*Math.cos(a0),z:c.z+r*Math.sin(a0)},{x:c.x+r*f*Math.cos(am),z:c.z+r*f*Math.sin(am)},{x:c.x+r*Math.cos(a1),z:c.z+r*Math.sin(a1)}])}
+  const P=cs[0][0],R=this.planBuild(cs,rtp,{x:P.x,z:P.z},{x:P.x,z:P.z},lv||0);R.curves=R.curves||cs;R.cs=cs;return R}
  applyRound(R){if(!this.applyPlan(R))return false;const{c,r}=R.round;
   for(const s of[...this.segs.values()]){if(s.locked||s.lv)continue;const m=s.poly[Math.floor(s.poly.length/2)];if(Math.hypot(m.x-c.x,m.z-c.z)<r-2)this.removeSeg(s.id)}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
