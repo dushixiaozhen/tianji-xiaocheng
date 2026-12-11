@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">天际小城</string>
+    <!-- 游戏地址：装到阿里云以后改成阿里云的地址，再重新打包 -->
+    <string name="game_url">https://dushixiaozhen.github.io/tianji-xiaocheng/?app=1</string>
+</resources>

@@ -156,7 +156,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=121121305"></script>
+<script src="sim.js?v=121121343"></script>
 <script>
 {
 function main(){
@@ -565,7 +565,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121121305';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121121343';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -943,12 +943,12 @@ function drawTrains(){drawLights();drawPeople();const show=tool==='pt'||flowOn,t
 /* ================= 触控 ================= */
 /* 横屏全屏：第一次点屏幕时尝试进入全屏并锁定横屏（安卓和套壳应用里有效；苹果浏览器不支持锁定，会按手机方向显示） */
 let landOn=true;try{landOn=localStorage.getItem('tianji-land')!=='0'}catch(e){}
-const standalone=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const inApp=/TianjiApp/.test(navigator.userAgent)||/[?&]app=1/.test(location.search);const standalone=()=>inApp||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 function installHelp(){if(standalone()){toast('现在已经是全屏模式了');return}if(instEv){instEv.prompt();instEv.userChoice.then(r=>{if(r.outcome==='accepted')toast('已添加到桌面：以后从桌面图标打开就是全屏横屏');instEv=null});return}
  const ios=/iPhone|iPad/.test(navigator.userAgent);modal(`<h2>全屏玩：添加到桌面</h2>${ios?'<p>1. 用 Safari 打开这个网址</p><p>2. 点底部的「分享」按钮（方框加向上箭头）</p><p>3. 选「添加到主屏幕」</p><p>以后从桌面的「天际小城」图标打开，就没有网址栏了。</p>':'<p>1. 用 <b>Chrome</b> 打开这个网址（手机自带浏览器很多不支持全屏）</p><p>2. 点右上角「⋮」菜单</p><p>3. 选「添加到主屏幕」或「安装应用」</p><p>以后从桌面的「天际小城」图标打开，就是全屏横屏，没有网址栏。</p>'}<div class="brow"><button class="big" id="go">知道了</button></div>`);$('#go').onclick=closeM}
-function goLand(){if(!landOn)return;const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=rq&&!document.fullscreenElement?rq.call(d):null;Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+function goLand(){if(!landOn||inApp)return;const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=rq&&!document.fullscreenElement?rq.call(d):null;Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
 document.addEventListener('pointerdown',goLand,{once:true});
 setTimeout(()=>{if(standalone()||!/Android/.test(navigator.userAgent))return;let sh=null;try{sh=localStorage.getItem('tianji-inst')}catch(e){}if(sh)return;setTimeout(()=>{if(document.fullscreenElement||standalone())return;try{localStorage.setItem('tianji-inst','1')}catch(e){}if($('#modal').style.display&&$('#modal').style.display!=='none')return;installHelp()},4000)},1000);
 let rotOn=true;try{rotOn=localStorage.getItem('tianji-rot')!=='0'}catch(e){}

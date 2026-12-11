@@ -1,0 +1,28 @@
+name: 打包安卓安装包
+on:
+  push:
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: 编译
+        working-directory: android
+        run: gradle assembleRelease --no-daemon
+      - name: 放到网站上
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk tianji.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add tianji.apk
+          git commit -m "Build Android APK [skip ci]" || exit 0
+          git pull --rebase -q origin ${GITHUB_REF_NAME}
+          git push origin HEAD:${GITHUB_REF_NAME}
