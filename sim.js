@@ -521,6 +521,11 @@ const SV={
  cargoair:{n:'货运机场',w:10,d:6,cost:120000,up:2000,cargo:1,d2:'进出口更快，工业收入 +10%；有噪音'},
  post:{n:'邮局',w:2,d:3,cost:9000,up:250,rad:900,cv:'mail',d2:'邮车上门收寄信件；信件堆着住户和商店都不高兴'},
  postsort:{n:'邮件分拣中心',w:4,d:4,cost:30000,up:700,d2:'全城的邮件在这里分拣：邮车更多，信件处理更快'},
+ cablest:{n:'缆车站',w:2,d:2,cost:12000,up:300,hide:1,d2:'缆车线路的车站，缆车在空中直线走，能翻山过河'},
+ blimpst:{n:'飞艇站',w:3,d:3,cost:20000,up:400,hide:1,tour:120,d2:'飞艇线路的车站，飞艇在空中慢慢飞，游客喜欢'},
+ icbus:{n:'城际大巴站',w:4,d:3,cost:16000,up:300,tour:260,d2:'从外地来的大巴：游客更多，住户也能坐大巴出城'},
+ hub:{n:'换乘枢纽',w:4,d:4,cost:40000,up:700,d2:'附近 200 米内的各条线路换乘方便，坐公交地铁的人更多'},
+ depot:{n:'公交车库',w:4,d:3,cost:12000,up:250,d2:'公交、无轨电车、有轨电车从这里发车；没有车库，这些线路的车少、等得久'},
  pier:{n:'轮渡码头',w:2,d:2,cost:5000,up:150,pier:1,hide:1,d2:'轮渡线路的码头'}
 };
 const RNP='人民建设解放中山和平胜利友谊光明幸福文化青年东风长江黄河新华朝阳振兴迎宾滨河海滨春晓金桥银杏梧桐松林竹园望江',RNS={hw:'高速',big:'大道',exp:'快速路',avenue:'大道',main:'路',small:'街',one:'路',path:'步道',gravel:'小道'};
@@ -534,14 +539,14 @@ const SPEC={R:{eco:{n:'自给自足住宅',d:'用电用水少 30%，地价 +3'}}
 const PROPS={tree:{n:'种树',cost:30,d:'降低噪音和污染，地价 +'},lamp:{n:'路灯',cost:80,d:'地价 +'},bench:{n:'长椅',cost:60,d:'地价 +'},flower:{n:'花坛',cost:100,d:'地价 +'},statue:{n:'雕像',cost:2000,d:'地价 ++'},fount:{n:'喷泉',cost:3000,d:'地价 ++'}};
 /* 里程碑（和都市天际线一样，按人口最高纪录升级，解锁新东西并发奖金） */
 const MILE=[[0,'小村庄',0],[300,'小镇',8000],[800,'热闹小镇',15000],[1500,'小城市',30000],[3000,'城市',60000],[6000,'大城市',120000],[12000,'都市',250000],[25000,'大都市',500000],[50000,'超级都市',1000000]];
-const MREQ={sawmill:2,flour:2,refine:2,smelter:2,whouse:2,lux:4,cargost:3,cargoair:5,post:3,postsort:4,high:1,hotel:2,hosp:3,wtreat:3,recyc:3,oil:1,solar:2,hydro:3,nuclear:5,roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,univ:3,incin:3,heli:3,stadium:3,train:4,port:2,mono:5,airport:5};
+const MREQ={cablest:3,blimpst:4,icbus:2,hub:3,sawmill:2,flour:2,refine:2,smelter:2,whouse:2,lux:4,cargost:3,cargoair:5,post:3,postsort:4,high:1,hotel:2,hosp:3,wtreat:3,recyc:3,oil:1,solar:2,hydro:3,nuclear:5,roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,univ:3,incin:3,heli:3,stadium:3,train:4,port:2,mono:5,airport:5};
 const mileOf=p=>{let k=0;for(let i=0;i<MILE.length;i++)if(p>=MILE[i][0])k=i;return k};
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
 const FLEET={post:6,postsort:12,hosp:8,recyc:8,fire:5,police:5,clinic:4,dump:10,cem:4,roadm:5,crem:5,incin:12,heli:2},CALLSV={mail:'post',fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem',road:'roadm',patrol:'police'},ALTSV={post:['postsort'],cem:['crem'],dump:['incin','recyc'],clinic:['hosp']};
 const LVM=[1,1,2,3.5],LVR=[1,1,1.5,2.1];
 /* 设施升级：等级 1~3，产能、覆盖、车辆都变多 */
 /* 部门预算（和都市天际线一样 50%~150%）：影响维护费、产能、覆盖范围和车辆数 */
-const DEPT={sawmill:'ind',flour:'ind',refine:'ind',smelter:'ind',lux:'ind',whouse:'ind',cargost:'trans',cargoair:'trans',post:'post',postsort:'post',high:'edu',hosp:'health',wtower:'water',wtreat:'water',recyc:'garb',hotel:'park',oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通',ind:'工业',post:'邮政'};let BUD={};
+const DEPT={cablest:'trans',blimpst:'trans',icbus:'trans',hub:'trans',depot:'trans',sawmill:'ind',flour:'ind',refine:'ind',smelter:'ind',lux:'ind',whouse:'ind',cargost:'trans',cargoair:'trans',post:'post',postsort:'post',high:'edu',hosp:'health',wtower:'water',wtreat:'water',recyc:'garb',hotel:'park',oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通',ind:'工业',post:'邮政'};let BUD={};
 const bf=v=>(BUD[DEPT[v.type]]??100)/100;
 const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b=bf(v);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage'].includes(k)?b:1))};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
@@ -820,25 +825,29 @@ class City{
   for(const o of this.stops.values())if(Math.hypot(o.x-q.x,o.z-q.z)<40)return{ok:false,reason:'离别的公交站太近'};
   return{ok:true,b:{kind:'bus',x:q.x,z:q.z,seg:s.id,side,ang:Math.atan2(tg.x,tg.z)}}}
  addStop(b){const st={id:this.bid++,...b};this.stops.set(st.id,st);return st}
- stopNodes(){const K={metro:'metro',pier:'ferry',train:'train',mono:'mono'};return[...this.stops.values()].concat([...this.svc.values()].filter(v=>K[v.type]).map(v=>({id:v.id,kind:K[v.type],x:v.x,z:v.z})))}
+ stopNodes(){const K={metro:'metro',pier:'ferry',train:'train',mono:'mono',cablest:'cable',blimpst:'blimp'};return[...this.stops.values()].concat([...this.svc.values()].filter(v=>K[v.type]).map(v=>({id:v.id,kind:K[v.type],x:v.x,z:v.z})))}
  stopAt(p,kind,r){let best=null,bd=r;for(const o of this.stopNodes()){if(o.kind!==kind)continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=o}}return best}
  stopPos(id){return this.stops.get(id)||this.svc.get(id)}
- lineLen(L){let d=0;for(let i=0;i<L.stops.length;i++){const a=this.stopPos(L.stops[i]),b=this.stopPos(L.stops[(i+1)%L.stops.length]);if(a&&b)d+=Math.hypot(a.x-b.x,a.z-b.z)}return d}
+ legPts(L,i){const a=this.stopPos(L.stops[i]),b=this.stopPos(L.stops[(i+1)%L.stops.length]);if(!a||!b)return null;const v=L.via&&L.via[i];return v&&v.length?[a,...v,b]:[a,b]}
+ legLen(L,i){const P=this.legPts(L,i);if(!P)return 0;let d=0;for(let k=1;k<P.length;k++)d+=Math.hypot(P[k].x-P[k-1].x,P[k].z-P[k-1].z);return d}
+ lineLen(L){let d=0;for(let i=0;i<L.stops.length;i++)d+=this.legLen(L,i);return d}
  lineAuto(L){return L.kind==='bus'||L.kind==='tram'?clamp(Math.round(this.lineLen(L)/(L.kind==='tram'?600:500)),1,6):clamp(Math.round(this.lineLen(L)/700),1,4)}
  lineVeh(L){return L.nv||this.lineAuto(L)}
- lineAttr(L){const f=L.fare??1,v=this.lineVeh(L)/this.lineAuto(L);return clamp((f<=0.5?1.15:f<=1?1:f<=1.5?0.85:0.7)*clamp(0.85+0.15*v,0.85,1.25),0.5,1.4)}
+ hasSvc(t){for(const v of this.svc.values())if(v.type===t&&v.conn)return true;return false}
+ nearHub(o,r){for(const v of this.svc.values())if(v.type==='hub'&&v.conn&&Math.hypot(v.x-o.x,v.z-o.z)<(r||200))return true;return false}
+ lineAttr(L){const f=L.fare??1,v=this.lineVeh(L)/this.lineAuto(L),road=L.kind==='bus'||L.kind==='tram',dep=!road||this.hasSvc('depot')?1:0.75,hub=L.stops.some(id=>{const o=this.stopPos(id);return o&&this.nearHub(o)})?1.1:1;return dep*hub*clamp((f<=0.5?1.15:f<=1?1:f<=1.5?0.85:0.7)*clamp(0.85+0.15*v,0.85,1.25),0.5,1.4)}
  addLine(kind,ids){const used=new Set([...this.lines.values()].map(l=>l.color));const PAL=['#e8423f','#2f7de1','#f2a71b','#2bb673','#9b59d0','#ff7aa8','#14b8c4','#8c6239'];const color=PAL.find(c=>!used.has(c))||PAL[this.lines.size%PAL.length];
   const L={id:this.bid++,kind,stops:ids.slice(),color,riders:0,rm:0,no:1+[...this.lines.values()].filter(l=>l.kind===kind).length};this.lines.set(L.id,L);this.money-=this.lineCost(L);return L}
  estLine(kind,ids){let pR=0,pJ=0,tR=0,tJ=0;const near=b=>ids.some(id=>{const o=this.stopPos(id);return o&&Math.hypot(o.x-b.x,o.z-b.z)<=320});
   for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R'){tR+=n;if(near(b))pR+=n}else{tJ+=n;if(near(b))pJ+=n}}
   const p=kind==='metro'?0.6:0.42;return{pR,pJ,share:tR&&tJ?Math.round(pR/tR*pJ/tJ*p*100):0}}
- lineCost(L){return L.kind==='metro'?Math.round(this.lineLen(L)*40):L.kind==='train'?Math.round(this.lineLen(L)*30):L.kind==='mono'?Math.round(this.lineLen(L)*35):L.kind==='tram'?Math.round(this.lineLen(L)*15*(1-this.tramShare(L))):0}
+ lineCost(L){return L.kind==='cable'?Math.round(this.lineLen(L)*25):L.kind==='blimp'?Math.round(this.lineLen(L)*8):L.sub==='trolley'?Math.round(this.lineLen(L)*10):L.kind==='metro'?Math.round(this.lineLen(L)*40):L.kind==='train'?Math.round(this.lineLen(L)*30):L.kind==='mono'?Math.round(this.lineLen(L)*35):L.kind==='tram'?Math.round(this.lineLen(L)*15*(1-this.tramShare(L))):0}
  tramShare(L){let n=0,t=0;for(const id of L.stops){const st=this.stops.get(id);if(!st)continue;t++;const g=this.net.segs.get(st.seg);if(g&&RT[g.type].tram)n++}return t?n/t:0}
  removeLine(id){this.lines.delete(id);if(this.traffic)this.traffic.veh=this.traffic.veh.filter(v=>v.line!==id)}
  removeStop(id){this.stops.delete(id);for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>x!==id);if(L.stops.length<2)this.lines.delete(L.id)}}
  fixStops(){for(const[id,o]of this.stops){const ns=this.nearSeg(o,12,true);if(!ns){this.removeStop(id);continue}o.seg=ns.s.id}
   for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>this.stopPos(x));if(L.stops.length<2)this.lines.delete(L.id)}}
- serialize(){return{fest:this.fest||null,daily:this.daily||null,ts:Date.now(),mile:this.mile||0,ch:(this.chirps||[]).slice(0,20),ua:this.unlockAll?1:0,pr:this.props.map(q=>[q.t,Math.round(q.x*10)/10,Math.round(q.z*10)/10,Math.round(q.a*100)/100]),tr:[...TERR.entries()].filter(e=>Math.abs(e[1])>0.05).map(([k,v])=>[k,Math.round(v*100)/100]),pol:this.pol,tax:this.tax,bud:this.bud,loans:this.loans,peak:this.peak||0,net:this.net.serialize(),stops:[...this.stops.values()].map(o=>[o.id,+o.x.toFixed(1),+o.z.toFixed(1),o.side,+o.ang.toFixed(3)]),lines:[...this.lines.values()].map(L=>[L.id,L.kind,L.stops,L.color,L.no,L.rm,L.nv||0,L.fare??1]),day:this.day,money:Math.round(this.money),ln:this.lastNet,bid:this.bid,
+ serialize(){return{fest:this.fest||null,daily:this.daily||null,ts:Date.now(),mile:this.mile||0,ch:(this.chirps||[]).slice(0,20),ua:this.unlockAll?1:0,pr:this.props.map(q=>[q.t,Math.round(q.x*10)/10,Math.round(q.z*10)/10,Math.round(q.a*100)/100]),tr:[...TERR.entries()].filter(e=>Math.abs(e[1])>0.05).map(([k,v])=>[k,Math.round(v*100)/100]),pol:this.pol,tax:this.tax,bud:this.bud,loans:this.loans,peak:this.peak||0,net:this.net.serialize(),stops:[...this.stops.values()].map(o=>[o.id,+o.x.toFixed(1),+o.z.toFixed(1),o.side,+o.ang.toFixed(3)]),lines:[...this.lines.values()].map(L=>[L.id,L.kind,L.stops,L.color,L.no,L.rm,L.nv||0,L.fare??1,L.via||0,L.sub||0]),day:this.day,money:Math.round(this.money),ln:this.lastNet,bid:this.bid,
   z:this.cells.filter(c=>c.zone).map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),c.zone]),
   b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150,Math.round(b.trash||0),b.dead||0]),ach:this.ach,tut:this.tut,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
   s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D,s.lv||1,Math.round(s.used||0),s.extra||0,Math.round(s.fill||0),Math.round(s.pat||0),Math.round(s.pris||0),s.empty||0])}}
@@ -846,7 +855,7 @@ class City{
   C.cells=(o.z||[]).map(([x,z,zone])=>({x,z,zone}));
   for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab,goods,sp,raw,trash,dead]of o.b||[]){const b={id,zn,lv,x,z,ang,W,D,v,bad,ab,goods:goods??120,short:(goods??120)<=0?1:0,conn:1,pw:1,wt:1};if(trash)b.trash=trash;if(dead)b.dead=dead;if(sp)b.sp=sp;if(zn==='i'&&!sp)b.raw=raw??150;C.bld.set(id,b)}C.ach=o.ach||[];C.tut=o.tut||0;C.rounds=o.rounds||0;C.dis=o.dis??1;for(const d of o.dists||[])C.dists.set(d.id,d);C.dgrid=new Map(o.dgrid||[]);
   for(const[id,type,x,z,ang,W,D,lv,used,extra,fill,pat,pris,empty]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0,extra:extra||0,fill:fill||0,pat:pat||0,pris:pris||0,empty:empty||0});
-  for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare]of o.lines||[])C.lines.set(id,{id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1});
+  for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare,via,sub]of o.lines||[]){const L={id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1};if(via)L.via=via;if(sub)L.sub=sub;C.lines.set(id,L)}
   C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);return C}
  static fresh(){const C=new City(Net.fresh());C.regen();C.traffic=new Traffic(C);return C}
 }
@@ -988,21 +997,21 @@ class Traffic{
  entFor(p){const C=this.city,net=C.net;let best=this.ent,bd=Infinity;const sg=p&&(p.seg||(p.id&&C.bld.get(p.id)&&C.bld.get(p.id).seg));for(const[id,comp]of C.entComp||[]){if(sg&&!comp.has(sg))continue;const n=net.nodes.get(id);if(!n)continue;const d=p?Math.hypot(n.x-(p.x||0),n.z-(p.z||0)):0;if(d<bd){bd=d;best=id}}return best}
  outFor(b){let best={node:this.entFor(b)},bd=Infinity;const net=this.city.net;const en=net.nodes.get(best.node);if(en&&b)bd=Math.hypot(en.x-b.x,en.z-b.z);for(const v of this.city.svc.values()){if(!SV[v.type]||!(v.type==='port'||SV[v.type].cargo)||!v.conn)continue;const d=b?Math.hypot(v.x-b.x,v.z-b.z):0;if(d<bd){const P=this.posOnSeg(v);if(P){bd=d;best=P}}}return best}
  tryTransit(a,b){let best=null,bp=0;for(const L of this.city.lines.values()){let da=Infinity,db=Infinity;for(const id of L.stops){const o=this.city.stopPos(id);if(!o)continue;da=Math.min(da,Math.hypot(o.x-a.x,o.z-a.z));db=Math.min(db,Math.hypot(o.x-b.x,o.z-b.z))}
-   if(da>320||db>320)continue;let p=L.kind==='train'?0.62:L.kind==='mono'?0.55:L.kind==='metro'?0.6:L.kind==='tram'?0.52:L.kind==='ferry'?0.5:0.42;if(L.kind==='bus'||L.kind==='tram')p*=clamp(L.sr??1,0.3,1);p*=this.city.lineAttr(L);if(this.city.pol&&this.city.pol.free)p+=0.15;if(p>bp){bp=p;best=L}}
+   if(da>320||db>320)continue;let p=L.kind==='train'?0.62:L.kind==='mono'?0.55:L.kind==='metro'?0.6:L.kind==='tram'?0.52:L.kind==='ferry'?0.5:L.kind==='cable'?0.5:L.kind==='blimp'?0.4:L.sub==='trolley'?0.47:0.42;if(L.kind==='bus'||L.kind==='tram')p*=clamp(L.sr??1,0.3,1);p*=this.city.lineAttr(L);if(this.city.pol&&this.city.pol.free)p+=0.15;if(p>bp){bp=p;best=L}}
   if(!best){/* 换乘：起点附近的线和终点附近的线有相近的车站 */const near=(L,p)=>{let m=Infinity;for(const id of L.stops){const o=this.city.stopPos(id);if(o)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z))}return m};
    const LA=[...this.city.lines.values()].filter(L=>near(L,a)<=320),LB=[...this.city.lines.values()].filter(L=>near(L,b)<=320);
    for(const L1 of LA)for(const L2 of LB){if(L1===L2)continue;let link=false;for(const i of L1.stops){const o=this.city.stopPos(i);if(!o)continue;for(const j of L2.stops){const q=this.city.stopPos(j);if(q&&Math.hypot(o.x-q.x,o.z-q.z)<120){link=true;break}}if(link)break}
-    if(link&&Math.random()<0.3){L1.riders++;L2.riders++;this.st.transit=(this.st.transit||0)+1;this.st.transfer=(this.st.transfer||0)+1;return true}}}
+    if(link&&Math.random()<([...this.city.svc.values()].some(v=>v.type==='hub'&&v.conn)?0.55:0.3)){L1.riders++;L2.riders++;this.st.transit=(this.st.transit||0)+1;this.st.transfer=(this.st.transfer||0)+1;return true}}}
   if(best&&Math.random()<bp){let ns=null,nd=Infinity;for(const id of best.stops){const o=this.city.stopPos(id);if(!o)continue;const d=Math.hypot(o.x-a.x,o.z-a.z);if(d<nd){nd=d;ns=id}}if(ns)this.wait.set(ns,Math.min(40,(this.wait.get(ns)||0)+1));best.riders++;this.st.transit=(this.st.transit||0)+1;return true}return false}
  transitTick(dt){const C=this.city,net=C.net;
   for(const L of C.lines.values()){if(L.kind==='bus'||L.kind==='tram'){const want=C.lineVeh(L);L.buses=want;const have=this.veh.filter(v=>v.line===L.id);
     for(let k=have.length;k<want;k++){const si=(k*Math.max(1,Math.floor(L.stops.length/want)))%L.stops.length,st=C.stops.get(L.stops[si]);if(!st||!net.segs.get(st.seg))break;const A=this.stopOn(st);if(!A)break;this.busLeg({id:this.vid++,type:'bus',line:L.id,purpose:'bus',col:0,len:L.kind==='tram'?20:12,v:0,wait:0,lane:0,born:this.t,next:(si+1)%L.stops.length},A)}
     let sr=0,n=0;for(const v of have){if(v.dwell>0)continue;const s=net.segs.get(v.path[v.i].seg);if(s){sr+=v.v/this.spd(s);n++}}if(n)L.sr=(L.sr??1)*0.98+0.02*Math.min(1,sr/n*1.6)}
    else{L.trains=L.trains||[];const want=C.lineVeh(L);while(L.trains.length<want)L.trains.push({p:L.trains.length/want*L.stops.length,dw:0});L.trains.length=want;
-    for(const tr of L.trains){if(tr.dw>0){tr.dw-=dt;continue}const i=Math.floor(tr.p)%L.stops.length,a=C.stopPos(L.stops[i]),b=C.stopPos(L.stops[(i+1)%L.stops.length]);if(!a||!b)continue;const d=Math.max(1,Math.hypot(a.x-b.x,a.z-b.z));
-     const np=tr.p+dt*22*SIMSPD/d;if(Math.floor(np)>Math.floor(tr.p)){tr.dw=3;const sid=L.stops[Math.floor(np)%L.stops.length];this.wait.set(sid,Math.max(0,(this.wait.get(sid)||0)-60))}tr.p=np%L.stops.length}}}
+    for(const tr of L.trains){if(tr.dw>0){tr.dw-=dt;continue}const i=Math.floor(tr.p)%L.stops.length;if(!C.legPts(L,i))continue;const d=Math.max(1,C.legLen(L,i));
+     const np=tr.p+dt*(L.kind==='blimp'?10:L.kind==='cable'?14:22)*SIMSPD/d;if(Math.floor(np)>Math.floor(tr.p)){tr.dw=3;const sid=L.stops[Math.floor(np)%L.stops.length];this.wait.set(sid,Math.max(0,(this.wait.get(sid)||0)-60))}tr.p=np%L.stops.length}}}
   this.veh=this.veh.filter(v=>v.type!=='bus'||C.lines.has(v.line))}
- trainPos(L,tr){const C=this.city,i=Math.floor(tr.p)%L.stops.length,a=C.stopPos(L.stops[i]),b=C.stopPos(L.stops[(i+1)%L.stops.length]);if(!a||!b)return null;const f=tr.p-Math.floor(tr.p);return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,ang:Math.atan2(b.x-a.x,b.z-a.z)}}
+ trainPos(L,tr){const C=this.city,i=Math.floor(tr.p)%L.stops.length,P=C.legPts(L,i);if(!P)return null;const f=tr.p-Math.floor(tr.p),tot=C.legLen(L,i);let want=f*tot;for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],l=Math.hypot(b.x-a.x,b.z-a.z);if(want<=l||k===P.length-1){const u=l?Math.min(1,want/l):0;return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,ang:Math.atan2(b.x-a.x,b.z-a.z)}}want-=l}return null}
  stopOn(st){const s=this.city.net.segs.get(st.seg);if(!s)return null;const h=distPoly(st,s.poly);return{seg:s.id,s:clamp((h.i+h.f)/s.pn,0,1)*s.len}}
  busLegRaw(v,A){const L=this.city.lines.get(v.line);if(!L)return false;const st=this.city.stops.get(L.stops[v.next]);if(!st||!this.city.net.segs.get(st.seg))return false;const B=this.stopOn(st);if(!B)return false;const path=this.route(A,B);if(!path)return false;Object.assign(v,{path,i:0,s:path[0].s0,lane:0});return true}
  busLeg(v,A){const L=this.city.lines.get(v.line);if(!L)return false;const st=this.city.stops.get(L.stops[v.next]);if(!st)return false;const B=this.stopOn(st);if(!B)return false;let path=this.route(A,B);
