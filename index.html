@@ -157,7 +157,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=121122170"></script>
+<script src="sim.js?v=121122350"></script>
 <script>
 {
 function main(){
@@ -187,22 +187,22 @@ document.body.prepend(renderer.domElement);const canvas=renderer.domElement;
 const SKY=new THREE.Color('#b9d9ea');
 const scene=new THREE.Scene();scene.background=SKY;scene.fog=new THREE.Fog(SKY,800,4000);
 const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,1,10000);
-scene.add(new THREE.HemisphereLight(0xdfeeff,0x4a5f3c,0.5));
-const sun=new THREE.DirectionalLight(0xfff1dc,0.72);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
+scene.add(new THREE.HemisphereLight(0xd6e8ff,0x56603f,0.55));
+const sun=new THREE.DirectionalLight(0xffe9cc,0.8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
 
 // 地面：岛屿高度 + 顶点颜色
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90)+0.3*Math.sin(x/37-z/53);
 {
  const g=new THREE.PlaneGeometry(4000,4000,400,400).rotateX(-Math.PI/2);const pos=g.attributes.position,cols=new Float32Array(pos.count*3),base=new Float32Array(pos.count*3);
- const rockC=new THREE.Color('#857f70'),snowC=new THREE.Color('#eef1f4'),grassA=new THREE.Color('#5b8a44'),grassB=new THREE.Color('#77a356'),sand=new THREE.Color('#cdbb8a'),under=new THREE.Color('#6f8466'),c=new THREE.Color();
+ const rockC=new THREE.Color('#857f70'),snowC=new THREE.Color('#eef1f4'),grassA=new THREE.Color('#567f3f'),grassB=new THREE.Color('#7c9a52'),dryC=new THREE.Color('#9c9a5e'),sand=new THREE.Color('#cdbb8a'),under=new THREE.Color('#6f8466'),c=new THREE.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);pos.setY(i,h);
-  c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));
+  c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1)).lerp(dryC,clamp(noise(x*2.7+311,z*2.7-97)*0.9-0.15,0,0.45));
   if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h>0.6){c.lerp(rockC,clamp((h-6)/22,0,1));if(h>46)c.lerp(snowC,clamp((h-46)/6,0,1))}if(h<-1.2)c.copy(under);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}
  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
  window.__colorGround=un=>{window.__lastUn=un;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),inMap=Math.abs(x)<=1500&&Math.abs(z)<=1500,ti=Math.floor((x+1500)/1000),tj=Math.floor((z+1500)/1000),own=inMap&&un.has(ti+','+tj),k=own?1:inMap?0.8:0.72;
   cols[i*3]=base[i*3]*k;cols[i*3+1]=base[i*3+1]*k;cols[i*3+2]=base[i*3+2]*k}g.attributes.color.needsUpdate=true};
- window.__reground=(x0,z0,x1,z1,nrm)=>{for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);if(x<x0||x>x1||z<z0||z>z1)continue;const h=height(x,z);pos.setY(i,h);c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1));if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h>0.6){c.lerp(rockC,clamp((h-6)/22,0,1));if(h>46)c.lerp(snowC,clamp((h-46)/6,0,1))}if(h<-1.2)c.copy(under);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}pos.needsUpdate=true;if(nrm!==false)g.computeVertexNormals();if(window.__lastUn)window.__colorGround(window.__lastUn)};
+ window.__reground=(x0,z0,x1,z1,nrm)=>{for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);if(x<x0||x>x1||z<z0||z>z1)continue;const h=height(x,z);pos.setY(i,h);c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1)).lerp(dryC,clamp(noise(x*2.7+311,z*2.7-97)*0.9-0.15,0,0.45));if(h<-0.15)c.lerp(sand,clamp(-h/0.8,0,1));if(h>0.6){c.lerp(rockC,clamp((h-6)/22,0,1));if(h>46)c.lerp(snowC,clamp((h-46)/6,0,1))}if(h<-1.2)c.copy(under);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}pos.needsUpdate=true;if(nrm!==false)g.computeVertexNormals();if(window.__lastUn)window.__colorGround(window.__lastUn)};
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);window.__groundMat=m.material;
  const w=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#3a7fae',specular:'#b8e2ff',shininess:70}));w.position.y=-1.2;scene.add(w);
 }
@@ -334,9 +334,17 @@ function setGhost(curves,w,color,mk){const gb=new GB();for(const c of curves){co
 const clearGhost=()=>setGhost([],0,'#fff',[]);
 
 /* ---------- 分区格子、建筑、公共设施 ---------- */
-const winTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,64,64);
- g.fillStyle='#5f7184';g.fillRect(12,16,40,30);g.fillStyle='#8193a6';g.fillRect(12,16,40,8);g.fillStyle='#e9e6df';g.fillRect(0,58,64,6);
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t})();
+/* 外墙贴图：普通窗、阳台、玻璃幕墙、带形窗、工业墙板，各配一张夜晚亮灯图 */
+const FAC={};function facTex(kind,lit){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};const W=lit?'#ffcf7a':null;
+ R(0,0,64,64,lit?'#000':'#ffffff');
+ if(kind==='punch'){R(17,18,30,22,W||'#6a7f93');if(!lit){R(17,18,30,6,'#8fa2b4');R(31,18,2,22,'#ececec');R(15,40,34,3,'#d9d6cf')}}
+ else if(kind==='balc'){R(12,14,40,26,W||'#667a8e');if(!lit){R(12,14,40,6,'#8c9fb2');R(4,42,56,6,'#c9c4ba');R(4,38,56,2,'#a7a39b')}}
+ else if(kind==='glass'){R(0,0,64,64,W||'#b9c9d6');if(!lit){R(0,0,64,64,'#dbe5ee');R(0,0,64,22,'#eaf0f5');R(0,50,64,8,'#eef1f3');for(let x=0;x<64;x+=16)R(x,0,2,64,'#f2f4f6')}else R(0,50,64,8,'#000')}
+ else if(kind==='ribbon'){R(0,18,64,24,W||'#566b80');if(!lit){R(0,18,64,6,'#7d91a5');for(let x=0;x<64;x+=21)R(x,18,2,24,'#dfe3e6');R(0,44,64,3,'#cfcac2')}}
+ else if(kind==='ind'){if(!lit){for(let x=0;x<64;x+=8)R(x,0,3,64,'#ebe9e4');R(0,8,64,8,'#6b7c8c');R(0,48,64,4,'#b8b2a8')}else R(0,8,64,8,'#ffcf7a')}
+ if(!lit)R(0,58,64,6,'#e4e0d8');else R(0,58,64,6,'#000');
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+const winTex=facTex('punch');
 const EST=14;
 function archGeo(parts){const P=[],U=[];const tri=(a,b,c,ua,ub,uc)=>{P.push(...a,...b,...c);U.push(...ua,...ub,...uc)};
  const quad=(a,b,c,d,ua,ub,uc,ud)=>{tri(a,b,c,ua,ub,uc);tri(a,c,d,ua,uc,ud)};const T0=[0.03,0.03];
@@ -401,10 +409,13 @@ const SPA={farm:[[B(-.3,.05,0,5,-.1,.3),B(.15,.26,0,10,.1,.21),B(-.45,.45,0,0.35
  oil:[[B(-.4,-.1,0,7,-.3,0),B(-.4,-.1,0,7,.1,.4),B(.1,.35,0,3,-.1,.15),B(.2,.25,3,8,-.02,.05)],null,8]};
 const SPW={farm:'#b8442f',forest:'#8a6a4a',ore:'#8e8a84',oil:'#d3d7da'};
 const SPECW={eco:'#cfe8c0',leisure:'#e58fd8',tour:'#f2d28c',organic:'#a9d98f',it:'#8fd3e8'};
-const WALL={ch:['#cfe0f2','#b9d0e8','#e2e8ef','#d6dde6'],rl:['#efe6d6','#e8d9c2','#f3efe8','#dfe5e8','#ecd5c4','#e9d8b4','#d9e2d0','#f0dcd4'],rh:['#d9d4cb','#cbc7c0','#e6e1d8','#c9cfd6','#d8c8b6','#bfc8c4'],c:['#d8e6f2','#efe6d8','#dcdcdc','#f2e2d2','#e8d4e6','#d4ecdf'],i:['#c9bea4','#b9b3a5','#a8a59c','#b4a796'],o:['#a9c6e0','#8fb0d2','#bccfe2','#86a6c6','#9fb7c9','#b5c2cc']};
-const ROOFC=['#a2533f','#7c4a3a','#56616e','#8a6a4a','#6b5a4e'];
-const litTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,64);g.fillStyle='#ffcf7a';g.fillRect(12,16,40,30);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
-const bodyMat=new THREE.MeshLambertMaterial({map:winTex,emissive:0xffffff,emissiveMap:litTex,emissiveIntensity:0}),roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
+const WALL={ch:['#e9dccb','#cdd6de','#e6c9a8','#d7cfc4','#c8b59c','#eae6df'],rl:['#f3ebdd','#e9c9a2','#c98f6e','#a9c3d6','#e6d48e','#d9b3a8','#bfd4b0','#f6f1e8','#cfa98a','#e8d7b9','#b7c9cf','#efcfb4'],rh:['#ddc6a6','#c27e62','#e6d8bd','#9fb4c4','#d9a48c','#b9c6a6','#efe9df','#c9b79a','#a98d7a','#d8cfc2','#b5785f','#e3cf9a'],c:['#f2d8b2','#e8a88a','#b6d3e8','#f5efe5','#d9c1e2','#c2e0c8','#f1c6bd','#e8dc98','#9fd0cf','#f0b973'],i:['#c9bea4','#b9b3a5','#a8a59c','#b4a796','#9fa9ab','#c4b08a','#a5927e','#b7c0b4'],o:['#e8e4dc','#cfd6dc','#bfc6cc','#d8cdbd','#c9d3cf','#ddd2c4']};
+const ROOFC=['#a2533f','#7c4a3a','#56616e','#8a6a4a','#6b5a4e','#4f6b80','#b8673f','#3f4d40','#8c2f2a','#6d6f75'];
+const litTex=facTex('punch',1);
+const bodyMat=new THREE.MeshLambertMaterial({map:winTex,emissive:0xffffff,emissiveMap:litTex,emissiveIntensity:0}),bodyMats={punch:bodyMat};for(const k of['balc','glass','ribbon','ind'])bodyMats[k]=new THREE.MeshLambertMaterial({map:facTex(k),emissive:0xffffff,emissiveMap:facTex(k,1),emissiveIntensity:0});
+const facOf=(zn,lv,v,sp)=>sp||zn==='i'?'ind':zn==='rl'?'punch':zn==='rh'?(lv>=3&&v===3?'glass':v%2?'balc':'punch'):zn==='o'?(v%2===0||lv>=3?'glass':'ribbon'):zn==='ch'?(v%2?'glass':'ribbon'):(lv<=1?'ribbon':v%2?'glass':'ribbon');
+const GLASS=['#7fb0dc','#6cc0c4','#9ab8d8','#d0b386','#88b59a','#a9c8ea','#6f97c8','#bcc7d0','#8fa7c9'],
+roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
 const pools={};
 function pool(key,geo,mat,need){let p=pools[key];if(p&&p.cap>=need)return p.m;if(p){scene.remove(p.m);p.m.dispose&&p.m.dispose()}
  const cap=Math.max(16,need*2),m=new THREE.InstancedMesh(geo,mat,cap);for(let k=0;k<cap;k++)m.setColorAt(k,new THREE.Color(1,1,1));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);pools[key]={m,cap,geo};return m}
@@ -415,23 +426,23 @@ const markM=pool('mark',new THREE.OctahedronGeometry(2.2),new THREE.MeshBasicMat
 const col3=new THREE.Color();
 function putI(m,n,x,y,z,ang,sx,sy,sz,c){qt.setFromAxisAngle(UP,ang);m4.compose(pv3.set(x,y,z),qt,sv3.set(sx,sy,sz));m.setMatrixAt(n,m4);if(c)m.setColorAt(n,col3.set(c))}
 function doneI(m,n){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
-const bTop=new Map();
+const bTop=new Map(),jitC=new THREE.Color();
 const distM=pool('dist',new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35,depthWrite:false}),400);distM.castShadow=distM.receiveShadow=false;distM.renderOrder=1;
 function drawDist(){const show=(tool==='zone'&&zsel==='dist')||layer==='dist',dm=pool('dist',pools.dist.geo,distM.material,show?city.dgrid.size:0);let n=0;if(show)for(const[k,id]of city.dgrid){const d=city.dists.get(id);if(!d)continue;const[a,b]=k.split(',').map(Number);putI(dm,n++,a*24+12,0.5,b*24+12,0,23,1,23,d.color)}doneI(dm,n)}
 function drawCells(){let n=0;const show=tool==='zone';
  if(cellM.count===undefined)return;const need=city.cells.length;const cm=pool('cell',pools.cell.geo,cellM.material,need);
- const rs=show&&zsel==='i';for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;if(rs&&c.res===undefined)c.res=SIM.resAt(c.x,c.z)||'';putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:rs&&c.res?SIM.RES[c.res].c:'#ffffff')}
+ const rs=show&&zsel==='i';cellM.material.opacity=show?0.5:0.24;for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;if(rs&&c.res===undefined)c.res=SIM.resAt(c.x,c.z)||'';putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:rs&&c.res?SIM.RES[c.res].c:'#ffffff')}
  doneI(cm,n)}
 const noCW=id=>{const nd=net.nodes.get(id);if(!nd)return true;if(nd.nocw)return true;let ow=0,n=0;for(const sid of nd.segs){const g=net.segs.get(sid);if(!g)continue;n++;if(g.type==='ramp'||RT[g.type].hw)return true;if(RT[g.type].oneway)ow++}return n>0&&ow===n};
 const pkOf=b=>b.D<12?0:b.zn==='rl'?2.6:b.zn==='i'?5:4;
 function drawBuildings(){const groups={};for(const b of city.bld.values()){const k=b.sp?'sp_'+b.sp:b.zn+b.lv+(b.v%4);(groups[k]||(groups[k]=[])).push(b)}
  for(const k in pools){if(/^(b|r)_/.test(k)&&!groups[k.slice(2)])doneI(pools[k].m,0)}
  bTop.clear();
- for(const k in groups){const arr=groups[k],b0=arr[0],a=arch(b0.zn,b0.lv,b0.v%4,b0.sp),bm=pool('b_'+k,a.body,bodyMat,arr.length),rm=a.roof?pool('r_'+k,a.roof,roofMat,arr.length):null;let n=0;
-  for(const b of arr){const spc=!b.sp&&city.dspec(b,ZT[b.zn].k),wc=lmet.has(b.id)?heat(lmet.get(b.id)):b.ab?'#6f6b66':b.sp?SPW[b.sp]:spc&&SPECW[spc]?SPECW[spc]:WALL[b.zn][(b.id*7+b.v)%WALL[b.zn].length];{const pl=lvSeen.get(b.id);if(pl&&b.lv>pl&&!b.ab)fxUp(b);lvSeen.set(b.id,b.lv)}const PK=pkOf(b),bx=b.x+Math.sin(b.ang)*PK/2,bz=b.z+Math.cos(b.ang)*PK/2,bd=b.D-PK;putI(bm,n,bx,0.1,bz,b.ang,b.W,1,bd,wc);if(rm)putI(rm,n,bx,0.1,bz,b.ang,b.W,1,bd,b.ab?'#55524e':ROOFC[(b.id*3)%ROOFC.length]);n++;bTop.set(b.id,a.h)}
+ for(const k in groups){const arr=groups[k],b0=arr[0],a=arch(b0.zn,b0.lv,b0.v%4,b0.sp),fk=facOf(b0.zn,b0.lv,b0.v%4,b0.sp),bm=pool('b_'+k,a.body,bodyMats[fk],arr.length),rm=a.roof?pool('r_'+k,a.roof,roofMat,arr.length):null;let n=0;
+  for(const b of arr){const spc=!b.sp&&city.dspec(b,ZT[b.zn].k),wc=lmet.has(b.id)?heat(lmet.get(b.id)):b.ab?'#6f6b66':b.sp?SPW[b.sp]:spc&&SPECW[spc]?SPECW[spc]:(fk==='glass'?GLASS[(b.id*5+b.v)%GLASS.length]:WALL[b.zn][(b.id*7+b.v)%WALL[b.zn].length]);{const pl=lvSeen.get(b.id);if(pl&&b.lv>pl&&!b.ab)fxUp(b);lvSeen.set(b.id,b.lv)}const PK=pkOf(b),bx=b.x+Math.sin(b.ang)*PK/2,bz=b.z+Math.cos(b.ang)*PK/2,bd=b.D-PK;putI(bm,n,bx,0.1,bz,b.ang,b.W,1,bd,jitC.set(wc).offsetHSL(0,(hash(b.id*1.7)-0.5)*0.08,(hash(b.id*2.3)-0.5)*0.07));if(rm)putI(rm,n,bx,0.1,bz,b.ang,b.W,1,bd,b.ab?'#55524e':ROOFC[(b.id*3)%ROOFC.length]);n++;bTop.set(b.id,a.h)}
   doneI(bm,n);if(rm)doneI(rm,n)}
  const pm=pool('pad',pools.pad.geo,padM.material,city.bld.size);let n=0;
- for(const b of city.bld.values())putI(pm,n++,b.x,0.09,b.z,b.ang,b.W-0.6,1,b.D-0.6,b.sp==='farm'?'#c9b46a':b.zn==='rl'?'#86b764':b.zn==='i'?'#a39d90':'#bdbbb3');doneI(pm,n);
+ for(const b of city.bld.values())putI(pm,n++,b.x,0.09,b.z,b.ang,b.W-0.6,1,b.D-0.6,b.sp==='farm'?'#c9b46a':b.zn==='rl'?'#7c9f5c':b.zn==='i'?'#a39d90':'#bdbbb3');doneI(pm,n);
  {/* 屋顶细节：空调机组、水箱、烟囱、天线，每栋楼按编号随机，看起来不再一模一样 */const acG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),tkG=new THREE.CylinderGeometry(0.5,0.5,1,10).translate(0,0.5,0),am=pool('roofAC',acG,vehMat,city.bld.size*3),tm=pool('roofTK',tkG,vehMat,city.bld.size);let na=0,nt=0;
   for(const b of city.bld.values()){if(b.ab||b.sp)continue;const h=bTop.get(b.id)||0,PK=pkOf(b),cx=b.x+Math.sin(b.ang)*PK/2,cz=b.z+Math.cos(b.ang)*PK/2,c=Math.cos(b.ang),sn=Math.sin(b.ang),r=k=>hash(b.id*13.7+k*3.1),at=(u,v)=>[cx+c*u*b.W+sn*v*(b.D-PK),cz-sn*u*b.W+c*v*(b.D-PK)];
    if(b.zn==='rl'){if(r(1)<0.6){const[x,z]=at((r(2)-0.5)*0.4,(r(3)-0.5)*0.3);putI(am,na++,x,h-1.6,z,b.ang,0.7,2.4,0.7,'#8a5a44')}continue}
@@ -594,14 +605,14 @@ function precip(dt){const key=wx.k==='snow'?'snow':'rain',on=wx.k==='rain'||wx.k
   putI(m,n++,cam.tx+d.x*Rr+(key==='snow'?Math.sin(d.y*12+i)*Rr*0.02:0),d.y*Rr*0.7,cam.tz+d.z*Rr,0,sc,sc,sc)}doneI(m,n)}
 function dayNight(){const ph=dayOn?(clock%240)/240:0.35,el=Math.sin((ph-0.25)*Math.PI*2),day=clamp(el*2.2+0.35,0,1),dusk=clamp(1-Math.abs(el)*4,0,1)*(dayOn?1:0);
  const wk={cloud:0.75,rain:0.55,fog:0.7,snow:0.8}[wx.k]||1;skyC.copy(NIGHT).lerp(DAYC,day).lerp(DUSK,dusk*0.45).lerp(GREY,(1-wk)*1.3*day);scene.background=skyC;scene.fog.color.copy(skyC);
- sun.intensity=(0.16+0.56*day)*wk;if(hemiL)hemiL.intensity=0.3+0.2*day;sun.color.setHSL(0.09,0.6,0.62+0.3*day);
- bodyMat.emissiveIntensity=clamp(1-day*1.6,0,0.9);const h=Math.floor(ph*24),m=Math.floor((ph*24-h)*60/10)*10;return dayOn?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`:''}
+ sun.intensity=(0.16+0.66*day)*wk;if(hemiL)hemiL.intensity=0.3+0.26*day;sun.color.setHSL(0.09,0.62,0.6+0.29*day);
+ {const ei=clamp(1-day*1.6,0,0.9);for(const k in bodyMats)bodyMats[k].emissiveIntensity=ei}const h=Math.floor(ph*24),m=Math.floor((ph*24-h)*60/10)*10;return dayOn?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`:''}
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(UP,0),ndc=new THREE.Vector2();
 function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const v=ray.ray.intersectPlane(plane,new THREE.Vector3());return v?{x:v.x,z:v.z}:null}
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121122170';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121122350';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1174,7 +1185,7 @@ function visitBar(){let e=$('#visit');if(!e){e=document.createElement('div');e.i
 
 /* ================= 启动 ================= */
 const had=load();if(!had)fresh();
-updCam();afterChange(true);updUndo();setTool('view');
+updCam();afterChange(true);updUndo();setTool('view');window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);
 if(!had)modal(`<h2>天际小城</h2><p>城际公路从西边跨海进岛。跟着上方的任务提示一步步来。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
 const SPD=[0,1,2,4,8],SPL=['暂停','1×','2×','4×','8×'];let spd=1;$('#speed').onclick=()=>{spd=(spd+1)%5;$('#speed').textContent=SPL[spd]};
 let acc=0,prevT=performance.now();
