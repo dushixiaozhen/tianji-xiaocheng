@@ -9,8 +9,8 @@ WEB = os.path.join(ROOT, 'web')
 DB = os.path.join(ROOT, 'data.db')
 PORT = int(os.environ.get('TIANJI_PORT', sys.argv[1] if len(sys.argv) > 1 else 8080))
 MAX_SAVE = 8 * 1024 * 1024
-STATIC = {'/': 'index.html', '/index.html': 'index.html', '/sim.js': 'sim.js', '/three.min.js': 'three.min.js'}
-TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8'}
+STATIC = {'/': 'index.html', '/index.html': 'index.html', '/sim.js': 'sim.js', '/three.min.js': 'three.min.js', '/manifest.json': 'manifest.json', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png'}
+TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/manifest+json; charset=utf-8', '.png': 'image/png'}
 NAME_RE = re.compile(r'^[\w一-鿿]{2,16}$')
 lock = threading.Lock()
 fails = {}

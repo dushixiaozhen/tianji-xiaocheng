@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>天际小城</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b2430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="天际小城">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* VOICE: 硬核城建模拟，界面像真正上架的手游，克制、清楚
    IDEA: 一座岛上的城市规划沙盘，从一条城际公路开始
@@ -149,7 +156,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=121121211"></script>
+<script src="sim.js?v=121121305"></script>
 <script>
 {
 function main(){
@@ -558,7 +565,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121121211';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121121305';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -572,7 +579,7 @@ let directOn=true;try{directOn=localStorage.getItem('tianji-direct')!=='0'}catch
 const htxt=s=>directOn&&typeof s==='string'?s.replace(/按住不动等圈缩小，?再?/g,'').replace(/按住等圈缩小，?再?/g,'').replace(/，?不能单指/g,''):s;
 let toastT;function toast(s,bad){s=htxt(s);{const t=$('#tip');if(t){t.classList.add('hide');clearTimeout(tipHT)}}sfx(bad?'bad':/拆|撤销|删除/.test(s)?'del':'ok');const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2000)}
 function chirpShow(c){if(tool!=='view')return;let e=$('#chirp');if(!e){e=document.createElement('div');e.id='chirp';e.className='pn';e.style.cssText='position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:6;max-width:62%;padding:8px 12px;font-size:13px;pointer-events:auto';document.body.appendChild(e);e.onclick=()=>openMenu('chirp')}e.innerHTML=`🐦 <b>${c.w}</b>：${c.t}`;e.style.display='block';clearTimeout(window.__chT);window.__chT=setTimeout(()=>{e.style.display='none'},6000)}
-function hud(){richUp();const st=city.st;$('#money').textContent=(city.money<0?'-¥':'¥')+fmt(Math.abs(city.money));$('#money').style.color=city.money<0?'var(--bad)':'';
+function hud(){richUp();const st=city.st;{const m=Math.abs(city.money),nar=innerWidth<430;$('#money').textContent=(city.money<0?'-¥':'¥')+(nar&&m>=1e8?(m/1e8).toFixed(2)+'亿':nar&&m>=1e6?Math.round(m/1e4)+'万':fmt(m))}$('#money').style.color=city.money<0?'var(--bad)':'';
  const ne=$('#net');ne.textContent=city.day>=30?(city.lastNet>=0?'+':'')+fmt(city.lastNet)+'/月':'';ne.style.color=city.lastNet>=0?'var(--good)':'var(--bad)';
  $('#pop').textContent=fmt(st.pop)+(()=>{const h=city.popHist||[];if(!h.length)return'';const d=st.pop-h[h.length-1];return d<0?' ↓':d>0?' ↑':''})();$('#pop').style.color=(city.popHist||[]).length&&st.pop<city.popHist[city.popHist.length-1]?'var(--bad)':'';$('#date').textContent=`${Math.floor(city.day/360)+1}年${Math.floor(city.day%360/30)+1}月 ${WXN[wx.k]}`;checkGoals();
  for(const k of['R','C','I','O']){const e=$('#d'+k),d=city.dem[k];e.style.height=Math.max(8,Math.abs(d)*100)+'%';e.style.opacity=d>0?1:0.3}
@@ -740,7 +747,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
  else if(tab==='dist'){const ds=[...city.dists.values()],PO=[['nohigh','限高','住宅最高 3 级，其他最高 2 级'],['noind','禁止工业','不再长出新工厂'],['heavy','禁止重型车辆','货车尽量绕开这个片区'],['smoke','烟雾探测器','火灾减半，每栋每月 ¥1'],['green','绿色社区','地价 +6，每栋每月 ¥3']],SPL={R:'住宅特色',C:'商业特色',I:'工业特色',O:'办公特色'};
   body=ds.length?ds.map(d=>`<div style="padding:10px;border-radius:12px;background:rgba(255,255,255,.06);margin:8px 0"><div class="brow" style="align-items:center"><i style="width:14px;height:14px;border-radius:4px;background:${d.color}"></i><input data-dn="${d.id}" value="${d.name}" style="flex:1;height:36px;border-radius:8px;border:0;padding:0 10px;font-size:15px"></div>${['R','C','I','O'].map(k=>`<label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-size:14px"><b style="width:70px">${SPL[k]}</b><select data-ds="${d.id}|${k}" style="flex:1;height:34px;border-radius:8px;font-size:14px"><option value="">普通</option>${Object.entries(SIM.SPEC[k]).map(([sk,sv])=>`<option value="${sk}" ${(d.spec||{})[k]===sk?'selected':''}>${sv.n}</option>`).join('')}</select></label>`).join('')}${PO.map(([k,n,dd])=>`<label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" data-dp="${d.id}|${k}" ${d.pol[k]?'checked':''} style="width:20px;height:20px"><span><b>${n}</b> <small style="color:#9fb0bf">${dd}</small></span></label>`).join('')}</div>`).join(''):'<p style="font-size:14px">还没有片区。在“分区”里选“划片区”，点“新片区”后在地图上涂抹。</p>'}
  else body=`<p><b>存档</b>（自动存档会一直保存，另外还有 3 个存档位）</p>${[1,2,3].map(i=>{let info='空';try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+i)||'null');if(o)info=o.label}catch(e){}return`<div class="brow" style="margin:6px 0;align-items:center"><span style="flex:1;font-size:13px">存档 ${i}：${info}</span><button class="big sec" data-sv="${i}" style="flex:0 0 64px;height:38px">保存</button><button class="big sec" data-ld="${i}" style="flex:0 0 64px;height:38px">读取</button></div>`}).join('')}
-  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div><div class="brow" style="margin:0 0 8px"><button class="big sec" id="dirT">${directOn?'改成按住再建造':'改成单指直接建造'}</button><button class="big sec" id="landT">${landOn?'关闭':'打开'}横屏全屏</button><button class="big sec" id="ualT">${city.unlockAll?'恢复按等级解锁':'解锁全部（测试用）'}</button></div>${HELP}<p style="margin:10px 0 4px"><b>路上的车有多少</b></p><div class="brow" style="margin-bottom:8px">${[[0.5,'少'],[1,'正常'],[1.6,'多'],[2.4,'很多']].map(([v,n])=>`<button class="big ${vmul===v?'':'sec'}" data-vm="${v}" style="height:38px">${n}</button>`).join('')}</div><p style="margin:10px 0 4px"><b>车开多快</b></p><div class="brow" style="margin-bottom:8px">${[[1,'正常'],[1.6,'快'],[2.4,'很快']].map(([v,n])=>`<button class="big ${smul===v?'':'sec'}" data-sm="${v}" style="height:38px">${n}</button>`).join('')}</div><div class="brow" style="margin-bottom:8px"><button class="big sec" id="disT">${city.dis?'关闭':'打开'}灾害</button><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div><p style="font-size:12px;color:#9fb0bf;text-align:center;margin-top:10px">版本 ${VER}</p>`;
+  <div class="brow" style="margin:12px 0 8px"><button class="big sec" id="dayT">${dayOn?'关闭':'打开'}昼夜变化</button><button class="big sec" id="sndT">${sndOn?'关闭':'打开'}声音</button></div><div class="brow" style="margin:0 0 8px"><button class="big sec" id="dirT">${directOn?'改成按住再建造':'改成单指直接建造'}</button><button class="big" id="instT">📱 添加到桌面（全屏玩）</button><button class="big sec" id="landT">${landOn?'关闭':'打开'}横屏全屏</button><button class="big sec" id="ualT">${city.unlockAll?'恢复按等级解锁':'解锁全部（测试用）'}</button></div>${HELP}<p style="margin:10px 0 4px"><b>路上的车有多少</b></p><div class="brow" style="margin-bottom:8px">${[[0.5,'少'],[1,'正常'],[1.6,'多'],[2.4,'很多']].map(([v,n])=>`<button class="big ${vmul===v?'':'sec'}" data-vm="${v}" style="height:38px">${n}</button>`).join('')}</div><p style="margin:10px 0 4px"><b>车开多快</b></p><div class="brow" style="margin-bottom:8px">${[[1,'正常'],[1.6,'快'],[2.4,'很快']].map(([v,n])=>`<button class="big ${smul===v?'':'sec'}" data-sm="${v}" style="height:38px">${n}</button>`).join('')}</div><div class="brow" style="margin-bottom:8px"><button class="big sec" id="disT">${city.dis?'关闭':'打开'}灾害</button><button class="big sec" id="rotT">${rotOn?'关闭':'打开'}双指旋转</button><button class="big sec" id="rich">${rich?'关闭':'打开'}无限资金</button></div><div class="brow"><button class="big warn" id="rs">新地图</button></div><p style="font-size:12px;color:#9fb0bf;text-align:center;margin-top:10px">版本 ${VER}</p>`;
  modal(`<h2>菜单</h2>${tabs}${body}<div class="brow" style="margin-top:12px"><button class="big" id="go">继续游戏</button></div>`);$('#go').onclick=closeM;
  $('#mbox').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openMenu(b.dataset.tab));
  $('#mbox').querySelectorAll('[data-tax]').forEach(r=>r.oninput=()=>{city.tax[r.dataset.tax]=+r.value;$('#tx'+r.dataset.tax).textContent=r.value+'%';city.stats();hud();save()});$('#mbox').querySelectorAll('[data-bud]').forEach(r=>r.oninput=()=>{city.bud[r.dataset.bud]=+r.value;$('#bd'+r.dataset.bud).textContent=r.value+'%';city.alloc();city.stats();hud();save()});
@@ -751,7 +758,7 @@ function openMenu(tab){mtab=tab;const st=city.st,T=city.tax,f=n=>(n<0?'-¥':'¥'
  $('#mbox').querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{try{const o=JSON.parse(localStorage.getItem('tianji-slot-'+b.dataset.ld)||'null');if(!o){toast('这个存档位是空的',true);return}pushUndo();city=City.load(o);net=city.net;afterChange(true);closeM();toast('已读取存档 '+b.dataset.ld)}catch(e){toast('读取失败',true)}});
  const dt0=$('#dayT');if(dt0)dt0.onclick=()=>{dayOn=!dayOn;try{localStorage.setItem('tianji-day',dayOn?'1':'0')}catch(e){}dayNight();$('#ctime').textContent='';openMenu('set')};
  const st0=$('#sndT');if(st0)st0.onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('tianji-snd',sndOn?'1':'0')}catch(e){}if(sndOn)audioInit();openMenu('set')};
- {const dt=$('#dirT');if(dt)dt.onclick=()=>{directOn=!directOn;try{localStorage.setItem('tianji-direct',directOn?'1':'0')}catch(e){}openMenu('set');toast(directOn?'单指直接建造，双指移动和缩放地图':'按住不动等圈缩小再建造，单指可以移动地图')}}{const lt=$('#landT');if(lt)lt.onclick=()=>{landOn=!landOn;try{localStorage.setItem('tianji-land',landOn?'1':'0')}catch(e){}if(landOn)goLand();else{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();document.fullscreenElement&&document.exitFullscreen()}catch(e){}}openMenu('set')}}{const u=$('#ualT');if(u)u.onclick=()=>{city.unlockAll=!city.unlockAll;save();renderSvcs();openMenu('set');toast(city.unlockAll?'所有东西都解锁了':'恢复按城市等级解锁')}}$('#mbox').querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{vmul=+b.dataset.vm;try{localStorage.setItem('tianji-vmul',vmul)}catch(e){}city.traffic.vmul=vmul;openMenu('set');toast('车辆数量：'+b.textContent+(vmul>1.5?'（车多了手机会更费电）':''))});
+ {const dt=$('#dirT');if(dt)dt.onclick=()=>{directOn=!directOn;try{localStorage.setItem('tianji-direct',directOn?'1':'0')}catch(e){}openMenu('set');toast(directOn?'单指直接建造，双指移动和缩放地图':'按住不动等圈缩小再建造，单指可以移动地图')}}{const it=$('#instT');if(it)it.onclick=()=>{closeM();setTimeout(installHelp,50)}}{const lt=$('#landT');if(lt)lt.onclick=()=>{landOn=!landOn;try{localStorage.setItem('tianji-land',landOn?'1':'0')}catch(e){}if(landOn)goLand();else{try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();document.fullscreenElement&&document.exitFullscreen()}catch(e){}}openMenu('set')}}{const u=$('#ualT');if(u)u.onclick=()=>{city.unlockAll=!city.unlockAll;save();renderSvcs();openMenu('set');toast(city.unlockAll?'所有东西都解锁了':'恢复按城市等级解锁')}}$('#mbox').querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{vmul=+b.dataset.vm;try{localStorage.setItem('tianji-vmul',vmul)}catch(e){}city.traffic.vmul=vmul;openMenu('set');toast('车辆数量：'+b.textContent+(vmul>1.5?'（车多了手机会更费电）':''))});
  $('#mbox').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{smul=+b.dataset.sm;try{localStorage.setItem('tianji-smul',smul)}catch(e){}city.traffic.smul=smul;openMenu('set');toast('车速：'+b.textContent)});
  const dz=$('#disT');if(dz)dz.onclick=()=>{city.dis=city.dis?0:1;save();openMenu('set');toast(city.dis?'灾害已打开：偶尔会有地震、龙卷风、洪水':'灾害已关闭')};
  const rt=$('#rotT');if(rt)rt.onclick=()=>{rotOn=!rotOn;try{localStorage.setItem('tianji-rot',rotOn?'1':'0')}catch(e){}closeM();toast(rotOn?'双指旋转已打开':'双指旋转已关闭，只能缩放和平移')};
@@ -936,8 +943,14 @@ function drawTrains(){drawLights();drawPeople();const show=tool==='pt'||flowOn,t
 /* ================= 触控 ================= */
 /* 横屏全屏：第一次点屏幕时尝试进入全屏并锁定横屏（安卓和套壳应用里有效；苹果浏览器不支持锁定，会按手机方向显示） */
 let landOn=true;try{landOn=localStorage.getItem('tianji-land')!=='0'}catch(e){}
+const standalone=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+function installHelp(){if(standalone()){toast('现在已经是全屏模式了');return}if(instEv){instEv.prompt();instEv.userChoice.then(r=>{if(r.outcome==='accepted')toast('已添加到桌面：以后从桌面图标打开就是全屏横屏');instEv=null});return}
+ const ios=/iPhone|iPad/.test(navigator.userAgent);modal(`<h2>全屏玩：添加到桌面</h2>${ios?'<p>1. 用 Safari 打开这个网址</p><p>2. 点底部的「分享」按钮（方框加向上箭头）</p><p>3. 选「添加到主屏幕」</p><p>以后从桌面的「天际小城」图标打开，就没有网址栏了。</p>':'<p>1. 用 <b>Chrome</b> 打开这个网址（手机自带浏览器很多不支持全屏）</p><p>2. 点右上角「⋮」菜单</p><p>3. 选「添加到主屏幕」或「安装应用」</p><p>以后从桌面的「天际小城」图标打开，就是全屏横屏，没有网址栏。</p>'}<div class="brow"><button class="big" id="go">知道了</button></div>`);$('#go').onclick=closeM}
 function goLand(){if(!landOn)return;const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;try{const p=rq&&!document.fullscreenElement?rq.call(d):null;Promise.resolve(p).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
 document.addEventListener('pointerdown',goLand,{once:true});
+setTimeout(()=>{if(standalone()||!/Android/.test(navigator.userAgent))return;let sh=null;try{sh=localStorage.getItem('tianji-inst')}catch(e){}if(sh)return;setTimeout(()=>{if(document.fullscreenElement||standalone())return;try{localStorage.setItem('tianji-inst','1')}catch(e){}if($('#modal').style.display&&$('#modal').style.display!=='none')return;installHelp()},4000)},1000);
 let rotOn=true;try{rotOn=localStorage.getItem('tianji-rot')!=='0'}catch(e){}
 const ptr=new Map();let holdEv=null,mode=null,last=null,gest=null,moved=0;
 const gp=e=>groundAt(e.clientX,e.clientY);
@@ -1134,7 +1147,7 @@ try{main()}catch(err){showErr(err.message+'\n'+(err.stack||'').slice(0,600));con
 <style>
 /* 界面整理：顶部一行信息，右边一列小按钮，提示条几秒后自动收起 */
 .side{flex-direction:row!important;align-items:stretch}.side .hb{min-height:0;height:auto;min-width:48px;padding:0 10px;white-space:nowrap;word-break:keep-all}#hcol{display:none!important}
-#stats{padding:6px 10px;gap:10px;flex-wrap:nowrap;min-width:0}.st{min-width:0}.st span{font-size:10px;white-space:nowrap}.st b{font-size:14px}.bar div{height:20px}#ctime{display:none}#rci{gap:3px}.bar{font-size:9px}
+#stats{padding:6px 10px;gap:10px;flex-wrap:nowrap;min-width:0;overflow:hidden}.st{flex:none}@media(max-width:400px){#stats{gap:7px;padding:6px 8px}.st b{font-size:13px}.side .hb{min-width:42px;padding:0 8px}}.st span{font-size:10px;white-space:nowrap}.st b{font-size:14px}.bar div{height:20px}#ctime{display:none}#rci{gap:3px}.bar{font-size:9px}
 #fabs{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 120px);display:none;flex-direction:column;gap:6px;z-index:5}
 #fabs .fab{position:static;display:block!important;width:46px;height:38px;padding:0;border-radius:12px;font-size:12px;font-weight:600;opacity:.92}
 #fabs #rotL,#fabs #rotR{font-size:19px}

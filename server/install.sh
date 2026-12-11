@@ -23,6 +23,7 @@ fetch(){
 echo "下载游戏文件 ..."
 fetch index.html $DIR/web/index.html || exit 1
 fetch sim.js $DIR/web/sim.js || exit 1
+for f in manifest.json sw.js icon-192.png icon-512.png; do fetch $f $DIR/web/$f; done
 fetch server/server.py $DIR/server.py || exit 1
 if [ ! -s $DIR/web/three.min.js ]; then
   for u in https://registry.npmmirror.com/three/0.128.0/files/build/three.min.js https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js https://unpkg.com/three@0.128.0/build/three.min.js; do
@@ -56,7 +57,7 @@ if command -v ufw >/dev/null 2>&1 && $SUDO ufw status | grep -q active; then $SU
 $SUDO tee $DIR/update.sh >/dev/null <<'EOF2'
 #!/bin/bash
 D=/opt/tianji
-for f in index.html sim.js; do
+for f in index.html sim.js manifest.json sw.js icon-192.png icon-512.png; do
   for base in https://dushixiaozhen.github.io/tianji-xiaocheng https://cdn.jsdelivr.net/gh/dushixiaozhen/tianji-xiaocheng@main https://fastly.jsdelivr.net/gh/dushixiaozhen/tianji-xiaocheng@main; do
     if curl -fsSL --connect-timeout 8 -m 90 "$base/$f?t=$(date +%s)" -o "$D/web/$f.tmp" && [ -s "$D/web/$f.tmp" ]; then mv "$D/web/$f.tmp" "$D/web/$f"; break; fi
   done
