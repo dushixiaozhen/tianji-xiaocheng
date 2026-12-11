@@ -97,13 +97,27 @@ class Net{
  nodeAt(x,z){for(const n of this.nodes.values())if(Math.hypot(n.x-x,n.z-z)<1)return n.id;return this.addNode(x,z)}
  curveOf(s){const a=this.nodes.get(s.a),b=this.nodes.get(s.b);return[{x:a.x,z:a.z},{x:s.cx,z:s.cz},{x:b.x,z:b.z}]}
  _cache(s){const c=this.curveOf(s);s.len=Bz.len(c);s.pn=clamp(Math.ceil(s.len/8),12,160);s.poly=Bz.poly(c,s.pn);s.bb=bbox(s.poly,0)}
- addSeg(a,b,ctrl,type,locked,lv){const id=this.nid++,s={id,a,b,cx:ctrl.x,cz:ctrl.z,type,locked:!!locked,lv:lv||0};this.segs.set(id,s);
+ inh(n,o){if(n&&o&&o.nm!=null)n.nm=o.nm;return n}
+ addSeg(a,b,ctrl,type,locked,lv){const id=this.nid++,s={id,a,b,cx:ctrl.x,cz:ctrl.z,type,locked:!!locked,lv:lv||0,nm:id};this.sver=(this.sver||0)+1;this.segs.set(id,s);
   this.nodes.get(a).segs.add(id);this.nodes.get(b).segs.add(id);this._cache(s);return s}
- removeSeg(id,keep){const s=this.segs.get(id);if(!s)return;this.segs.delete(id);
+ removeSeg(id,keep){const s=this.segs.get(id);if(!s)return;this.segs.delete(id);this.sver=(this.sver||0)+1;
   for(const n of[s.a,s.b]){const nd=this.nodes.get(n);if(!nd)continue;nd.segs.delete(id);if(!keep&&!nd.segs.size)this.nodes.delete(n)}}
+ /* 同一条街：在每个路口把方向最顺的两段同类路连起来，整条街用最早那一段的名字 */
+ street(s){if(this._stV!==this.sver||!this._st){const par=new Map(),f=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x};for(const id of this.segs.keys())par.set(id,id);
+   const cls=g=>RT[g.type].hw?'h':g.type==='ramp'||RT[g.type].ped?'x'+g.id:RT[g.type].oneway?'o':'r';
+   for(const nd of this.nodes.values()){const ids=[...nd.segs].filter(id=>this.segs.has(id));if(ids.length<2)continue;const pr=[];
+    for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const A=this.segs.get(ids[i]),B=this.segs.get(ids[j]);if(cls(A)!==cls(B))continue;const da=this.outDir(A.id,nd.id),db=this.outDir(B.id,nd.id),dot=da.x*db.x+da.z*db.z;if(dot<-0.8)pr.push([dot,A.id,B.id])}
+    pr.sort((a,b)=>a[0]-b[0]);const used=new Set();for(const[,x,y]of pr){if(used.has(x)||used.has(y))continue;used.add(x);used.add(y);par.set(f(x),f(y))}}
+   const nm=new Map();for(const g of this.segs.values()){const r=f(g.id),v=g.nm??g.id;if(!nm.has(r)||v<nm.get(r))nm.set(r,v)}
+   this._st=new Map();for(const id of this.segs.keys())this._st.set(id,nm.get(f(id)));this._stV=this.sver}
+  return this._st.get(s.id)??s.nm??s.id}
  between(a,b){for(const id of this.nodes.get(a).segs){const s=this.segs.get(id);if((s.a===a&&s.b===b)||(s.a===b&&s.b===a))return s}return null}
  outDir(id,node){const s=this.segs.get(id),c=this.curveOf(s);if(s.a===node)return Bz.tan(c,0);const t=Bz.tan(c,1);return{x:-t.x,z:-t.z}}
- setType(id,type){const s=this.segs.get(id);s.type=type;this._cache(s)}
+ setType(id,type){const s=this.segs.get(id);s.type=type;this.sver=(this.sver||0)+1;this._cache(s)}
+ /* 只拆掉一段路中间的一截（t0 到 t1），两头留着 */
+ cutPart(sid,t0,t1){const g=this.segs.get(sid);if(!g||g.locked)return false;if(t0>t1)[t0,t1]=[t1,t0];t0=clamp(t0,0,1);t1=clamp(t1,0,1);if(t1-t0<1e-3)return false;
+  const c=this.curveOf(g),keep=[];if(t0>0.02)keep.push([0,t0]);if(t1<0.98)keep.push([t1,1]);this.removeSeg(sid,true);
+  for(const[a,b]of keep){const sc=Bz.sub(c,a,b),A=a===0?g.a:this.addNode(sc[0].x,sc[0].z),B=b===1?g.b:this.addNode(sc[2].x,sc[2].z);if(!this.nodes.has(A)||!this.nodes.has(B))continue;const n=this.inh(this.addSeg(A,B,sc[1],g.type,false,g.lv),g);if(g.vmax)n.vmax=g.vmax}for(const n of[g.a,g.b]){const nd=this.nodes.get(n);if(nd&&!nd.segs.size)this.nodes.delete(n)}return true}
  reverse(id){const s=this.segs.get(id);[s.a,s.b]=[s.b,s.a];this._cache(s)}
  waterLen(s){let w=0;for(let i=1;i<s.poly.length;i++)if(isWater(V.lerp(s.poly[i-1],s.poly[i],0.5)))w+=V.d(s.poly[i-1],s.poly[i]);return w}
  stats(){let len=0,junc=0;for(const s of this.segs.values())len+=s.len;for(const n of this.nodes.values())if(n.segs.size>=3)junc++;return{len,junc}}
@@ -176,7 +190,7 @@ class Net{
  applyPlan(R){if(!R||!R.ok)return false;const keyNode=new Map();
   for(const[sid,arr]of R.splits){const s=this.segs.get(sid);if(!s)continue;const c=this.curveOf(s);arr.sort((a,b)=>a.t-b.t);
    const ids=[s.a],ts=[0];for(const e of arr){const id=this.addNode(e.x,e.z);keyNode.set(e.key,id);ids.push(id);ts.push(e.t)}ids.push(s.b);ts.push(1);
-   this.removeSeg(sid,true);for(let k=0;k<ids.length-1;k++){const sc=Bz.sub(c,ts[k],ts[k+1]),ns=this.addSeg(ids[k],ids[k+1],sc[1],s.type,s.locked,s.lv);const g=this.segs.get(typeof ns==='number'?ns:ns&&ns.id);if(g){if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}}}
+   this.removeSeg(sid,true);for(let k=0;k<ids.length-1;k++){const sc=Bz.sub(c,ts[k],ts[k+1]),ns=this.inh(this.addSeg(ids[k],ids[k+1],sc[1],s.type,s.locked,s.lv),s);const g=this.segs.get(typeof ns==='number'?ns:ns&&ns.id);if(g){if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}}}
   const res=r=>r.node?r.node:r.split?keyNode.get(r.split):this.nodeAt(r.free.x,r.free.z);
   const n=R.curves.length,J=R.joints.map((r,i)=>r?res(r):this.nodeAt(R.curves[i][0].x,R.curves[i][0].z));
   for(let i=0;i<n;i++){const c=R.curves[i],pts=[{t:0,id:J[i]},...R.cuts[i].map(k=>({t:k.t,id:res(k.ref)})),{t:1,id:J[i+1]}];
@@ -279,7 +293,7 @@ class Net{
  freeIntercity(){for(const g of[...this.segs.values()]){if(!g.locked)continue;const c=this.curveOf(g),inM=q=>Math.abs(q.x)<=1500&&Math.abs(q.z)<=1500,A=inM(c[0]),B=inM(c[2]);if(A&&B){g.locked=false;continue}if(!A&&!B)continue;let lo=0,hi=1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(inM(Bz.pt(c,m))===A)lo=m;else hi=m}const t=(lo+hi)/2;if(t<0.01||t>0.99){if(A)g.locked=false;continue}
    const id=this.splitSeg(g.id,t);for(const sid of this.nodes.get(id).segs){const h=this.segs.get(sid),o=this.nodes.get(h.a===id?h.b:h.a);h.locked=!inM(o)}}}
  splitSeg(sid,t){const s=this.segs.get(sid),c=this.curveOf(s),q=Bz.pt(c,t),id=this.addNode(q.x,q.z);this.removeSeg(sid,true);
-  for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
+  for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.inh(this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv),s);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
  applySlip(R){if(!R||!R.ok)return false;const A=R.uA||this.splitSeg(R.X,R.tX),B=R.uB||this.splitSeg(R.Y,R.tY),m=R.curves[0][2],M=this.addNode(m.x,m.z);
   this.addSeg(A,M,R.curves[0][1],'ramp',false,0).slip=1;this.addSeg(M,B,R.curves[1][1],'ramp',false,0).slip=1;return true}
  planPrefab(kind,p,sc){sc=sc||1;let c=null,a={x:1,z:0},tA='main',tB='main',bdir=null;
@@ -302,7 +316,7 @@ class Net{
   for(const g of[...this.segs.values()]){const P=g.poly;if(!P.some(inF))continue;const cv=this.curveOf(g),fi=P.findIndex(inF);let li=-1;for(let i=P.length-1;i>=0;i--)if(inF(P[i])){li=i;break}
    const pn=P.length-1,keep=[];if(fi>0)keep.push([0,(fi-0.5)/pn,'b']);if(li<pn)keep.push([(li+0.5)/pn,1,'a']);this.removeSeg(g.id,true);
    for(const[t0,t1,end]of keep){const sc=Bz.sub(cv,t0,t1);const cut=this.addNode(end==='b'?sc[2].x:sc[0].x,end==='b'?sc[2].z:sc[0].z);
-    if(end==='b')this.addSeg(g.a,cut,sc[1],g.type,false,g.lv);else this.addSeg(cut,g.b,sc[1],g.type,false,g.lv);const tg=Bz.tan(sc,end==='b'?1:0);cuts.push({id:cut,type:g.type,dir:end==='b'?tg:{x:-tg.x,z:-tg.z}})}}
+    if(end==='b')this.inh(this.addSeg(g.a,cut,sc[1],g.type,false,g.lv),g);else this.inh(this.addSeg(cut,g.b,sc[1],g.type,false,g.lv),g);const tg=Bz.tan(sc,end==='b'?1:0);cuts.push({id:cut,type:g.type,dir:end==='b'?tg:{x:-tg.x,z:-tg.z}})}}
   const ids=new Map(),node=q=>{const k=PKEY(q);if(!ids.has(k)){const w=W(q),id=this.addNode(w.x,w.z);if(F.H[k]!=null)this.nodes.get(id).h=F.H[k];ids.set(k,id)}return ids.get(k)};
   for(const pc of F.P){const a0=node(pc.c[0]),a2=node(pc.c[2]),m=W(pc.c[1]);this.addSeg(a0,a2,m,pc.type,false,pc.lv)}
   for(const k of F.lights)if(ids.has(k))this.nodes.get(ids.get(k)).light=1;
@@ -341,7 +355,7 @@ class Net{
  applyClover(R){const best=this.nodes.get(R.node);if(!best)return false;const{a,n,N}=R,W=(u,v)=>({x:N.x+a.x*u+n.x*v,z:N.z+a.z*u+n.z*v});
   const split=P=>{for(const nd of this.nodes.values())if(Math.hypot(nd.x-P.x,nd.z-P.z)<2&&!this.nodeLv(nd.id))return nd.id;let bs=null,bd2=3;
    for(const g of this.segs.values()){if(g.lv)continue;const h=distPoly(P,g.poly);if(h.d<bd2){bd2=h.d;bs={g,t:(h.i+h.f)/g.pn}}}if(!bs)return null;
-   const g=bs.g,[c1,c2]=Bz.split(this.curveOf(g),bs.t),id=this.addNode(c1[2].x,c1[2].z);this.removeSeg(g.id,true);this.addSeg(g.a,id,c1[1],g.type,g.locked,0);this.addSeg(id,g.b,c2[1],g.type,g.locked,0);return id};
+   const g=bs.g,[c1,c2]=Bz.split(this.curveOf(g),bs.t),id=this.addNode(c1[2].x,c1[2].z);this.removeSeg(g.id,true);this.inh(this.addSeg(g.a,id,c1[1],g.type,g.locked,0),g);this.inh(this.addSeg(id,g.b,c2[1],g.type,g.locked,0),g);return id};
   const RO=150,r=18;
   const aW=split(W(-RO,0)),aE=split(W(RO,0)),bS=[split(W(0,-RO)),split(W(0,-r)),split(W(0,r)),split(W(0,RO))];if(!aW||!aE||bS.some(x=>!x))return false;
   for(const g of[...this.segs.values()]){if(g.lv||g.locked)continue;const m=g.poly[Math.floor(g.poly.length/2)],al=(m.x-N.x)*a.x+(m.z-N.z)*a.z,pe=Math.abs((m.x-N.x)*a.z-(m.z-N.z)*a.x);if(Math.abs(al)<RO-1&&pe<4)this.removeSeg(g.id)}
@@ -385,7 +399,7 @@ class Net{
  applyDiamond(R){const best=this.nodes.get(R.node);if(!best)return false;const{a,A1,A2,E1,E2,Bp,Bm}=R;
   const split=P=>{for(const nd of this.nodes.values())if(Math.hypot(nd.x-P.x,nd.z-P.z)<3&&!this.nodeLv(nd.id))return nd.id;let bs=null,bd2=4;
    for(const g of this.segs.values()){if(g.lv)continue;const h=distPoly(P,g.poly);if(h.d<bd2){bd2=h.d;bs={g,t:(h.i+h.f)/g.pn}}}if(!bs)return null;
-   const g=bs.g,[c1,c2]=Bz.split(this.curveOf(g),bs.t),id=this.addNode(c1[2].x,c1[2].z);this.removeSeg(g.id,true);this.addSeg(g.a,id,c1[1],g.type,g.locked,0);this.addSeg(id,g.b,c2[1],g.type,g.locked,0);return id};
+   const g=bs.g,[c1,c2]=Bz.split(this.curveOf(g),bs.t),id=this.addNode(c1[2].x,c1[2].z);this.removeSeg(g.id,true);this.inh(this.addSeg(g.a,id,c1[1],g.type,g.locked,0),g);this.inh(this.addSeg(id,g.b,c2[1],g.type,g.locked,0),g);return id};
   const nA1=split(A1),nA2=split(A2),nBp=split(Bp),nBm=split(Bm);if(!nA1||!nA2||!nBp||!nBm)return false;
   const N={x:best.x,z:best.z};
   for(const g of[...this.segs.values()]){if(g.lv||g.locked)continue;const m=g.poly[Math.floor(g.poly.length/2)],al=(m.x-N.x)*a.x+(m.z-N.z)*a.z,pe=Math.abs((m.x-N.x)*a.z-(m.z-N.z)*a.x);if(Math.abs(al)<159&&pe<4)this.removeSeg(g.id)}
@@ -434,9 +448,9 @@ class Net{
   for(const s of[...this.segs.values()]){if(s.locked||s.lv)continue;const m=s.poly[Math.floor(s.poly.length/2)];if(Math.hypot(m.x-c.x,m.z-c.z)<r-2)this.removeSeg(s.id)}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>n.h!=null||n.noLeft||n.prio||n.stop||n.nobl||n.nocw||n.arrows?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),n.light?1:0,n.h!=null?+n.h.toFixed(2):null,n.noLeft?1:0,n.prio?1:0,n.stop?1:0,n.nobl?1:0,n.nocw?1:0,n.arrows||0]:n.light?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),1]:[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
-  segs:[...this.segs.values()].map(s=>s.vmax||s.toll?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
+  segs:[...this.segs.values()].map(s=>s.vmax||s.toll||(s.nm!=null&&s.nm!==s.id)?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0,s.nm??s.id]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
  static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z,l,h,nl,pr,st,nb,nc,ar]of o.nodes){const nd={id,x,z,segs:new Set(),light:l?1:0};if(h!=null)nd.h=h;if(nl)nd.noLeft=1;if(pr)nd.prio=1;if(st)nd.stop=1;if(nb)nd.nobl=1;if(nc)nd.nocw=1;if(ar)nd.arrows=ar;N.nodes.set(id,nd)}
-  for(const[id,a,b,cx,cz,type,lk,lv,vm,tl]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0};if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
+  for(const[id,a,b,cx,cz,type,lk,lv,vm,tl,nm]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0,nm:nm??id};if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
  static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);N.addEntrances();N.freeIntercity();return N}
  /* 岛外入口：西边跨海的城际公路，加上北边、南边各一条（和都市天际线一样，地图边上有好几个出入口） */
  addEntrances(){const want=[[-300,-2600,-300,-1380],[-300,2600,-300,1380]];for(const[x0,z0,x1,z1]of want){let has=false;for(const n of this.nodes.values())if(Math.hypot(n.x-x0,n.z-z0)<30)has=true;if(has)continue;const a=this.addNode(x0,z0),b=this.addNode(x1,z1);this.addSeg(a,b,{x:(x0+x1)/2,z:(z0+z1)/2},'main',true)}}
@@ -494,7 +508,7 @@ const SV={
  pier:{n:'轮渡码头',w:2,d:2,cost:5000,up:150,pier:1,hide:1,d2:'轮渡线路的码头'}
 };
 const RNP='人民建设解放中山和平胜利友谊光明幸福文化青年东风长江黄河新华朝阳振兴迎宾滨河海滨春晓金桥银杏梧桐松林竹园望江',RNS={hw:'高速',big:'大道',exp:'快速路',avenue:'大道',main:'路',small:'街',one:'路',path:'步道',gravel:'小道'};
-function rname(s){const k=Math.floor(hash01(s.id*3.3)*(RNP.length/2))*2,t=RT[s.type];return RNP.substr(k,2)+(t.hw?'高速':RNS[s.type]||(t.lanes>=4?'大道':'路'))}
+function rname(s,net){const key=net&&net.street?net.street(s):(s.nm??s.id),k=Math.floor(hash01(key*3.3)*(RNP.length/2))*2,t=RT[s.type];return RNP.substr(k,2)+(t.hw?'高速':RNS[s.type]||(t.lanes>=4?'大道':'路'))}
 const hash01=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
 const SUR='王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾萧田董潘袁蔡蒋余于杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛段雷侯龙史陶黎贺顾毛郝龚邵万钱严武戴莫孔向汤',GIV='伟芳娜敏静丽强磊军洋勇艳杰娟涛明超秀霞平刚桂英华玉兰萍红鹏辉建文斌宇浩凯欣怡佳雪梦晨宁博子轩雨涵思琪俊豪诗婷鸣';
 function cname(id){const a=hash01(id*1.13),b=hash01(id*2.71),c=hash01(id*5.03);return SUR[Math.floor(a*SUR.length)]+GIV[Math.floor(b*GIV.length)]+(c<0.6?GIV[Math.floor(hash01(id*7.7)*GIV.length)]:'')}
