@@ -1,7 +1,11 @@
 # 3D 模型来源
-本目录的建筑模型来自 Kenney（www.kenney.nl）：
-- City Kit Commercial 2.1（com/，CC0）
-- City Kit Suburban 2.0（sub/，CC0）
-- City Kit Industrial 2.0（ind/，CC0）
-- Starter Kit City Builder（根目录 building-small-*、building-garage，MIT）
+本目录的模型全部来自 Kenney（www.kenney.nl），CC0 授权（可免费商用）：
+- com/ City Kit Commercial 2.1
+- sub/ City Kit Suburban 2.0
+- ind/ City Kit Industrial 2.0
+- car/ Car Kit
+- road/ City Kit Roads
+- nat/ Nature Kit
+- train/ Train Kit
+- 根目录 building-small-*、building-garage：Starter Kit City Builder（MIT）
 各子目录里有原始 License.txt。
