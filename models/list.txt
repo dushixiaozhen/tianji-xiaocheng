@@ -1,0 +1,6 @@
+Textures/colormap.png
+building-garage.glb
+building-small-a.glb
+building-small-b.glb
+building-small-c.glb
+building-small-d.glb

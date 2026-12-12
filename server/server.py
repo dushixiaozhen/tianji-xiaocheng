@@ -9,8 +9,8 @@ WEB = os.path.join(ROOT, 'web')
 DB = os.path.join(ROOT, 'data.db')
 PORT = int(os.environ.get('TIANJI_PORT', sys.argv[1] if len(sys.argv) > 1 else 8080))
 MAX_SAVE = 8 * 1024 * 1024
-STATIC = {'/': 'index.html', '/index.html': 'index.html', '/sim.js': 'sim.js', '/three.min.js': 'three.min.js', '/manifest.json': 'manifest.json', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png'}
-TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/manifest+json; charset=utf-8', '.png': 'image/png'}
+STATIC = {'/': 'index.html', '/index.html': 'index.html', '/sim.js': 'sim.js', '/three.min.js': 'three.min.js', '/manifest.json': 'manifest.json', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/GLTFLoader.js': 'GLTFLoader.js'}
+TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.glb': 'model/gltf-binary'}
 NAME_RE = re.compile(r'^[\w一-鿿]{2,16}$')
 lock = threading.Lock()
 fails = {}
@@ -72,6 +72,12 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split('?')[0]
         q = dict(p.split('=', 1) for p in self.path.split('?', 1)[1].split('&') if '=' in p) if '?' in self.path else {}
+        if re.match(r'^/models/(Textures/)?[\w\-]+\.(glb|png)$', path):
+            f = os.path.join(WEB, path.lstrip('/'))
+            if not os.path.exists(f):
+                return self.err(404, '没有这个文件')
+            with open(f, 'rb') as fh:
+                return self.send(200, body=fh.read(), ctype=TYPES[os.path.splitext(f)[1]])
         if path in STATIC:
             f = os.path.join(WEB, STATIC[path])
             if not os.path.exists(f):
