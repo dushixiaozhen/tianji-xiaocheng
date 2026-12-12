@@ -26,7 +26,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pn{background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<style>/*修路功能已拿掉，等重新设计*/html body #rleft,html body #rbar,html body #rmore,html body #jmenu,html body #sub,html body #xb,html body #flab,html body #undoPt,html body #offerEd,html body #delEd,html body #flipR{display:none!important}</style></head>
 <body>
 <div id="load" role="status" aria-live="polite"><style>
 #load{position:fixed;inset:0;z-index:999;background:#0d2541;overflow:hidden;color:#fff;font-family:inherit;transition:opacity .5s}
@@ -189,7 +189,7 @@ body.mini #tip.calm{display:none}
   <div id="tsub" class="pn sub"><div class="zg" id="pts"></div><div id="lines"></div></div>
   <div id="tools" class="pn">
     <button class="tool on" data-t="view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>浏览</button>
-    <button class="tool" data-t="road"><svg viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 6v2M12 11v2M12 16v2"/></svg>道路</button>
+    
     <button class="tool" data-t="zone"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>分区</button>
     <button class="tool" data-t="svc"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>设施</button>
     <button class="tool" data-t="pt"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21l1-3M16 21l-1-3"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/></svg>交通</button>
@@ -206,7 +206,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121301095"></script>
+<script src="sim.js?v=121302175"></script>
 <script>
 {
 function main(){
@@ -850,7 +850,7 @@ function fxTick(now){const f=city.fest;if(f&&city.day<=f.until&&now-fwT>700+Math
 const DGT={pop:['人口增加 {n} 人',c=>c.st.pop],bld:['新盖 {n} 栋房子',c=>c.bld.size],road:['修 {n} 米路',c=>{let L=0;for(const g of c.net.segs.values())if(!g.locked)L+=g.len;return Math.round(L)}],svc:['建 {n} 座设施',c=>c.svc.size],tree:['种 {n} 棵树或放装饰',c=>c.props.length],money:['攒下 ¥{n}',c=>c.money]};
 let dailyT=0;
 function dailyTick(now){if(now-dailyT<1500)return;dailyT=now;const D0=new Date(),today=D0.getFullYear()+'-'+String(D0.getMonth()+1).padStart(2,'0')+'-'+String(D0.getDate()).padStart(2,'0');let d=city.daily;
- if(!d||d.date!==today){const ks=Object.keys(DGT).filter(k=>!(k==='money'&&city.rich)),pick=[];let seed=+today.replace(/-/g,'');while(pick.length<3&&ks.length){seed=(seed*9301+49297)%233280;pick.push(ks.splice(seed%ks.length,1)[0])}
+ if(!d||d.date!==today){const ks=Object.keys(DGT).filter(k=>k!=='road'&&!(k==='money'&&city.rich)),pick=[];let seed=+today.replace(/-/g,'');while(pick.length<3&&ks.length){seed=(seed*9301+49297)%233280;pick.push(ks.splice(seed%ks.length,1)[0])}
   const P=city.st.pop||0;city.daily=d={date:today,goals:pick.map(k=>{const n=k==='pop'?Math.max(50,Math.round(P*0.08/10)*10):k==='bld'?Math.max(8,Math.round(city.bld.size*0.05)):k==='road'?500:k==='svc'?2:k==='tree'?10:Math.max(20000,Math.round(city.money*0.2/1000)*1000);return{k,n,base:DGT[k][1](city),done:0}})};save()}
  for(const g of d.goals){if(g.done)continue;const cur=DGT[g.k][1](city);if(cur-g.base>=g.n||(g.k==='money'&&cur>=g.base+g.n)){g.done=1;const rw=8000*(1+(city.mile||0));city.money+=rw;hud();save();toast(`✅ 今日目标完成：${DGT[g.k][0].replace('{n}',fmt(g.n))}　奖励 ¥${fmt(rw)}`);sfx&&sfx('ok')}}}
 function dailyHTML(){const d=city.daily;if(!d)return'';return`<p><b>今日目标</b>（每天换新的，完成有奖励）</p>`+d.goals.map(g=>{const cur=DGT[g.k][1](city),pr=Math.max(0,Math.min(g.n,cur-g.base));return`<p style="font-size:13px;margin:6px 0">${g.done?'✅':'⬜'} ${DGT[g.k][0].replace('{n}',fmt(g.n))}　<span style="color:#9fb0bf">${g.done?'已完成':fmt(pr)+' / '+fmt(g.n)}</span></p>`}).join('')+'<hr style="border:0;border-top:1px solid rgba(255,255,255,.1);margin:12px 0">'}
@@ -918,7 +918,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121301095';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121302175';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -941,7 +941,7 @@ function hud(){richUp();const st=city.st;{const m=Math.abs(city.money),nar=inner
  if(tool==='view'){$('#tip').textContent=viewTip()}$('#tip').classList.toggle('calm',tool==='view'&&!popWhy()&&!city.fires&&!(city.st.pop<50&&city.growWhy()))}
 /* 新手任务和成就 */
 const has=f=>[...city.svc.values()].some(f);
-const TUT=[['从城际公路的尽头修一条路',()=>net.segs.size>(city.seg0||3),5000],['沿路刷住宅区',()=>city.cells.some(c=>c.zone==='rl'||c.zone==='rh'),3000],
+const TUT=[['沿路刷住宅区',()=>city.cells.some(c=>c.zone==='rl'||c.zone==='rh'),3000],
  ['建发电设施（设施 → 风力发电机）',()=>has(s=>SV[s.type].power),5000],['在河边或海边的路旁建水泵站',()=>has(s=>SV[s.type].water),5000],
  ['人口达到 50',()=>city.st.pop>=50,5000],['刷商业区和工业区',()=>city.cells.some(c=>c.zone==='c')&&city.cells.some(c=>c.zone==='i'),5000],
  ['建学校、消防局、警察局或医院',()=>has(s=>SV[s.type].cv),8000],['建污水排放口和垃圾填埋场',()=>(city.st.swS||0)>0&&(city.st.gbS||0)>0,8000],
@@ -953,8 +953,7 @@ const ACH=[['第一批居民','城市有人住了',()=>city.st.pop>0],['小镇',
  ['地标','建观光塔或体育场',()=>has(s=>s.type==='tower'||s.type==='stadium')],['大学城','建大学',()=>has(s=>s.type==='univ')],['产业链','本地专业工业给工厂送原料',()=>(city.traffic.st.rawL||0)>0],
  ['人人有工作','人口过 500 且失业率低于 5%',()=>city.st.pop>=500&&(city.st.unemp||0)<5],['扩张','买下第二块地',()=>net.unlocked.size>=2],['全岛','九块地全部买下',()=>net.unlocked.size>=9],
  ['一路畅通','人口过 2,000 且没有堵车',()=>city.st.pop>=2000&&city.traffic.st.jams===0],['盈利','月净收入超过 ¥10,000',()=>city.lastNet>=10000]];
-const TUTH=[['road','点左下“建造”→“道路”。选路的种类“小路”和画法“直线”，点地图左边城际公路的尽头当起点，再点终点，最后点“确认修路”。'],
- ['zone','点“建造”→“分区”，选“低密度住宅”。在路边按住不动，等圆圈缩小后沿着路拖动，就刷上了。'],
+const TUTH=[ ['zone','点“建造”→“分区”，选“低密度住宅”。在路边按住不动，等圆圈缩小后沿着路拖动，就刷上了。'],
  ['svc','点“建造”→“设施”，在“电力”类里选“风力发电机”，然后点路边空地。'],
  ['svc','在“设施”的“水”类里选“水泵站”，点河边或海边、挨着路的地方（没有路就先修一条到河边）。'],
  ['view','等居民搬进来。可以点上面的“1×”加快时间。'],
@@ -1335,7 +1334,7 @@ var rpick=false,dpick=false,zpick=false,spick=false,bpick=false;
 function picked(){return window.__nofold||ctxMode||tool==='view'||tool==='pt'?true:tool==='road'?rpick&&dpick:tool==='zone'?zpick:tool==='svc'?spick:tool==='bull'?bpick:true}
 function needMsg(){return tool==='road'?(!rpick&&!dpick?'先在面板里选路的种类和画法':!rpick?'先选路的种类（小路、主干道……）':'先选画法（直线、曲线……）'):tool==='zone'?'先选一种分区':tool==='svc'?'先在面板里选要建的东西':tool==='bull'?'先选拆除方式（点选、拆一截……）':''}
 function unpick(t){if(t==='road'){rpick=dpick=false;document.querySelectorAll('#types .rt,#modes .md').forEach(x=>x.classList.remove('on'))}if(t==='zone'){zpick=false;document.querySelectorAll('#zones .zb').forEach(x=>x.classList.remove('on'))}if(t==='svc'){spick=false;document.querySelectorAll('#svcs .rt,#decor .zb,#terr .zb').forEach(x=>x.classList.remove('on'))}if(t==='bull'){bpick=false;document.querySelectorAll('#bmode .zb').forEach(x=>x.classList.remove('on'))}}
-function setTool(t){try{if(J&&t!=='road')jReset()}catch(e){}if(ctxMode&&!ctxStarting){ctxMode=false;dmode='straight';rgrp='draw';oplan=rplan=splan=null}if(t!==tool&&!ctxMode){unpick(t);setTimeout(()=>{try{tipUpd()}catch(e){}},0)}document.body.classList.toggle('t-view',t==='view');{const n=TOOLN[t];if(n){const a=document.getElementById('railIc'),b=document.getElementById('railNm');if(a)a.textContent=n[0];if(b)b.textContent=n[1]}}setTimeout(railHide,250);for(const id of FOLDP){const p=document.getElementById(id);p&&p.classList.remove('fold')}{const aw=document.getElementById('arw');if(aw)aw.style.display='none'}if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(FUT[t])fu('t-'+t,FUT[t][0],FUT[t][1]);if(t==='svc'&&city)renderSvcs();if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#layer').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const vf=document.getElementById('viewFab');if(vf)vf.classList.toggle('on',t==='view')}$('#sub').style.display='none';if(t!=='road'&&(PN.pts.length||PN.edit))pnCancel();rdShow(t==='road');$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';$('#bsub').style.display=t==='bull'?'flex':'none';ptLine=t==='pt'&&isLine(ptMode)?[]:null;setTimeout(covRefresh,0);if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
+function setTool(t){if(t==='road')t='view';try{if(J&&t!=='road')jReset()}catch(e){}if(ctxMode&&!ctxStarting){ctxMode=false;dmode='straight';rgrp='draw';oplan=rplan=splan=null}if(t!==tool&&!ctxMode){unpick(t);setTimeout(()=>{try{tipUpd()}catch(e){}},0)}document.body.classList.toggle('t-view',t==='view');{const n=TOOLN[t];if(n){const a=document.getElementById('railIc'),b=document.getElementById('railNm');if(a)a.textContent=n[0];if(b)b.textContent=n[1]}}setTimeout(railHide,250);for(const id of FOLDP){const p=document.getElementById(id);p&&p.classList.remove('fold')}{const aw=document.getElementById('arw');if(aw)aw.style.display='none'}if(visiting&&t!=='view'){toast('参观别人的城市时只能看，不能建造',true);t='view'}if(FUT[t])fu('t-'+t,FUT[t][0],FUT[t][1]);if(t==='svc'&&city)renderSvcs();if(tool==='pt'&&t!=='pt'&&city&&ptAuto.length){ptCancel();afterChange()}tool=t;if(t==='pt'&&city){let g=null;try{g=localStorage.getItem('tianji-pt-guide')}catch(e){}if(!g)setTimeout(()=>{modal(`<h2>公交和地铁</h2><p>城市大了大家都开车，路就会堵。公交地铁能让一部分人不开车。</p><p>规则很简单：<b>住处</b>和<b>要去的地方</b>都在同一条线的车站附近（300 米内），人们就可能改坐车。</p><p>下面一步步带你建第一条公交线，看上方的提示操作就行。</p><div class="brow"><button class="big" id="go">开始</button></div>`);$('#go').onclick=closeM},50)}$('#flow').style.display=t==='view'?'block':'none';$('#layer').style.display=t==='view'?'block':'none';$('#north').style.display=t==='view'?'block':'none';document.querySelectorAll('.tool[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));{const vf=document.getElementById('viewFab');if(vf)vf.classList.toggle('on',t==='view')}$('#sub').style.display='none';if(t!=='road'&&(PN.pts.length||PN.edit))pnCancel();rdShow(t==='road');$('#zsub').style.display=t==='zone'?'flex':'none';$('#usub').style.display=t==='svc'?'flex':'none';$('#tsub').style.display=t==='pt'?'flex':'none';$('#bsub').style.display=t==='bull'?'flex':'none';ptLine=t==='pt'&&isLine(ptMode)?[]:null;setTimeout(covRefresh,0);if(city){drawTransit();drawLinesList()}showInfo(null);resetDraw();ghostBox.visible=false;if(city)drawCells()}
 let lastInfo=null;function showInfo(h){lastInfo=h;setTimeout(()=>covRefresh&&covRefresh(),0);const e=$('#info');if(!h){e.style.display='none';if(tool==='view'){clearGhost();ghostBox.visible=false}return}
  const yn=v=>v?'<b style="color:var(--good)">有</b>':'<b style="color:var(--bad)">无</b>';
  if(h.bld){const b=h.bld,z=ZT[b.zn],n=city.cap(b);showBox(b,'#ffd166',(bTop.get(b.id)||8)+1);
@@ -1367,7 +1366,7 @@ function showVeh(v){const e=$('#info'),bn=id=>{const b=id&&city.bld.get(id);if(b
  const segs=v.path.slice(v.i).map(q=>net.segs.get(q.seg)).filter(Boolean),d=v.dst&&city.bld.get(v.dst);setGhost(segs.map(g=>net.curveOf(g)),4,'#ffd166',d?[{x:d.x,z:d.z,r:6}]:[])}
 /* 点一条路：直接列出能做的事 */
 function hTxt(id){return net.nodeLv(id)>0?Math.round(nodeY(id))+' 米':'地面'}
-function segActs(s){const T=RT[s.type];return`${s.lv>0?`<p class="hint" style="margin-top:6px">高度（每点一下 2 米；两头可以分别调，做出自己想要的坡度和层次）</p><div class="acts"><button data-sa="ha-">起点 ▼</button><button data-sa="ha+">起点 ▲<br><small>${hTxt(s.a)}</small></button><button data-sa="hb-">终点 ▼</button><button data-sa="hb+">终点 ▲<br><small>${hTxt(s.b)}</small></button><button data-sa="h-">整段 ▼</button><button data-sa="h+">整段 ▲</button></div>`:''}<div class="acts" style="margin-top:4px"><button data-sa="chg">🛣 改成别的路</button>${T.oneway?'<button data-sa="rev">⇄ 调转方向</button>':''}<button data-sa="spd">⏱ 限速 ${s.vmax||T.speed}</button><button data-sa="cut">✂ 拆一截</button><button data-sa="del" class="warn">🗑 拆掉这段</button>${T.hw?`<button data-sa="toll"${s.toll?' class="on"':''}>💰 收费站</button>`:''}</div><div id="chgList"></div><div style="height:6px"></div>`}
+function segActs(s){const T=RT[s.type];return`<div class="acts" style="margin-top:4px">${T.oneway?'<button data-sa="rev">⇄ 调转方向</button>':''}<button data-sa="spd">⏱ 限速 ${s.vmax||T.speed}</button><button data-sa="cut">✂ 拆一截</button><button data-sa="del" class="warn">🗑 拆掉这段</button>${T.hw?`<button data-sa="toll"${s.toll?' class="on"':''}>💰 收费站</button>`:''}</div><div id="chgList"></div><div style="height:6px"></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sa],[data-st]');if(!b)return;const h=lastInfo;if(!h||!h.seg||!net.segs.has(h.seg.id))return;const g=h.seg,mid=g.poly[Math.floor(g.poly.length/2)];
  if(b.dataset.st){const keep=rtype,kd=dualHw;rtype=b.dataset.st;dualHw=false;upgradeAt(mid);rtype=keep;dualHw=kd;const ng=net.pick(mid,4);showInfo(ng?{seg:ng}:null);return}
  const a=b.dataset.sa;
@@ -1383,7 +1382,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sa],[data-
 function nodeNear(p){let best=null,bd=Infinity;for(const n of net.nodes.values()){if(n.segs.size<3)continue;let w=0;for(const id of n.segs){const g=net.segs.get(id);if(g)w=Math.max(w,RT[g.type].w)}const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<Math.max(9,w/2+5)&&d<bd){bd=d;best=n}}return best}
 let jxOpen=false;
 function showJunc(nd){showInfo(null);lastInfo={node:nd};const e=$('#info'),on=k=>nd[k]?' class="on"':'';setGhost([],0,'#fff',[{x:nd.x,z:nd.z,r:12}]);
- e.innerHTML=`<h3>路口</h3><p class="hint" style="margin-top:6px">开关（亮 = 打开）</p><div class="acts"><button data-ja="light"${on('light')}>红绿灯</button><button data-ja="noLeft"${on('noLeft')}>禁止左转</button><button data-ja="prio"${on('prio')}>主路优先</button><button data-ja="stop"${on('stop')}>停车让行</button><button data-ja="nobl"${on('nobl')}>禁止堵塞</button><button data-ja="nocw"${nd.nocw?'':' class="on"'}>人行横道</button></div><p class="hint">车道</p><div class="acts"><button data-ja="autoar">智能车道</button><button data-ja="arrows">手动箭头</button><button data-ja="slip">右转匝道</button></div><p class="hint">改造</p><div class="acts"><button data-ja="round">改成环岛</button><button data-ja="ic"${jxOpen?' class="on"':''}>建立交 ▾</button></div>${jxOpen?`<p class="hint">选立交样式，先看预览再确认：</p><div class="acts">${GRP.ic.filter(x=>x[0]!=='slip').map(([k,n])=>`<button data-jic="${k}">${n.replace('立交','')}</button>`).join('')}</div><div class="acts">${[[0.65,'小号'],[1,'中号'],[1.3,'大号']].map(([v,n])=>`<button data-jsc="${v}"${pfsc===v?' class="on"':''}>${n}</button>`).join('')}</div>`:''}`;e.style.display='block'}
+ e.innerHTML=`<h3>路口</h3><p class="hint" style="margin-top:6px">开关（亮 = 打开）</p><div class="acts"><button data-ja="light"${on('light')}>红绿灯</button><button data-ja="noLeft"${on('noLeft')}>禁止左转</button><button data-ja="prio"${on('prio')}>主路优先</button><button data-ja="stop"${on('stop')}>停车让行</button><button data-ja="nobl"${on('nobl')}>禁止堵塞</button><button data-ja="nocw"${nd.nocw?'':' class="on"'}>人行横道</button></div><p class="hint">车道</p><div class="acts"><button data-ja="autoar">智能车道</button><button data-ja="arrows">手动箭头</button></div>`;e.style.display='block'}
 const JTXT={light:['装上红绿灯','拆掉红绿灯'],noLeft:['这个路口禁止左转了，车会绕路','恢复左转'],prio:['主路优先：宽的那条路直接过，小路要让行','取消主路优先'],stop:['停车让行：每辆车到路口都要先停一下','取消停车让行'],nobl:['禁止堵塞路口：对面堵着就不进路口','取消禁止堵塞路口'],nocw:['取消了人行横道','恢复人行横道']};
 function ctxStart(k,p,msg){for(const id of['undoPt','offerEd','delEd'])$('#'+id).style.display='none';showInfo(null);ctxStarting=true;setTool('road');ctxStarting=false;ctxMode=true;dmode=k;$('#sub').style.display='none';rdUI();if(k==='slip'){chip(msg||'点路口的一个拐角，出现绿色匝道后点“确认修建”',false,true)}else{if(k==='round'){const nd=nodeNear(p);let bt='small';if(nd)for(const id of nd.segs){const g=net.segs.get(id);if(g&&(RT[g.type].lanes>RT[bt].lanes||RT[g.type].hw))bt=g.type}const keep=rtype;rtype=bt;roundAt(p);rtype=keep}else overAt(p)}
  const d=$('#done');d.textContent='确认修建';d.style.display='';$('#cancel').style.display=''}
