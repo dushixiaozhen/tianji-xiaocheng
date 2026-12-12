@@ -206,7 +206,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121300224"></script>
+<script src="sim.js?v=121301095"></script>
 <script>
 {
 function main(){
@@ -373,7 +373,7 @@ function splitOf(nd){const ids=[...nd.segs];if(ids.length!==3)return null;const 
 function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
  if(ids.length<3)return 0;let r=mh*0.75+1;const dirs=ids.map(id=>net.outDir(id,nd.id));
  for(let a=0;a<dirs.length;a++)for(let b=a+1;b<dirs.length;b++){const ang=Math.acos(clamp(dirs[a].x*dirs[b].x+dirs[a].z*dirs[b].z,-1,1))/2;if(ang>0.05&&ang<1.5)r=Math.max(r,mh/Math.tan(ang))}
- return Math.min(r,32)}
+ /* 斜交路口不要做成一大片空地：半径最多是路宽的 1.4 倍左右，尖角那边用路沿圆弧收 */return Math.min(r,32,mh*1.4+3)}
 function buildRoads(){nCap=0;nPier=0;
  const B={};for(const k in mats)B[k]=new GB();let pc=0;const rad=new Map(),corn=new Map();const addC=(id,q,dx,dz,hw,sd)=>{const n={x:-dz,z:dx};let c=corn.get(id);if(!c)corn.set(id,c={a:[],s:[],arms:[]});c.arms.push({x:q.x,z:q.z,dx,dz,hw,sd});c.a.push([q.x+n.x*hw,q.z+n.z*hw],[q.x-n.x*hw,q.z-n.z*hw]);c.s.push([q.x+n.x*(hw+sd),q.z+n.z*(hw+sd)],[q.x-n.x*(hw+sd),q.z-n.z*(hw+sd)])};
  for(const nd of net.nodes.values())rad.set(nd.id,nodeRadius(nd));
@@ -918,7 +918,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121300224';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121301095';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
