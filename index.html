@@ -161,7 +161,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121213460"></script>
+<script src="sim.js?v=121214072"></script>
 <script>
 {
 function main(){
@@ -277,6 +277,8 @@ class GB{constructor(){this.p=[];this.nm=[];this.ix=[];this.v=0}
  tri(a,b,c){const P=this.p,N=this.nm,ax=P[a*3],ay=P[a*3+1],az=P[a*3+2],ux=P[b*3]-ax,uy=P[b*3+1]-ay,uz=P[b*3+2]-az,vx=P[c*3]-ax,vy=P[c*3+1]-ay,vz=P[c*3+2]-az;
   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*N[a*3]+ny*N[a*3+1]+nz*N[a*3+2]<0)this.ix.push(a,c,b);else this.ix.push(a,b,c)}
  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nm,3));g.setIndex(this.ix);return g}}
+/* 匝道接双向路的那一头，路面往右侧边缘挪（和模拟里车走的路线一致） */
+function offS(S,g){const f=net.edgeOff(g);if(!f)return S;for(let i=0;i<S.P.length;i++){const o=f(S.S[i]);if(o){const p=S.P[i];p.x-=p.tz*o;p.z+=p.tx*o}}return S}
 function sampler(c,len){const n=clamp(Math.ceil(len/2),8,1200),P=[],S=[0];for(let i=0;i<=n;i++){const t=i/n,p=Bz.pt(c,t),d=Bz.tan(c,t);P.push({x:p.x,z:p.z,tx:d.x,tz:d.z});if(i)S.push(S[i-1]+V.d(P[i-1],P[i]))}
  const L=S[n];return{L,P,S,at(s){s=clamp(s,0,L);let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m]<=s)lo=m;else hi=m}
   const f=(s-S[lo])/((S[hi]-S[lo])||1),a=P[lo],b=P[hi];let tx=a.tx+(b.tx-a.tx)*f,tz=a.tz+(b.tz-a.tz)*f;const l=Math.hypot(tx,tz)||1;
@@ -315,7 +317,7 @@ const m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,
 /* 分岔点：双向路分成两条单向车道，或者匝道并进/分出。这种地方不画路口，路面直接接上 */
 function splitOf(nd){const ids=[...nd.segs];if(ids.length!==3)return null;const G=ids.map(id=>net.segs.get(id));if(G.some(g=>!g||g.lv===-1))return null;const tw=G.filter(g=>!RT[g.type].oneway),ow=G.filter(g=>RT[g.type].oneway);const D=ids.map(id=>net.outDir(id,nd.id));
  let close=false;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.82)close=true;if(!close)return null;
- if(tw.length===1&&ow.length===2)return{tw:tw[0],ow};if(ow.length===3)return{merge:1};return null}
+ if(tw.length===1&&ow.length===2)return{tw:tw[0],ow};if(ow.length===3)return{merge:1};if(tw.length===2&&ow.length===1&&net.rampEnd(ow[0].id,nd.id))return{merge:1};return null}
 function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
  if(ids.length<3)return 0;let r=mh*0.75+1;const dirs=ids.map(id=>net.outDir(id,nd.id));
  for(let a=0;a<dirs.length;a++)for(let b=a+1;b<dirs.length;b++){const ang=Math.acos(clamp(dirs[a].x*dirs[b].x+dirs[a].z*dirs[b].z,-1,1))/2;if(ang>0.05&&ang<1.5)r=Math.max(r,mh/Math.tan(ang))}
@@ -323,7 +325,7 @@ function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;
 function buildRoads(){nCap=0;nPier=0;
  const B={};for(const k in mats)B[k]=new GB();let pc=0;const rad=new Map(),corn=new Map();const addC=(id,q,dx,dz,hw,sd)=>{const n={x:-dz,z:dx};let c=corn.get(id);if(!c)corn.set(id,c={a:[],s:[]});c.a.push([q.x+n.x*hw,q.z+n.z*hw],[q.x-n.x*hw,q.z-n.z*hw]);c.s.push([q.x+n.x*(hw+sd),q.z+n.z*(hw+sd)],[q.x-n.x*(hw+sd),q.z-n.z*(hw+sd)])};
  for(const nd of net.nodes.values())rad.set(nd.id,nodeRadius(nd));
- for(const s of net.segs.values()){const T=RT[s.type],S=sampler(net.curveOf(s),s.len),L=S.L,ra=rad.get(s.a),rb=rad.get(s.b);
+ for(const s of net.segs.values()){const T=RT[s.type],S=offS(sampler(net.curveOf(s),s.len),s),L=S.L,ra=rad.get(s.a),rb=rad.get(s.b);
   const s0=Math.min(ra,L*0.45),s1=L-Math.min(rb,L*0.45),hw=T.w/2,lv=s.lv||0,yf=lv>0?(b=>sv=>segY(s,sv)+b):(b=>b);
   if(ra){const q=S.at(s0);addC(s.a,q,q.tx,q.tz,hw,T.side)}if(rb){const q=S.at(s1);addC(s.b,q,-q.tx,-q.tz,hw,T.side)}
   if(lv===-1){const ga=net.nodeLv(s.a)!==-1,gb=net.nodeLv(s.b)!==-1,rg=[];if(ga)rg.push([s0,Math.min(s1,TUN),TUN,TUN+0.6]);if(gb)rg.push([Math.max(s0,L-TUN),s1,L-TUN,L-TUN-0.6]);
@@ -783,7 +785,7 @@ function stopsNear(b){for(const o of city.stopNodes()){if(Math.abs(o.x-b.x)<320&
 const heat=(v)=>{const c=new THREE.Color('#e5383b');return '#'+c.lerp(new THREE.Color('#f2c230'),Math.min(1,v*2)).lerp(new THREE.Color('#3ccf6e'),Math.max(0,v*2-1)).getHexString()};const flowMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.75,depthWrite:false,side:THREE.DoubleSide}));flowMesh.renderOrder=2;flowMesh.frustumCulled=false;scene.add(flowMesh);
 function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=new THREE.Color(),g=new THREE.Color('#3ccf6e'),y=new THREE.Color('#f2c230'),r=new THREE.Color('#e5383b'),T=city.traffic,BIN=25,bins=new Map();
  for(const v of T.veh){if(v.bay||v.dwell>0)continue;const p=v.path[v.i],a=T.arc.get(p.seg);if(!a)continue;const s0=p.dir===1?v.s:a.len-v.s,k=p.seg+'|'+Math.floor(s0/BIN);let o=bins.get(k);if(!o)bins.set(k,o={n:0,r:0,w:0});const sg=net.segs.get(p.seg);o.n++;o.r+=sg?v.v/T.spd(sg):1;if(v.wait>3)o.w++}
- for(const s of net.segs.values()){const Tt=RT[s.type];if((s.locked&&s.len>1500)||s.lv===-1||Tt.ped)continue;const S=sampler(net.curveOf(s),s.len),nb=Math.max(1,Math.ceil(S.L/BIN));
+ for(const s of net.segs.values()){const Tt=RT[s.type];if((s.locked&&s.len>1500)||s.lv===-1||Tt.ped)continue;const S=offS(sampler(net.curveOf(s),s.len),s),nb=Math.max(1,Math.ceil(S.L/BIN));
   for(let bi=0;bi<nb;bi++){const o=bins.get(s.id+'|'+bi),jf=o&&o.n>=3?o.w/o.n:0,slow=o&&o.n>=4&&o.r/o.n<0.35;if(jf>=0.5)c.copy(r);else if(jf>=0.25||slow)c.copy(y);else c.copy(g);
    const a0=bi*BIN,a1=Math.min(S.L,(bi+1)*BIN),m=Math.max(1,Math.ceil((a1-a0)/5));let pv=null;
    for(let k=0;k<=m;k++){const q=S.at(a0+(a1-a0)*k/m),nx=-q.tz,nz=q.tx,w=Tt.w/2;const fy=0.65+(s.lv>0?segY(s,a0+(a1-a0)*k/m):0),A=[q.x+nx*w,fy,q.z+nz*w],Bq=[q.x-nx*w,fy,q.z-nz*w];
@@ -826,7 +828,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121213460';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121214072';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1294,7 +1296,7 @@ function drawTransit(){drawRails();const show=tool==='pt'||flowOn,P=[],C=[],c=ne
   for(let i=0;i<n;i++){const a=city.stopPos(L.stops[i]),b=city.stopPos(L.stops[(i+1)%n]);if(!a||!b)continue;
    if(L.kind==='metro'||L.kind==='ferry'){const d=Math.hypot(b.x-a.x,b.z-a.z),k=Math.max(1,Math.floor(d/14));for(let j=0;j<k;j+=1){if(j%2)continue;const f0=j/k,f1=Math.min(1,(j+1)/k);strip({x:a.x+(b.x-a.x)*f0,z:a.z+(b.z-a.z)*f0},{x:a.x+(b.x-a.x)*f1,z:a.z+(b.z-a.z)*f1},6,1.1)}}
    else{const A=T.stopOn(a),Bp=T.stopOn(b);const path=A&&Bp?T.route(A,Bp):null;if(!path){strip(a,b,2,1.0);continue}
-    for(const q of path){const S=sampler(net.curveOf(net.segs.get(q.seg)),net.segs.get(q.seg).len);const s0=q.dir===1?q.s0:S.L-(q.end??S.L),s1=q.dir===1?(q.end??S.L):S.L-q.s0,m=Math.max(1,Math.ceil((s1-s0)/6));let pv=null;
+    for(const q of path){const S=offS(sampler(net.curveOf(net.segs.get(q.seg)),net.segs.get(q.seg).len),net.segs.get(q.seg));const s0=q.dir===1?q.s0:S.L-(q.end??S.L),s1=q.dir===1?(q.end??S.L):S.L-q.s0,m=Math.max(1,Math.ceil((s1-s0)/6));let pv=null;
      for(let k=0;k<=m;k++){const g=S.at(s0+(s1-s0)*k/m),o=q.dir*1.8;const pt={x:g.x-g.tz*o,z:g.z+g.tx*o};if(pv)strip(pv,pt,3,1.0);pv=pt}}}}}
   if(ptLine){c.set('#ffd166');const P=ptLine.map(x=>typeof x==='number'?city.stopPos(x):x);for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1];if(a&&b)strip(a,b,4,1.3)}}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));trMesh.geometry.dispose();trMesh.geometry=geo;
