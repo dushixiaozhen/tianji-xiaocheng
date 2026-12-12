@@ -76,7 +76,9 @@ const riverX=z=>RIV?RIV[0]+RIV[1]*Math.sin(z/RIV[2])+RIV[3]*Math.sin(z/RIV[4]+1)
 const coastX=z=>COAST+70*Math.sin(z/210)+30*Math.sin(z/77);
 function setMap(cfg){cfg=cfg||{id:'island',theme:'temp'};const M=MAPS[cfg.id]||MAPS.island;MAPC={id:cfg.id in MAPS?cfg.id:'island',theme:cfg.theme||'temp',custom:cfg.custom||null};RIV=cfg.river!==undefined?cfg.river:M.river;COAST=cfg.coast??M.coast;LAKES=cfg.lakes||M.lakes||[];MTN.length=0;for(const m of(cfg.mtn||M.mtn||MTN0))MTN.push(m);if(cfg.custom){MAPC.river=RIV;MAPC.coast=COAST;MAPC.lakes=LAKES;MAPC.mtn=[...MTN]}}
 const MTN=[...MTN0];const MTN_UNUSED=[{x:-1020,z:980,r:330,h:50},{x:760,z:1130,r:280,h:40},{x:-1250,z:-640,r:200,h:32}];
-function mtnH(x,z){let h=0;for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d<1){const t=1-d;h=Math.max(h,m.h*t*t*(3-2*t)*(0.85+0.15*Math.sin(x/37+z/53)+0.08*Math.sin(x/13-z/17)))}}return h}
+/* 山：中间高、四周缓，再叠上山脊和沟壑（多层“山脊噪声”），看起来像真的山 */
+const ridge=(x,z)=>{let v=0,a=1,f=1/90;for(let k=0;k<4;k++){const n=Math.sin(x*f+k*1.7)*Math.cos(z*f*1.13-k*2.3)+0.5*Math.sin((x*0.7-z*0.9)*f*1.3+k);v+=a*(1-Math.abs(n)/1.5);a*=0.5;f*=2.07}return v/1.875};
+function mtnH(x,z){let h=0;for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d<1){const t=1-d,core=t*t*(3-2*t),r=ridge(x+m.x*0.37,z-m.z*0.29);h=Math.max(h,m.h*2.1*core*(0.45+0.75*r*r)*(0.75+0.25*core))}}return h}
 /* 玩家改的地形：10 米一格，存高度差，双线性插值 */
 const TERR=new Map();const tk=(i,j)=>i+','+j;
 function terrD(x,z){if(!TERR.size)return 0;const fx=x/10,fz=z/10,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>TERR.get(tk(a,b))||0;return g(i,j)*(1-u)*(1-v)+g(i+1,j)*u*(1-v)+g(i,j+1)*(1-u)*v+g(i+1,j+1)*u*v}
@@ -911,7 +913,7 @@ class City{
   for(const[id,type,x,z,ang,W,D,lv,used,extra,fill,pat,pris,empty]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0,extra:extra||0,fill:fill||0,pat:pat||0,pris:pris||0,empty:empty||0});
   for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare,via,sub]of o.lines||[]){const L={id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1};if(via)L.via=via;if(sub)L.sub=sub;C.lines.set(id,L)}
   C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);return C}
- static fresh(cfg){setMap(cfg);const C=new City(Net.fresh());C.regen();C.traffic=new Traffic(C);return C}
+ static fresh(cfg){setMap(cfg);const C=new City(Net.fresh());C.day=90;C.regen();C.traffic=new Traffic(C);return C}
 }
 
 /* ================= 第 3 步：车辆寻路和堵车 ================= */
