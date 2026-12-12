@@ -5,22 +5,22 @@
 
 /* ---------- 道路类型 ---------- */
 const RT={
- small:{n:'小路',d:'双向两车道',w:8,side:2.5,lanes:2,oneway:false,price:25,minR:10,speed:40},
- main:{n:'主干道',d:'双向四车道',w:15,side:3,lanes:4,oneway:false,price:60,minR:22,speed:60},
- big:{n:'大道',d:'双向六车道',w:22,side:3.5,lanes:6,oneway:false,price:100,minR:30,speed:70},
- exp:{n:'快速路',d:'双向八车道',w:29,side:3.5,lanes:8,oneway:false,price:160,minR:45,speed:80},
- one:{n:'单行道',d:'单向两车道',w:8,side:2.5,lanes:2,oneway:true,price:30,minR:10,speed:50},
- hwy:{n:'高速',d:'单向三车道',w:12,side:0,lanes:3,oneway:true,price:120,minR:60,speed:100,hw:1},
- hwy2:{n:'高速两车道',d:'单向两车道',w:8.5,side:0,lanes:2,oneway:true,price:90,minR:50,speed:100,hw:1},
- hwy4:{n:'高速四车道',d:'单向四车道',w:15.5,side:0,lanes:4,oneway:true,price:160,minR:70,speed:110,hw:1},
- ramp:{n:'匝道',d:'单向一车道',w:5,side:0,lanes:1,oneway:true,price:40,minR:12,speed:60,hw:1},
- one3:{n:'单行三车道',d:'单向三车道',w:11.5,side:2.5,lanes:3,oneway:true,price:55,minR:16,speed:60},
- one4:{n:'单行四车道',d:'单向四车道',w:15,side:3,lanes:4,oneway:true,price:75,minR:22,speed:60},
- busr:{n:'公交专用道路',d:'四车道，最外侧公交专用',w:15,side:3,lanes:4,oneway:false,price:70,minR:22,speed:60,bus:1},
- tramr:{n:'电车轨道路',d:'四车道，中间电车轨道',w:18,side:3,lanes:4,oneway:false,price:90,minR:22,speed:60,tram:1,med:1.6},
- bike:{n:'自行车道路',d:'两车道 + 自行车道',w:11,side:2.5,lanes:2,oneway:false,price:35,minR:10,speed:40,bike:1},
- avenue:{n:'林荫大道',d:'四车道，中间绿化带',w:19,side:3,lanes:4,oneway:false,price:90,minR:25,speed:60,med:2},
- gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:8,speed:30},
+ small:{n:'小路',d:'双向两车道',w:8,side:2.5,lanes:2,oneway:false,price:25,minR:8,speed:40},
+ main:{n:'主干道',d:'双向四车道',w:15,side:3,lanes:4,oneway:false,price:60,minR:14,speed:60},
+ big:{n:'大道',d:'双向六车道',w:22,side:3.5,lanes:6,oneway:false,price:100,minR:20,speed:70},
+ exp:{n:'快速路',d:'双向八车道',w:29,side:3.5,lanes:8,oneway:false,price:160,minR:28,speed:80},
+ one:{n:'单行道',d:'单向两车道',w:8,side:2.5,lanes:2,oneway:true,price:30,minR:8,speed:50},
+ hwy:{n:'高速',d:'单向三车道',w:12,side:0,lanes:3,oneway:true,price:120,minR:35,speed:100,hw:1},
+ hwy2:{n:'高速两车道',d:'单向两车道',w:8.5,side:0,lanes:2,oneway:true,price:90,minR:30,speed:100,hw:1},
+ hwy4:{n:'高速四车道',d:'单向四车道',w:15.5,side:0,lanes:4,oneway:true,price:160,minR:45,speed:110,hw:1},
+ ramp:{n:'匝道',d:'单向一车道',w:5,side:0,lanes:1,oneway:true,price:40,minR:10,speed:60,hw:1},
+ one3:{n:'单行三车道',d:'单向三车道',w:11.5,side:2.5,lanes:3,oneway:true,price:55,minR:12,speed:60},
+ one4:{n:'单行四车道',d:'单向四车道',w:15,side:3,lanes:4,oneway:true,price:75,minR:16,speed:60},
+ busr:{n:'公交专用道路',d:'四车道，最外侧公交专用',w:15,side:3,lanes:4,oneway:false,price:70,minR:14,speed:60,bus:1},
+ tramr:{n:'电车轨道路',d:'四车道，中间电车轨道',w:18,side:3,lanes:4,oneway:false,price:90,minR:16,speed:60,tram:1,med:1.6},
+ bike:{n:'自行车道路',d:'两车道 + 自行车道',w:11,side:2.5,lanes:2,oneway:false,price:35,minR:8,speed:40,bike:1},
+ avenue:{n:'林荫大道',d:'四车道，中间绿化带',w:19,side:3,lanes:4,oneway:false,price:90,minR:16,speed:60,med:2},
+ gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:6,speed:30},
  path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1}
 };
 const MINANG=15*Math.PI/180,PKEY=q=>String(Math.round(q[0]*10)/10)+','+String(Math.round(q[1]*10)/10);
@@ -138,7 +138,7 @@ class Net{
   for(const n of this.nodes.values()){if(f&&![...n.segs].some(id=>f(this.segs.get(id))))continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best={node:n.id,x:n.x,z:n.z}}}
   if(best)return best;
   let bs=null;bd=Infinity;
-  for(const s of this.segs.values()){if(f&&!f(s))continue;const lim=r+RT[s.type].w/2;if(p.x<s.bb.x0-lim||p.x>s.bb.x1+lim||p.z<s.bb.z0-lim||p.z>s.bb.z1+lim)continue;
+  for(const s of this.segs.values()){if(f&&!f(s))continue;const lim=Math.min(r*0.5,6)+RT[s.type].w/2+RT[s.type].side*0.5;if(p.x<s.bb.x0-lim||p.x>s.bb.x1+lim||p.z<s.bb.z0-lim||p.z>s.bb.z1+lim)continue;
    const h=distPoly(p,s.poly);if(h.d<lim&&h.d<bd){bd=h.d;bs={s,h}}}
   if(bs){const t=(bs.h.i+bs.h.f)/bs.s.pn,P=Bz.pt(this.curveOf(bs.s),t);
    for(const n of[bs.s.a,bs.s.b]){const nd=this.nodes.get(n);if(Math.hypot(nd.x-P.x,nd.z-P.z)<8)return{node:n,x:nd.x,z:nd.z}}
@@ -183,7 +183,7 @@ class Net{
       if((sA.node||sA.seg)&&V.d(X,A)<6)continue;if((sB.node||sB.seg)&&V.d(X,B)<6)continue;
       const tn=(a-1+h.u)/(p.length-1),to=(b-1+h.v)/s.pn,dn=Bz.tan(c,tn),dold=Bz.tan(cs,to);
       const ang=Math.acos(clamp(Math.abs(dn.x*dold.x+dn.z*dold.z),0,1));
-      if(ang<MINANG){R.reason='和别的路交叉的角度太小（至少 15°）。想从上面或下面穿过去，请选高架或隧道';return R}
+      if(ang<10*Math.PI/180){R.reason='和别的路交叉的角度太小（至少 10°）。想从上面或下面穿过去，请选高架或隧道';return R}
       const ref=splitRef(s,to,x,z),r=Math.min(60,(T.w+RT[s.type].w)/2/Math.sin(ang)+4);
       cuts[i].push({t:tn,ref,x,z});skips.push({x,z,r})}}}}
   const joints=new Array(n+1).fill(null);joints[0]=refOf(sA);joints[n]=refOf(sB);
@@ -192,8 +192,9 @@ class Net{
     if(i>0&&!joints[i]&&V.d(c,curves[i][0])<5){joints[i]=c.ref;continue}
     if(i<n-1&&!joints[i+1]&&V.d(c,curves[i][2])<5){joints[i+1]=c.ref;continue}
     keep.push(c)}cuts[i]=keep}
-  for(const p of polys)for(const q of p){if(skips.some(k=>V.d(k,q)<k.r))continue;
-   for(const s of this.segs.values()){if((s.lv||0)!==lv)continue;const hw=(T.w+RT[s.type].w)/2+0.5;if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
+  const nearEnd=q=>((sA.node||sA.seg)&&V.d(q,A)<Math.max(30,T.w*2.5))||((sB.node||sB.seg)&&V.d(q,B)<Math.max(30,T.w*2.5)),tight=T.oneway||T.hw;
+  for(const p of polys)for(const q of p){if(skips.some(k=>V.d(k,q)<k.r)||nearEnd(q))continue;
+   for(const s of this.segs.values()){if((s.lv||0)!==lv)continue;const hw=(T.w+RT[s.type].w)/2+((tight||RT[s.type].oneway)?-0.6:0.5);if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
     if(distPoly(q,s.poly).d<hw){R.reason='离已有道路太近';return R}}}
   R.ok=true;R.splits=splits;R.cuts=cuts;R.joints=joints;return R}
 
