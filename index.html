@@ -206,7 +206,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121223163"></script>
+<script src="sim.js?v=121223273"></script>
 <script>
 {
 function main(){
@@ -918,7 +918,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121223163';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121223273';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1125,14 +1125,37 @@ function pnCurves(P){if(P.length<2)return[];if(P.length===2&&!PN.ramp)return[Bz.
  for(let i=0;i<n-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b.x-a.x,b.z-a.z),ta=T(i),tb=T(i+1),k=Math.max(1,Math.ceil(L/40)),H=t=>{const t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2,h11=t3-t2;return{x:h00*a.x+h10*ta.x*L+h01*b.x+h11*tb.x*L,z:h00*a.z+h10*ta.z*L+h01*b.z+h11*tb.z*L}};
   for(let j=0;j<k;j++){const u0=j/k,u1=(j+1)/k,m=H((u0+u1)/2);out.push(Bz.through(H(u0),m,H(u1)))}}return out}
 function pnLevel(){const hs=PN.pts.map(q=>q.h||0);if(hs.some(h=>h<0))return -1;const mx=Math.max(0,...hs);return mx>0.3?clamp(Math.ceil(mx/8),1,3):0}
-function pnPlan(){const P=PN.pts;if(P.length<2)return null;const cs=pnCurves(P),a=P[0],b=P[P.length-1],sA=a.s&&(a.s.node?net.nodes.has(a.s.node):net.segs.has(a.s.seg))?a.s:{x:a.x,z:a.z},sB=b.s&&(b.s.node?net.nodes.has(b.s.node):net.segs.has(b.s.seg))?b.s:{x:b.x,z:b.z};
+/* 新路和已有的路交叉：每个交叉处有个小按钮，点一下在 接上 / 跨过 / 下穿 之间切换 */
+function pnCross(cs,sA,sB){const pts=[],S=[0];for(const c of cs){const k=Math.max(4,Math.ceil(Bz.len(c)/3)),q=Bz.poly(c,k);for(let i=pts.length?1:0;i<q.length;i++){if(pts.length)S.push(S[S.length-1]+Math.hypot(q[i].x-pts[pts.length-1].x,q[i].z-pts[pts.length-1].z));pts.push(q[i])}}
+ const L=S[S.length-1],ends=new Set();for(const e of[sA,sB])if(e){if(e.seg)ends.add(e.seg);if(e.node){const nd=net.nodes.get(e.node);if(nd)for(const id of nd.segs)ends.add(id)}}
+ const X=[];for(const g of net.segs.values()){if(ends.has(g.id)||RT[g.type].ped||g.lv===-1)continue;const Q=g.poly;let hit=null;
+  for(let i=1;i<pts.length&&!hit;i++){const p1=pts[i-1],p2=pts[i];if(Math.max(p1.x,p2.x)<g.bb.x0||Math.min(p1.x,p2.x)>g.bb.x1||Math.max(p1.z,p2.z)<g.bb.z0||Math.min(p1.z,p2.z)>g.bb.z1)continue;
+   for(let j=1;j<Q.length;j++){const q1=Q[j-1],q2=Q[j],rx=p2.x-p1.x,rz=p2.z-p1.z,sx=q2.x-q1.x,sz=q2.z-q1.z,den=rx*sz-rz*sx;if(Math.abs(den)<1e-9)continue;const u=((q1.x-p1.x)*sz-(q1.z-p1.z)*sx)/den,v=((q1.x-p1.x)*rz-(q1.z-p1.z)*rx)/den;if(u<0||u>1||v<0||v>1)continue;const sv=S[i-1]+(S[i]-S[i-1])*u;if(sv<12||sv>L-12)continue;hit={s:sv,x:p1.x+rx*u,z:p1.z+rz*u,seg:g.id,olv:g.lv||0};break}}
+  if(hit)X.push(hit)}X.sort((a,b)=>a.s-b.s);return{X,L,S,pts}}
+function xMode(x){return x.olv?'pass':(PN.xm&&PN.xm[x.seg])||'join'}
+function pnPlan(){const P=PN.pts;if(P.length<2)return null;{const cs=pnCurves(P),a=P[0],b=P[P.length-1],sA=a.s&&(a.s.node?net.nodes.has(a.s.node):net.segs.has(a.s.seg))?a.s:{x:a.x,z:a.z},sB=b.s&&(b.s.node?net.nodes.has(b.s.node):net.segs.has(b.s.seg))?b.s:{x:b.x,z:b.z};PN.X=[];
+  if(!PN.ramp&&!P.some(q=>(q.h||0)!==0)){const C=pnCross(cs,sA,sB);PN.X=C.X;const fast=RT[rtype].hw||RT[rtype].speed>=70,Lr=fast?110:70,iv=[];
+   for(const x of C.X){const m=xMode(x);if(m!=='over'&&m!=='under')continue;const lv=m==='over'?1:-1,a0=Math.max(0,x.s-Lr),b0=Math.min(C.L,x.s+Lr),last=iv[iv.length-1];if(last&&a0<=last.b&&last.lv===lv){last.b=b0;last.c2=x.s}else if(last&&a0<=last.b){a0>last.b}else iv.push({a:a0,b:b0,lv,c1:x.s,c2:x.s})}
+   if(iv.length)return pnPlanPieces(cs,sA,sB,iv,C.L)}}
+const cs=pnCurves(P),a=P[0],b=P[P.length-1],sA=a.s&&(a.s.node?net.nodes.has(a.s.node):net.segs.has(a.s.seg))?a.s:{x:a.x,z:a.z},sB=b.s&&(b.s.node?net.nodes.has(b.s.node):net.segs.has(b.s.seg))?b.s:{x:b.x,z:b.z};
  let lv=pnLevel(),pl=net.planBuild(cs,rtype,sA,sB,lv,{noAng:true,free:true}),tun=false;if(!pl.ok&&pl.reason&&pl.reason.includes('山')&&lv>=0){const q=net.planBuild(cs,rtype,sA,sB,-1,{noAng:true,free:true});if(q.ok){pl=q;tun=true}}pl.tun=tun;pl.hits=pl.ok?city.roadHits(cs,rtype,pl.lv):null;return pl}
+/* 分段修：地面段、跨过段（高架）、下穿段（隧道）各自规划，修的时候一段接一段 */
+function cutCurves(cs,bnd){const out=[];let cur=[],acc=0,bi=0;for(const c0 of cs){let c=c0,len=Bz.len(c),off=0;while(bi<bnd.length&&bnd[bi]<acc+len-0.5&&bnd[bi]>acc+off+0.5){const t=(bnd[bi]-acc-off)/(len-off),[c1,c2]=Bz.split(c,t);cur.push(c1);out.push(cur);cur=[];off=bnd[bi]-acc;c=c2;bi++}cur.push(c);acc+=len;while(bi<bnd.length&&Math.abs(bnd[bi]-acc)<=0.5){out.push(cur);cur=[];bi++}}if(cur.length)out.push(cur);return out.filter(r=>r.length)}
+function pnPlanPieces(cs,sA,sB,iv,L){const bnd=[];for(const r of iv){if(r.a>1)bnd.push(r.a);if(r.b<L-1)bnd.push(r.b)}bnd.sort((a,b)=>a-b);const R=cutCurves(cs,bnd),pieces=[];let s0=0,cost=0,len=0;
+ for(let i=0;i<R.length;i++){const rc=R[i],rl=rc.reduce((a,c)=>a+Bz.len(c),0),mid=s0+rl/2,r=iv.find(q=>mid>q.a&&mid<q.b),lv=r?r.lv:0,a=i===0?sA:{x:rc[0][0].x,z:rc[0][0].z},e=rc[rc.length-1][2],b=i===R.length-1?sB:{x:e.x,z:e.z};
+  const q=net.planBuild(rc,rtype,a,b,lv,{noAng:true,free:true});if(!q.ok)return{ok:false,curves:cs,reason:(lv>0?'跨过的那段：':lv<0?'下穿的那段：':'')+q.reason};cost+=q.cost;len+=q.len||rl;pieces.push({curves:rc,lv,s0,s1:s0+rl,iv:r});s0+=rl}
+ const hits=city.roadHits(R.filter((r,i)=>!pieces[i].lv).flat(),rtype,0);return{ok:true,curves:cs,cost,len,lv:0,pieces,sA,sB,hits}}
+function pnBuildPieces(pl){let prev=null;const n=pl.pieces.length;for(let i=0;i<n;i++){const pc=pl.pieces[i],a=i===0?pl.sA:(prev?{node:prev,x:net.nodes.get(prev).x,z:net.nodes.get(prev).z}:{x:pc.curves[0][0].x,z:pc.curves[0][0].z}),e=pc.curves[pc.curves.length-1][2],b=i===n-1?pl.sB:{x:e.x,z:e.z};
+  const q=net.planBuild(pc.curves,rtype,a,b,pc.lv,{noAng:true,free:true});if(!q.ok)return q.reason;net.applyPlan(q);const sn=net.snap(e,1.5);prev=sn&&sn.node;
+  if(pc.lv>0&&pc.iv){const r=pc.iv,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},H=s=>9*Math.min(sm((s-r.a)/Math.max(10,r.c1-8-r.a)),sm((r.b-s)/Math.max(10,r.b-r.c2-8)));let run=pc.s0;pc.curves.forEach((c,k)=>{run+=Bz.len(c);if(k===pc.curves.length-1)return;const sn2=net.snap(c[2],1.2);if(sn2.node&&net.nodeLv(sn2.node)>0)net.nodes.get(sn2.node).h=Math.max(0.5,H(run))})}}return null}
 function pnUpd(){PN.plan=pnPlan();pnRender();pnBar()}
-function pnRender(){const P=PN.pts,pl=PN.plan,T=RT[rtype];const mk=P.map((q,i)=>({x:q.x,z:q.z,r:0}));
+function xbRender(){let B=document.getElementById('xb');if(!B){B=document.createElement('div');B.id='xb';document.body.appendChild(B);B.onclick=e=>{const b=e.target.closest('[data-xs]');if(!b)return;e.stopPropagation();const id=+b.dataset.xs,cur=(PN.xm&&PN.xm[id])||'join',nx={join:'over',over:'under',under:'join'}[cur];PN.xm=PN.xm||{};PN.xm[id]=nx;pnUpd()}}
+ const X=(tool==='road'&&dmode==='pn'&&PN.pts.length>=2&&PN.X)||[],sig=X.map(x=>x.seg+xMode(x)+Math.round(x.x)+','+Math.round(x.z)).join('|');if(sig===B._sig){[...B.children].forEach((el,i)=>{const x=X[i];if(!x)return;const q=pnScr(x.x,0.5,x.z);el.style.left=q.x+'px';el.style.top=q.y+'px';el.style.display=q.ok?'':'none'});return}B._sig=sig;B.innerHTML=X.map(x=>{const m=xMode(x),q=pnScr(x.x,0.5,x.z);const t={join:'接上',over:'跨过',under:'下穿',pass:'桥下过'}[m];return`<button data-xs="${x.seg}" ${m==='pass'?'disabled':''} style="position:fixed;left:${q.x}px;top:${q.y}px;transform:translate(-50%,-130%);z-index:9;height:30px;padding:0 10px;border-radius:15px;border:2px solid #fff;font-size:13px;font-weight:700;color:#1b2430;background:${{join:'#ffd166',over:'#7fd3ff',under:'#c9a7ff',pass:'#d0d6dc'}[m]}">${t} ▾</button>`}).join('')}
+function pnRender(){try{xbRender()}catch(e){}const P=PN.pts,pl=PN.plan,T=RT[rtype];const mk=P.map((q,i)=>({x:q.x,z:q.z,r:0}));
  if(pl&&pl.curves&&pl.curves.length){const ok=pl.ok&&pl.cost<=city.money;setGhost(pl.curves,T.w+2*T.side,ok?'#5ef08a':'#ff4d4d',[])}else clearGhost();
  const m=pool('pnH',new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}),P.length+2);m.renderOrder=6;m.castShadow=m.receiveShadow=false;const sc=clamp(cam.dist*0.011,1.3,14);
  P.forEach((q,i)=>putI(m,i,q.x,(q.h>0?q.h:0)+0.7,q.z,0,sc*(i===PN.sel?1.25:q.par?0.6:1),1,sc*(i===PN.sel?1.25:q.par?0.6:1),i===PN.sel?'#ffd166':q.s?'#5ef08a':q.par?'#9fb0bf':'#ffffff'));let nm=P.length;{const md=pnMid();if(md){putI(m,nm++,md.x,(md.h>0?md.h:0)+0.7,md.z,0,sc*1.1,1,sc*1.1,'#5ab4ff')}}doneI(m,nm);flab(pl&&pl.curves)}
-function pnClear(){if(PN.ramp){rtype=PN.rt0||rtype;PN.ramp=null}PN.pts=[];PN.sel=-1;PN.plan=null;PN.edit=null;PN.offer=null;PN.offerSkip=false;const m=pools.pnH;if(m)doneI(m.m,0);clearGhost();flab(null)}
+function pnClear(){PN.X=[];PN.xm={};setTimeout(()=>{try{xbRender()}catch(e){}},0);if(PN.ramp){rtype=PN.rt0||rtype;PN.ramp=null}PN.pts=[];PN.sel=-1;PN.plan=null;PN.edit=null;PN.offer=null;PN.offerSkip=false;const m=pools.pnH;if(m)doneI(m.m,0);clearGhost();flab(null)}
 function pnDrag(e){const i=PN.drag;if(i<0)return;const p=gp(e);if(!p)return;PN.dmv=1;const q=PN.pts[i];const end=i===0||i===PN.pts.length-1;const sn=end?pnSnapAt(e.clientX,e.clientY,p):null;if(PN.ramp&&end&&!sn)return;q.x=sn?sn.x:p.x;q.z=sn?sn.z:p.z;q.s=sn;if(sn)q.h=pnLvOf(sn);if(PN.ramp){q.auto=0;q.par=0;pnRampH();PN.drag=PN.pts.indexOf(q);PN.sel=PN.drag}const now=performance.now();if(now-(PN.dt||0)>70){PN.dt=now;PN.plan=pnPlan();pnRender()}}
 /* 匝道：中间的点按距离在两头的高度之间自动升降（手动调过高度的点不动） */
 /* 匝道中途要穿过别的路：自动从上面飞过去（中间加两个高点；自己加了点就用自己的点） */
@@ -1163,9 +1186,9 @@ function pnBar(){const P=PN.pts,pl=PN.plan;let t='';
  if(PN.ramp){const nm=PN.ramp==='l'?'左转匝道':'右转匝道';if(!P.length)t=nm+'：第 1 下点车要拐出去的那条路（桥上也行）';else if(P.length===1)t='第 2 下点车要接上去的那条路';else if(pl&&!pl.ok)t='⚠️ '+pl.reason;else if(pl)t=`${nm} ${fmt(pl.len)}米${PN.cross?' · 自动飞过去':pl.lv>0?' · 自动上下桥':''} · ¥${fmt(pl.cost)}${P.length<=4?' · 中间点一下可加拐弯点':''}`}else
  if(PN.offer&&P.length===1){t='从这条路接出新路：接着点下一个点。想改这条路本身，点下面的“改这条路”'}
  else if(!P.length)t=PN.edit?'':'点一下放第一个点（点在已有的路上就从那里接出）';
- else if(P.length===1)t='再点一下：路就修到那里。可以点很多个点，路会顺着经过每个点';
+ else if(P.length===1)t='再点一下终点；点好后拉中间的蓝点可以弯成圆弧';
  else if(pl&&!pl.ok)t='⚠️ '+pl.reason+'（拖一下点试试）';
- else if(pl){const H=pl.hits,hit=H&&(H.svc.length||H.bld)?`⚠️ 会拆掉${H.svc.length?' '+H.svc.map(v=>SV[v.type].n).join('、'):''}${H.bld?` ${H.bld} 栋房子`:''} · `:'';t=`${hit}${PN.edit?'改成':''}${RTX(curTypeKey()).n} · ${fmt(pl.len)} 米${pl.tun?' · 穿山自动修隧道':pl.lv>0?' · 高架':''} · ¥${fmt(pl.cost)}${pl.cost>city.money?' · 资金不足':''}`}
+ else if(pl){const H=pl.hits,hit=H&&(H.svc.length||H.bld)?`⚠️ 会拆掉${H.svc.length?' '+H.svc.map(v=>SV[v.type].n).join('、'):''}${H.bld?` ${H.bld} 栋房子`:''} · `:'';t=`${hit}${PN.edit?'改成':''}${RTX(curTypeKey()).n} · ${fmt(pl.len)} 米${PN.X&&PN.X.length?' · 交叉处的按钮可选 接上/跨过/下穿':''}${pl.tun?' · 穿山自动修隧道':pl.lv>0?' · 高架':''} · ¥${fmt(pl.cost)}${pl.cost>city.money?' · 资金不足':''}`}
  chip(t||null,!!(pl&&(!pl.ok||pl.cost>city.money)),true);const dn=$('#done'),ub=$('#undoPt'),cb=$('#cancel');
  dn.textContent=PN.edit?'改好了':'修建';dn.style.display=P.length>=2?'':'none';ub.style.display=P.length?'':'none';cb.style.display=P.length||PN.edit?'':'none';
  const ob=$('#offerEd');ob.style.display=PN.offer&&P.length===1?'':'none';const db=$('#delEd');db.style.display=PN.edit?'':'none';$('#dc').style.display=P.length||PN.edit?'flex':'none';rdUI()}
@@ -1177,7 +1200,7 @@ function pnEditSeg(g){pnClear();PN.edit=g.id;const c=net.curveOf(g),A=net.nodes.
 function pnCancel(){if(PN.removed){const r=PN.removed,g=net.addSeg(r.a,r.b,{x:r.cx,z:r.cz},r.type,false,r.lv);if(r.vmax)g.vmax=r.vmax;if(r.toll)g.toll=1;PN.removed=null;undoStack.pop();updUndo();afterChange(false,true)}pnClear();chip(null);$('#dc').style.display='none';rdUI()}
 function pnBuild(){const pl=PN.plan||pnPlan();if(!pl||!pl.ok){toast(pl?pl.reason:'至少要两个点',true);return}if(pl.cost>city.money){toast('资金不足',true);return}
  const wasEdit=PN.removed;if(!wasEdit)pushUndo();const H=pl.hits;if(H){for(const v of H.svc)city.removeSvc(v.id);for(const b of H.bldL||[])city.bld.delete(b.id)}
- PN._ids0=new Set(net.segs.keys());net.applyPlan(pl);city.money-=pl.cost;
+ PN._ids0=new Set(net.segs.keys());if(pl.pieces){const er=pnBuildPieces(pl);if(er){undo();toast('没修成：'+er,true);return}}else net.applyPlan(pl);city.money-=pl.cost;
  /* 每个连接点的高度：按它在路线上的位置，在两边的点之间按距离算 */
  if(pl.lv>0){const P=PN.pts,cs=pl.curves;const pos=[0];let acc=0;const anchors=[];P.forEach((q,i)=>{let bd=Infinity,bi=0,run=0;cs.forEach((c,k)=>{for(const e of[0,1]){const pt=e?c[2]:c[0],d=Math.hypot(pt.x-q.x,pt.z-q.z);if(d<bd){bd=d;bi=run+(e?Bz.len(c):0)}}run+=Bz.len(c)});anchors.push([bi,q.h||0])});anchors.sort((a,b)=>a[0]-b[0]);
   let run=0;const hAt=s=>{for(let i=1;i<anchors.length;i++)if(s<=anchors[i][0]){const[a0,h0]=anchors[i-1],[a1,h1]=anchors[i];return h0+(h1-h0)*clamp((s-a0)/((a1-a0)||1),0,1)}return anchors[anchors.length-1][1]};
@@ -1896,7 +1919,7 @@ function offlineCatchup(ts){if(!offOn||!ts||ts<2||visiting)return;const mins=(Da
 
 const SPD=[0,1,2,4,8],SPL=['暂停','1×','2×','4×','8×'];let spd=1;$('#speed').onclick=()=>{spd=(spd+1)%5;$('#speed').textContent=SPL[spd]};
 let acc=0,prevT=performance.now();
-(function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;if(treeVis.length&&(Math.abs(cam.tx-lodAt.x)>lodAt.R*0.22||Math.abs(cam.tz-lodAt.z)>lodAt.R*0.22||cam.dist/lodAt.d>1.35||lodAt.d/cam.dist>1.35))try{treeLOD()}catch(e){}
+(function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;if(PN.X&&PN.X.length)try{xbRender()}catch(e){}if(treeVis.length&&(Math.abs(cam.tx-lodAt.x)>lodAt.R*0.22||Math.abs(cam.tz-lodAt.z)>lodAt.R*0.22||cam.dist/lodAt.d>1.35||lodAt.d/cam.dist>1.35))try{treeLOD()}catch(e){}
  if(SPD[spd]){acc+=dt*SPD[spd]*0.5;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();wxDay();if(city.alertQ&&city.alertQ.length&&$('#modal').style.display!=='grid'){const a=city.alertQ.shift();modal(`<h2>⚠️ ${a.t}</h2><p>${a.d}</p><div class="brow"><button class="big" id="aok">知道了</button></div>`);$('#aok').onclick=closeM}if(city.mileUp){const m=city.mileUp;city.mileUp=null;const NM={oil:'燃油电厂',solar:'太阳能电站',hydro:'水电站',nuclear:'核电站',roadm:'养路站',taxi:'出租车公司',crem:'火葬场',tower:'观光塔',rh:'高密住宅',ch:'高密商业',jail:'监狱',metro:'地铁',tram:'有轨电车',o:'办公区',univ:'大学',incin:'垃圾焚化厂',heli:'消防直升机场',stadium:'体育场',train:'火车',port:'货运港口',mono:'单轨',airport:'机场'};modal(`<h2>🎉 升级成“${SIM.MILE[m.k][1]}”</h2><p>人口达到 ${fmt(SIM.MILE[m.k][0])}，奖励 ¥${fmt(SIM.MILE[m.k][2])}。</p>${m.un.length?`<p>新解锁：<b>${m.un.map(k=>NM[k]||(SV[k]&&SV[k].n)||k).join('、')}</b></p>`:''}<div class="brow"><button class="big" id="go">好的</button></div>`);$('#go').onclick=closeM;renderSvcs();hud()}if(city.newChirp){const c=city.newChirp;city.newChirp=null;chirpShow(c)}if(layer!=='none'&&city.day%5===0){layerMetrics();drawBuildings()}if(city.event){const e=city.event;city.event=null;showDis(e)}if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
  clock+=dt*SPD[spd];if((now|0)%250<20){const tm=dayNight();const de=$('#date');if(tm&&!de.dataset.t)de.dataset.t=1;$('#ctime')&&($('#ctime').textContent=tm)}ambient();
  city.traffic.update(dt*Math.min(4,SPD[spd]));drawVehicles();drawHelis();followTick();walkTick(dt*Math.min(4,SPD[spd])*2,now);precip(dt);if(flowOn&&(now|0)%500<20)drawFlow();
