@@ -433,29 +433,51 @@ class Net{
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  /* 立交适应路：读路口四条路的真实方向、宽度、车速；原来的路不剪断，只把直行那条在路口上方架高，匝道按每条路的真实方向生成 */
  adWalk(nid,d0,fn){const N=this.nodes.get(nid);let cur=null,bx=-2;for(const id of N.segs){const o=this.outDir(id,nid),x=o.x*d0.x+o.z*d0.z;if(x>bx){bx=x;cur=this.segs.get(id)}}
-  let from=nid,acc=0;for(let k=0;k<200&&cur;k++){if(fn(cur,from,acc)===false)return acc;acc+=cur.len;const to=cur.a===from?cur.b:cur.a,nd=this.nodes.get(to);if(!nd||nd.segs.size!==2||nd.ent)return acc;const nx=this.segs.get([...nd.segs].find(id=>id!==cur.id));if(!nx||nx.lv||RT[nx.type].oneway!==RT[cur.type].oneway)return acc;from=to;cur=nx}return acc}
+  let from=nid,acc=0;for(let k=0;k<200&&cur;k++){if(fn(cur,from,acc)===false)return acc;acc+=cur.len;const to=cur.a===from?cur.b:cur.a,nd=this.nodes.get(to);if(!nd||nd.ent)return acc;/* 已经接了匝道的点可以继续往前走 */const main=[...nd.segs].filter(id=>{const g=this.segs.get(id);return g&&g.type!=='ramp'});if(main.length!==2||!main.includes(cur.id))return acc;const nx=this.segs.get(main.find(id=>id!==cur.id));if(!nx||nx.lv<0||RT[nx.type].oneway!==RT[cur.type].oneway)return acc;from=to;cur=nx}return acc}
  adAt(nid,d0,s){let r=null;this.adWalk(nid,d0,(g,from,acc)=>{if(acc+g.len<s-0.01)return;const P=g.a===from?g.poly:g.poly.slice().reverse();let run=0;
    for(let i=1;i<P.length;i++){const sl=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);if(run+sl>=s-acc||i===P.length-1){const f=sl?clamp((s-acc-run)/sl,0,1):0,dx=(P[i].x-P[i-1].x)/(sl||1),dz=(P[i].z-P[i-1].z)/(sl||1),tl=(i-1+f)/(P.length-1);r={x:P[i-1].x+(P[i].x-P[i-1].x)*f,z:P[i-1].z+(P[i].z-P[i-1].z)*f,dx,dz,g,t:g.a===from?tl:1-tl};return false}run+=sl}});return r}
- adSplit(nid,d0,s){const r=this.adAt(nid,d0,s);if(!r)return null;const g=r.g;if(r.t<0.04)return g.a;if(r.t>0.96)return g.b;return this.splitSeg(g.id,r.t)}
- planAdapt(kind,p,sc){sc=sc||1;let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size!==4)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
-  if(!best)return null;const nid=best.id,N={x:best.x,z:best.z};
-  const arms=[...best.segs].map(id=>({id,d:this.outDir(id,nid),g:this.segs.get(id)}));if(arms.some(a=>a.g.lv||RT[a.g.type].oneway||RT[a.g.type].ped||a.g.locked))return null;
+ adSplit(nid,d0,s){const r=this.adAt(nid,d0,s);if(!r)return null;const g=r.g;if(r.t<0.04)return g.a;if(r.t>0.96)return g.b;return this.splitKeepH(g.id,r.t)}
+ clone(){const n=new Net();for(const k of Object.keys(this))if(k!=='nodes'&&k!=='segs')n[k]=this[k];for(const[id,v]of this.nodes)n.nodes.set(id,{...v,segs:new Set(v.segs)});for(const[id,v]of this.segs)n.segs.set(id,{...v});return n}
+ hY(id){const nd=this.nodes.get(id);if(nd&&nd.h!=null)return nd.h;const l=this.nodeLv(id);return l>0?8*l:0}
+ sY(g,sv){if(!(g.lv>0))return 0;const na=this.nodes.get(g.a),nb=this.nodes.get(g.b);if((na&&na.h!=null)||(nb&&nb.h!=null)){const ya=this.hY(g.a),yb=this.hY(g.b);return ya+(yb-ya)*clamp(sv/(g.len||1),0,1)}const L=g.len||1,R=Math.min(RT[g.type].ped?14:60,L/2.2),f=d=>{const t=clamp(d/R,0,1);return t*t*(3-2*t)};const H=8*g.lv,ya=Math.min(H,this.hY(g.a)),yb=Math.min(H,this.hY(g.b));return Math.min(ya+(H-ya)*f(sv),yb+(H-yb)*f(L-sv))}
+ /* 拆开一段路但保持高度：桥上新加的点记下它原来的高度 */
+ splitKeepH(sid,t){const g=this.segs.get(sid),h=g.lv>0?this.sY(g,t*g.len):null,id=this.splitSeg(sid,t);if(h!=null)this.nodes.get(id).h=Math.max(0.5,h);return id}
+ /* 找上下交叉的地方：一条高架从一条地面路上面跨过（两条路不相连） */
+ findCross(p,r){let best=null,bd=r||55;const ok=g=>!RT[g.type].oneway&&!RT[g.type].ped&&!g.locked;
+  for(const g1 of this.segs.values()){if(!(g1.lv>0)||!ok(g1))continue;if(p.x<g1.bb.x0-bd||p.x>g1.bb.x1+bd||p.z<g1.bb.z0-bd||p.z>g1.bb.z1+bd)continue;
+   for(const g2 of this.segs.values()){if(g2.lv||!ok(g2))continue;if(g2.bb.x1<g1.bb.x0||g2.bb.x0>g1.bb.x1||g2.bb.z1<g1.bb.z0||g2.bb.z0>g1.bb.z1)continue;const P=g1.poly,Q=g2.poly;
+    for(let a=1;a<P.length;a++)for(let b=1;b<Q.length;b++){const p1=P[a-1],p2=P[a],q1=Q[b-1],q2=Q[b],rx=p2.x-p1.x,rz=p2.z-p1.z,sx=q2.x-q1.x,sz=q2.z-q1.z,den=rx*sz-rz*sx;if(Math.abs(den)<1e-6)continue;
+     const u=((q1.x-p1.x)*sz-(q1.z-p1.z)*sx)/den,v=((q1.x-p1.x)*rz-(q1.z-p1.z)*rx)/den;if(u<0||u>1||v<0||v>1)continue;const X={x:p1.x+rx*u,z:p1.z+rz*u},d=Math.hypot(X.x-p.x,X.z-p.z);
+     if(d<bd){bd=d;best={g1:g1.id,t1:(a-1+u)/(P.length-1),g2:g2.id,t2:(b-1+v)/(Q.length-1),X}}}}}return best}
+ planAdapt(kind,p,sc){let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size!==4)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
+  const one=kind==='rturn'||kind==='lturn';
+  if(best&&!one)return this.planCore(kind,p,sc,[best.id]);
+  /* 以前已经在这个交叉修过匝道：桥上和地面上各有一个点叠在一起 */
+  {let pr=null,pd=one?120:55;const nr=n=>[...n.segs].filter(id=>this.segs.get(id).type!=='ramp').length;for(const a of this.nodes.values()){if(this.nodeLv(a.id)<=0||nr(a)!==2)continue;const d=Math.hypot(a.x-p.x,a.z-p.z);if(d>=pd)continue;for(const b of this.nodes.values()){if(b===a||this.nodeLv(b.id)>0||nr(b)!==2)continue;if(Math.hypot(a.x-b.x,a.z-b.z)<1.5){pd=d;pr=[a.id,b.id]}}}
+   if(pr){const R=this.planCore(kind,p,sc,pr);if(R)R.pair=1;return R}}
+  const cx=this.findCross(p,one?120:55);if(!cx)return best||!one?null:{ok:false,curves:[],reason:'点在高架从地面路上方跨过的那个交叉的角上'};
+  const C=this.clone(),nA=C.splitKeepH(cx.g1,cx.t1),nB=C.splitKeepH(cx.g2,cx.t2),R=C.planCore(kind,p,sc,[nA,nB]);if(R){R.cross=cx;R.req=kind;R.sc=sc;R.p={x:p.x,z:p.z}}return R}
+ planCore(kind,p,sc,starts){sc=sc||1;const cross=starts.length===2,best=this.nodes.get(starts[0]),N={x:best.x,z:best.z},nid=starts[0];
+  const arms=[];for(const n of starts)for(const id of this.nodes.get(n).segs)if(this.segs.get(id).type!=='ramp')arms.push({n,id,d:this.outDir(id,n),g:this.segs.get(id)});if(arms.length!==4)return null;
+  if(!cross&&arms.some(a=>a.g.lv||RT[a.g.type].oneway||RT[a.g.type].ped||a.g.locked))return null;
   arms.sort((u,v)=>Math.atan2(u.d.z,u.d.x)-Math.atan2(v.d.z,v.d.x));
   const wOf=i=>RT[arms[i].g.type].w;let pa=wOf(0)+wOf(2)>=wOf(1)+wOf(3)?0:1;
-  if(Math.hypot(N.x-p.x,N.z-p.z)>=10){let pd=Infinity;arms.forEach((a,i)=>{const d=distPoly(p,a.g.poly).d;if(d<pd){pd=d;pa=i%2}})}
-  arms.forEach((a,i)=>{a.A=i%2===pa;a.L=this.adWalk(nid,a.d,()=>{})});
+  if(cross)pa=arms.findIndex(a=>a.n===starts[0])%2;else if(Math.hypot(N.x-p.x,N.z-p.z)>=10){let pd=Infinity;arms.forEach((a,i)=>{const d=distPoly(p,a.g.poly).d;if(d<pd){pd=d;pa=i%2}})}
+  arms.forEach((a,i)=>{a.A=i%2===pa;a.L=this.adWalk(a.n,a.d,()=>{})});
   const tA=arms[pa].g.type,sp=RT[tA].speed,H=8,rt=v=>({x:-v.z,z:v.x}),dot=(u,v)=>u.x*v.x+u.z*v.z,nz=v=>{const l=Math.hypot(v.x,v.z)||1;return{x:v.x/l,z:v.z/l}};
-  const D0=sc*(sp>=70?170:sp>=60?140:115);let mode=kind==='clover'?'clover':'diamond',note='';const ramps=[];let Ds=arms.map(a=>a.A?Math.min(a.L-3,D0):0);
+  const D0=sc*(sp>=70?170:sp>=60?140:115);let mode=kind==='diamond'?'diamond':'clover',note='';const ramps=[];let Ds=arms.map(a=>a.A?Math.min(a.L-3,D0):0);
   const prof=(i,s)=>{if(!arms[i].A)return 0;const D=Ds[i],u=clamp((s-0.4*D)/(0.6*D),0,1);return H*(1-u*u*(3-2*u))};
-  const at=(i,s)=>this.adAt(nid,arms[i].d,s);
+  const at=(i,s)=>this.adAt(arms[i].n,arms[i].d,s);
+  /* 只修一个角：手指点在哪两条路之间，就修那个角 */let onlyQ=-1;if(kind==='rturn'||kind==='lturn'){const ang=v=>Math.atan2(v.z,v.x),ap=ang({x:p.x-N.x,z:p.z-N.z});for(let q=0;q<4;q++){let a0=ang(arms[q].d),a1=ang(arms[(q+1)%4].d)-a0,b=ap-a0;while(a1<=0)a1+=2*Math.PI;while(b<0)b+=2*Math.PI;if(b<a1)onlyQ=q}}
   if(mode==='clover'){const g=15;let done=false;
    for(let R=sc*(sp>=70?42:34);R>=18&&!done;R-=4){const rs=[];let ok=true;
-    for(let q=0;q<4&&ok;q++){const X=q,Y=(q+1)%4,dX=arms[X].d,dY=arms[Y].d;let phi=Math.atan2(dY.z,dY.x)-Math.atan2(dX.z,dX.x);while(phi<=0)phi+=2*Math.PI;if(phi>Math.PI*0.95){ok=false;break}
+    for(let q=0;q<4&&ok;q++){if(onlyQ>=0&&q!==onlyQ)continue;const X=q,Y=(q+1)%4,dX=arms[X].d,dY=arms[Y].d;let phi=Math.atan2(dY.z,dY.x)-Math.atan2(dX.z,dX.x);while(phi<=0)phi+=2*Math.PI;if(phi>Math.PI*0.95){ok=false;break}
      const bis=nz({x:dX.x+dY.x,z:dX.z+dY.z}),C={x:N.x+bis.x*R/Math.sin(phi/2),z:N.z+bis.z*R/Math.sin(phi/2)},sT=R/Math.tan(phi/2);
      if(sT>arms[X].L-20||sT>arms[Y].L-20){ok=false;break}
      const TX={x:N.x+dX.x*sT,z:N.z+dX.z*sT},TY={x:N.x+dY.x*sT,z:N.z+dY.z*sT};let p0=Math.atan2(TX.z-C.z,TX.x-C.x),sw=Math.atan2(TY.z-C.z,TY.x-C.x)-p0;while(sw<=0)sw+=2*Math.PI;
      const k=Math.ceil(sw/(Math.PI/4)),loop=[];for(let j=0;j<k;j++){const u0=p0+sw*j/k,u1=p0+sw*(j+1)/k,um=(u0+u1)/2,f=1/Math.cos((u1-u0)/2);loop.push([{x:C.x+R*Math.cos(u0),z:C.z+R*Math.sin(u0)},{x:C.x+R*f*Math.cos(um),z:C.z+R*f*Math.sin(um)},{x:C.x+R*Math.cos(u1),z:C.z+R*Math.sin(u1)}])}
-     const ax=at(X,sT),ay=at(Y,sT);if(!ax||!ay){ok=false;break}loop[0][0]={x:ax.x,z:ax.z};loop[k-1][2]={x:ay.x,z:ay.z};rs.push({c:loop,x:[X,sT],y:[Y,sT],loop:1});
+     const ax=at(X,sT),ay=at(Y,sT);if(!ax||!ay){ok=false;break}loop[0][0]={x:ax.x,z:ax.z};loop[k-1][2]={x:ay.x,z:ay.z};if(kind!=='rturn')rs.push({c:loop,x:[X,sT],y:[Y,sT],loop:1});
+     if(kind==='lturn')continue;
      /* 外侧右转匝道：从 Y 路进来的方向向右分出去，绕过叶子外面，再从右边并进 X 路 */
      let got=null;const Lm=Math.min(arms[X].L,arms[Y].L)-8,dl=30*Math.PI/180,rot=(v,a)=>({x:v.x*Math.cos(a)-v.z*Math.sin(a),z:v.x*Math.sin(a)+v.z*Math.cos(a)});
      for(let S=sT+R+25;S<=Lm&&!got;S+=8){const py=at(Y,S),px=at(X,S);if(!py||!px)break;const h0=rot({x:-py.dx,z:-py.dz},dl),h1=rot({x:px.dx,z:px.dz},-dl);
@@ -463,7 +485,7 @@ class Net{
       const c=[{x:py.x,z:py.z},{x:py.x+h0.x*u,z:py.z+h0.z*u},{x:px.x,z:px.z}];if(Bz.poly(c,24).every(q=>Math.hypot(q.x-C.x,q.z-C.z)>R+g))got={c:Bz.split(c,0.5),S}}
      if(!got){ok=false;break}rs.push({c:got.c,x:[Y,got.S],y:[X,got.S]});if(arms[X].A)Ds[X]=Math.max(Ds[X],Math.min(arms[X].L-3,got.S+25));if(arms[Y].A)Ds[Y]=Math.max(Ds[Y],Math.min(arms[Y].L-3,got.S+25))}
     if(ok){ramps.push(...rs);done=true}}
-   if(!done){mode='diamond';note='路口周围地方不够放苜蓿叶，改成了菱形';Ds=arms.map(a=>a.A?Math.min(a.L-3,D0):0)}}
+   if(!done&&onlyQ>=0)return{ok:false,curves:[],reason:'这个角地方不够，周围有别的路口挡着'};if(!done){mode='diamond';note='路口周围地方不够放苜蓿叶，改成了菱形';Ds=arms.map(a=>a.A?Math.min(a.L-3,D0):0)}}
   if(mode==='diamond'){const Bs=[0,1,2,3].filter(i=>!arms[i].A),sB=i=>Math.max(12,Math.min(arms[i].L-10,sc*(RT[tA].w/2+32)));
    for(let i=0;i<4;i++){if(!arms[i].A)continue;const di=arms[i].d,inR={x:di.z,z:-di.x},outR=rt(di);
     const je=Bs.slice().sort((u,v)=>dot(arms[v].d,inR)-dot(arms[u].d,inR))[0],jn=Bs.slice().sort((u,v)=>dot(arms[v].d,outR)-dot(arms[u].d,outR))[0];
@@ -472,22 +494,23 @@ class Net{
     const mk=(P,Q,dd,fromA)=>{const ref=fromA?Q:P,oth=fromA?P:Q,k=((oth.x-ref.x)*dd.x+(oth.z-ref.z)*dd.z)*0.5;return Bz.split([{x:P.x,z:P.z},{x:ref.x+dd.x*k,z:ref.z+dd.z*k},{x:Q.x,z:Q.z}],0.5)};
     ramps.push({c:mk(E,Bp,di,true),x:[i,sE],y:[je,sB(je)],bj:1});ramps.push({c:mk(Bq,E2,di,false),x:[jn,sB(jn)],y:[i,sN],bj:1})}}
   let cost=0,rl=0;const curves=[];for(const r of ramps)for(const c of r.c){curves.push(c);rl+=Bz.len(c)}
-  for(let i=0;i<4;i++)if(arms[i].A)this.adWalk(nid,arms[i].d,(g,from,acc)=>{if(acc>=Ds[i])return false;curves.push(this.curveOf(g));cost+=g.len*RT[g.type].price*1.5});
+  if(!cross)for(let i=0;i<4;i++)if(arms[i].A)this.adWalk(arms[i].n,arms[i].d,(g,from,acc)=>{if(acc>=Ds[i])return false;curves.push(this.curveOf(g));cost+=g.len*RT[g.type].price*1.5});
   for(const r of ramps)for(const c of r.c)for(const q of Bz.poly(c,8))if(!this.inBounds(q))return{ok:false,curves,reason:'立交超出可建区域，先买地'};
   cost=Math.round(cost+rl*RT.ramp.price*2.5);
-  return{ok:true,adapt:1,kind:mode,node:nid,dirs:arms.map(a=>a.d),isA:arms.map(a=>a.A),Ds,H,ramps,cost,len:rl,type:tA,curves,note}}
- applyAdapt(R){const best=this.nodes.get(R.node);if(!best||best.segs.size!==4)return false;const nid=R.node,{dirs,isA,Ds,H}=R;
+  return{ok:true,adapt:1,kind:kind==='rturn'||kind==='lturn'?kind:mode,node:nid,starts:arms.map(a=>a.n),dirs:arms.map(a=>a.d),isA:arms.map(a=>a.A),Ds,H,ramps,cost,len:rl,type:tA,curves,note}}
+ applyAdapt(R){if(R.pair)return this.applyCore(R,true);if(R.cross){const c=R.cross;if(!this.segs.get(c.g1)||!this.segs.get(c.g2))return false;const nA=this.splitKeepH(c.g1,c.t1),nB=this.splitKeepH(c.g2,c.t2),R2=this.planCore(R.req,R.p,R.sc,[nA,nB]);if(!R2||!R2.ok)return false;return this.applyCore(R2,true)}return this.applyCore(R,false)}
+ applyCore(R,cross){const best=this.nodes.get(R.node);if(!best||(!cross&&best.segs.size!==4))return false;const{starts,dirs,isA,Ds,H}=R;
   const prof=(i,s)=>{if(!isA[i])return 0;const D=Ds[i],u=clamp((s-0.4*D)/(0.6*D),0,1);return H*(1-u*u*(3-2*u))};
   const ends=new Map(),key=(i,s)=>i+':'+s.toFixed(2);
-  const want=[];for(const r of R.ramps){want.push(r.x,r.y)}for(let i=0;i<4;i++)if(isA[i])want.push([i,Ds[i]]);
-  for(const[i,s]of want){const k=key(i,s);if(ends.has(k))continue;const id=this.adSplit(nid,dirs[i],s);if(id==null)return false;ends.set(k,id)}
-  /* 直行那条路：路口前后这一段改成高架，原来的点都留着，只是抬高；在路口处和横路分开 */
-  const N2=this.addNode(best.x,best.z);this.nodes.get(N2).h=H;
+  const want=[];for(const r of R.ramps){want.push(r.x,r.y)}if(!cross)for(let i=0;i<4;i++)if(isA[i])want.push([i,Ds[i]]);
+  for(const[i,s]of want){const k=key(i,s);if(ends.has(k))continue;const id=this.adSplit(starts[i],dirs[i],s);if(id==null)return false;ends.set(k,id)}
+  if(!cross){/* 直行那条路：路口前后这一段改成高架，原来的点都留着，只是抬高；在路口处和横路分开 */
+  const nid=R.node,N2=this.addNode(best.x,best.z);this.nodes.get(N2).h=H;
   for(let i=0;i<4;i++){if(!isA[i])continue;const list=[];this.adWalk(nid,dirs[i],(g,from,acc)=>{if(acc>=Ds[i]-0.5)return false;list.push({g,from,acc})});
    for(const{g,from,acc}of list){const to=g.a===from?g.b:g.a,toAcc=acc+g.len;if(toAcc<Ds[i]-1){const nd=this.nodes.get(to);nd.h=Math.max(0.5,prof(i,toAcc))}
     const c=this.curveOf(g),A=g.a===nid?N2:g.a,B=g.b===nid?N2:g.b;this.removeSeg(g.id,true);const ng=this.inh(this.addSeg(A,B,c[1],g.type,g.locked,1),g);if(g.vmax)ng.vmax=g.vmax}}
-  best.light=0;
-  for(const r of R.ramps){const a=ends.get(key(...r.x)),b=ends.get(key(...r.y));if(a==null||b==null)continue;const ha=prof(r.x[0],r.x[1]),hb=prof(r.y[0],r.y[1]),lv=(ha>0.3||hb>0.3)?1:0,n=r.c.length;let prev=a;
+  best.light=0}
+  for(const r of R.ramps){const a=ends.get(key(...r.x)),b=ends.get(key(...r.y));if(a==null||b==null)continue;const ha=this.hY(a),hb=this.hY(b),lv=(ha>0.3||hb>0.3)?1:0,n=r.c.length;let prev=a;
    r.c.forEach((c,j)=>{let nx;if(j===n-1)nx=b;else{nx=this.addNode(c[2].x,c[2].z);if(lv)this.nodes.get(nx).h=Math.max(0.5,ha+(hb-ha)*(j+1)/n)}this.addSeg(prev,nx,c[1],'ramp',false,lv);prev=nx});
    if(r.bj){const B=this.nodes.get(isA[r.x[0]]?b:a);if(B&&B.segs.size>=4)B.light=1}}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
