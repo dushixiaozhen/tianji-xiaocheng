@@ -1098,7 +1098,7 @@ class Traffic{
   const Q=new Map();for(const v of this.veh){const p=v.path[v.i],lastS=v.i===v.path.length-1,a=this.arc.get(p.seg),Le=lastS?(p.end??(a?a.len:0)):Infinity;v.bay=(lastS&&Le-v.s<(v.type==='bus'?24:16))||(v.i===0&&v.s-(v.path[0].s0||0)<(v.type==='bus'?14:9))||v.dwell>0?1:0;const k=p.seg+'|'+p.dir+'|'+(v.bay?'bay':v.lane);(Q.get(k)||Q.set(k,[]).get(k)).push(v)}
   for(const q of Q.values())q.sort((a,b)=>b.s-a.s);
   /* 从路边出来的车先看后面：同一车道后面有车快速开过来，就在路边等一下，不硬插进去让后车急刹 */
-  for(const v of this.veh){if(!(v.i===0&&v.bay&&!v.dwell&&v.type!=='bus'))continue;const p=v.path[0],q=Q.get(p.seg+'|'+p.dir+'|'+v.lane);v.hold=0;if(q)for(const o of q){const d=v.s-o.s;if(d>-6&&d<12+o.v*2.2&&o.v>1.5){v.hold=1;break}}}
+  for(const v of this.veh){if(!(v.i===0&&v.bay&&!v.dwell&&v.type!=='bus')){v.hold=0;continue}const p=v.path[0],q=Q.get(p.seg+'|'+p.dir+'|'+v.lane);v.hold=0;if(q)for(const o of q){const d=v.s-o.s;if(d>-6&&d<12+o.v*2.2&&o.v>1.5){v.hold=1;break}}}
   this.laneCnt=new Map();for(const[k,q]of Q)this.laneCnt.set(k,q.length);const jq=new Map();
   const seg=new Map(),nq=new Map(),aq=new Map();
   const gone=new Set();
@@ -1112,9 +1112,9 @@ class Traffic{
    if(last&&v.type==='bus')gap=Math.min(gap,v.path[v.i].end-v.s+3);
    /* 路段中间也能变道：排队时旁边车道有空当、而且那条车道也能去目的地，就并过去 */
    if(k&&v.v<1.5&&v.wait>1.5&&!v.bay&&(this.t-(v.lcT||-9))>3&&lanesDir(s.type)>1){v.lcT=this.t;const nl2=this.laneFor(v,v.i);if(nl2!==v.lane){const q2=Q.get(p.seg+'|'+p.dir+'|'+nl2);let free=true;if(q2)for(const o of q2){if(Math.abs(o.s-v.s)<v.len+o.len*0.5+3){free=false;break}}if(free){v.lane=nl2;v.wr=''}}}
-   if(v.hold)v.wr='hold';if(v.hold){const lim=(v.path[0].s0||0)+8.5;if(v.s>=lim-0.3){gap=Math.min(gap,0)}else gap=Math.min(gap,lim-v.s+2)}
+   if(v.hold&&v.i!==0)v.hold=0;if(v.hold)v.wr='hold';if(v.hold){const lim=(v.path[0].s0||0)+8.5;if(v.s>=lim-0.3){gap=Math.min(gap,0)}else gap=Math.min(gap,lim-v.s+2)}
    const tv=Math.min(v.emg?vmax*1.4:vmax,Math.max(0,(gap-2)/1.1)),am=this.smul||1;v.v+=clamp(tv-v.v,-12*dt*am,4*dt*am);if(v.v<0)v.v=0;v.s+=v.v*dt;
-   v.wait=v.v<0.6?v.wait+dt:0;{const tg=laneOff(s.type,v.lane)+(v.bay?(RT[s.type].oneway?0:1)*(LANEW*0.5+1.6)+(RT[s.type].oneway?LANEW*0.6:0)+(v.type==='car'&&!RT[s.type].hw?RT[s.type].side+2.5:0):0);v.lof=v.lof==null?tg:v.lof+(tg-v.lof)*Math.min(1,dt*2.5)}
+   v.wait=v.v<0.6?v.wait+dt:0;{/* 要停下来的车（到站、上下客、收垃圾、救火、修路、从路边出来）一律靠到右边路沿或路肩上，不占车道 */const RTs=RT[s.type],tg=v.bay?RTs.w/2+(RTs.side>0?Math.min(RTs.side,2.5)*0.5+0.4:1.4):laneOff(s.type,v.lane);v.lof=v.lof==null?tg:v.lof+(tg-v.lof)*Math.min(1,dt*2.5)}
    if(v.dwell>0){v.dwell-=dt;v.v=0;continue}
    if(last&&v.s>=v.path[v.i].end-(v.type==='bus'?0.5:4)){if(this.arrive(v)!=='keep')gone.add(v);continue}
    if(v.wait>45&&v.type!=='bus'&&v.type!=='svc'){this.st.gaveUp++;gone.add(v);continue}
