@@ -211,7 +211,7 @@ class Net{
   return true}
 
  /* 节点高度：连着地面路就是地面，否则跟着高架/隧道 */
- nodeLv(id){const nd=this.nodes.get(id);let hi=0,lo=0,g=false;if(nd)for(const sid of nd.segs){const l=this.segs.get(sid).lv||0;if(!l)g=true;else if(l>0)hi=Math.max(hi,l);else lo=-1}return g?0:hi||lo}
+ nodeLv(id){const nd=this.nodes.get(id);if(nd&&nd.segs.size===1){const g=this.segs.get([...nd.segs][0]);if(g&&g.lv>0&&RT[g.type].ped)return 0}let hi=0,lo=0,g=false;if(nd)for(const sid of nd.segs){const l=this.segs.get(sid).lv||0;if(!l)g=true;else if(l>0)hi=Math.max(hi,l);else lo=-1}return g?0:hi||lo}
  /* ---------- 立交模型：像都市天际线一样，整个放下去；范围内的路自动拆掉，四个出口接回原来的路 ---------- */
  prefabPieces(kind,tA,tB,sc){sc=sc||1;const D=Math.PI/180,P=[],arc=(cx,cy,R,t0,t1,k)=>{const o=[];for(let i=0;i<k;i++){const u0=t0+(t1-t0)*i/k,u1=t0+(t1-t0)*(i+1)/k,um=(u0+u1)/2,f=1/Math.cos((u1-u0)/2);o.push([[cx+R*Math.cos(u0),cy+R*Math.sin(u0)],[cx+R*f*Math.cos(um),cy+R*f*Math.sin(um)],[cx+R*Math.cos(u1),cy+R*Math.sin(u1)]])}return o};
   const line=(pts,type,lv)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];P.push({c:[a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],type,lv})}};
@@ -310,10 +310,13 @@ class Net{
  planPrefab(kind,p,sc){sc=sc||1;let c=null,a={x:1,z:0},tA='main',tB='main',bdir=null;
   let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
   if(best){c={x:best.x,z:best.z};const ids=[...best.segs];let pick=ids[0],pd=Infinity;for(const id of ids){const g=this.segs.get(id),d=distPoly(p,g.poly).d-(Math.hypot(best.x-p.x,best.z-p.z)<8?RT[g.type].w:0);if(d<pd){pd=d;pick=id}}
-   a=this.outDir(pick,best.id);const g=this.segs.get(pick);if(!RT[g.type].hw)tA=RT[g.type].oneway?'main':g.type;let bo=null,bb=2;for(const id of ids){if(id===pick)continue;const o=this.outDir(id,best.id),x=Math.abs(o.x*a.x+o.z*a.z);if(x<bb){bb=x;bo=this.segs.get(id);bdir=o}}if(bo&&!RT[bo.type].hw)tB=RT[bo.type].oneway?'main':bo.type}
+   a=this.outDir(pick,best.id);const g=this.segs.get(pick);if(!RT[g.type].hw)tA=RT[g.type].oneway?'main':g.type;let bo=null,bb=2;for(const id of ids){if(id===pick)continue;const o=this.outDir(id,best.id),x=Math.abs(o.x*a.x+o.z*a.z);if(x<bb){bb=x;bo=this.segs.get(id);bdir=o}}if(bo&&!RT[bo.type].hw)tB=RT[bo.type].oneway?'main':bo.type;
+   /* 对齐：两头的路不在一条直线上时，取两头方向的平分线做立交的轴，两边都只偏一点，再用平滑的连接段接上 */
+   const opp=(d,ex)=>{let r=null,rd=-0.8;for(const id of ids){if(ex.includes(id))continue;const o=this.outDir(id,best.id),x=o.x*d.x+o.z*d.z;if(x<rd){rd=x;r=o}}return r},nz=v=>{const l=Math.hypot(v.x,v.z)||1;return{x:v.x/l,z:v.z/l}};
+   const oa=opp(a,[pick]);if(oa)a=nz({x:a.x-oa.x,z:a.z-oa.z});if(bo&&bdir){const ob=opp(bdir,[pick,bo.id]);if(ob)bdir=nz({x:bdir.x-ob.x,z:bdir.z-ob.z})}}
   else{const g=this.pick(p,25);if(g){const h=distPoly(p,g.poly),t=(h.i+h.f)/g.pn,cv=this.curveOf(g),q=Bz.pt(cv,t);c=q;a=Bz.tan(cv,t);if(!RT[g.type].hw&&!RT[g.type].oneway)tA=g.type}else c={x:p.x,z:p.z}}
   if(kind==='trumpet'&&best){const ids=[...best.segs].filter(id=>!RT[this.segs.get(id).type].ped);let pr=null,pd=0.7;for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const u=this.outDir(ids[i],best.id),v=this.outDir(ids[j],best.id),d=-(u.x*v.x+u.z*v.z);if(d>pd){pd=d;pr=[ids[i],ids[j]]}}
-   if(pr){a=this.outDir(pr[0],best.id);const g=this.segs.get(pr[0]);tA=RT[g.type].hw||RT[g.type].oneway?'main':g.type;const st=ids.find(id=>!pr.includes(id));if(st){const sd=this.outDir(st,best.id),gs=this.segs.get(st);tB=RT[gs.type].hw||RT[gs.type].oneway?'main':gs.type;if(-a.z*sd.x+a.x*sd.z<0)a={x:-a.x,z:-a.z};bdir=sd}}}
+   if(pr){{const u=this.outDir(pr[0],best.id),v=this.outDir(pr[1],best.id),l=Math.hypot(u.x-v.x,u.z-v.z)||1;a={x:(u.x-v.x)/l,z:(u.z-v.z)/l}}const g=this.segs.get(pr[0]);tA=RT[g.type].hw||RT[g.type].oneway?'main':g.type;const st=ids.find(id=>!pr.includes(id));if(st){const sd=this.outDir(st,best.id),gs=this.segs.get(st);tB=RT[gs.type].hw||RT[gs.type].oneway?'main':gs.type;if(-a.z*sd.x+a.x*sd.z<0)a={x:-a.x,z:-a.z};bdir=sd}}}
   /* 自动对齐：横向那条路不一定正好垂直，立交跟着它的真实方向斜过去 */
   const n0={x:-a.z,z:a.x};let n=n0;if(bdir){let b={x:bdir.x,z:bdir.z};const l=Math.hypot(b.x,b.z)||1;b={x:b.x/l,z:b.z/l};if(b.x*n0.x+b.z*n0.z<0)b={x:-b.x,z:-b.z};const sn=b.x*n0.x+b.z*n0.z;if(sn<0.8)return{ok:false,curves:[],reason:'两条路的夹角太斜（小于 53°），放不下立交'};n=b}
   const det=a.x*n.z-a.z*n.x,W=q=>({x:c.x+a.x*q[0]+n.x*q[1],z:c.z+a.z*q[0]+n.z*q[1]}),L=q=>{const dx=q.x-c.x,dz=q.z-c.z;return[(dx*n.z-dz*n.x)/det,(a.x*dz-a.z*dx)/det]};
@@ -332,10 +335,13 @@ class Net{
   for(const pc of F.P){const a0=node(pc.c[0]),a2=node(pc.c[2]),m=W(pc.c[1]);this.addSeg(a0,a2,m,pc.type,false,pc.lv)}
   for(const k of F.lights)if(ids.has(k))this.nodes.get(ids.get(k)).light=1;
   let joined=0;const used=new Set();
-  for(const[q,d,type]of F.stubs){const sid=node(q),S=W(q),dw={x:a.x*d[0]+n.x*d[1],z:a.z*d[0]+n.z*d[1]};let bst=null,bdist=70;
+  for(const[q,d,type]of F.stubs){const sid=node(q),S=W(q),dw={x:a.x*d[0]+n.x*d[1],z:a.z*d[0]+n.z*d[1]};let bst=null,bdist=90;
    for(const cu of cuts){if(used.has(cu.id))continue;const P=this.nodes.get(cu.id),dx=P.x-S.x,dz=P.z-S.z,dist=Math.hypot(dx,dz);if(dist<bdist&&(dx*dw.x+dz*dw.z)>-8&&(cu.dir.x*dw.x+cu.dir.z*dw.z)<-0.3){bdist=dist;bst=cu}}
-   if(bst){used.add(bst.id);const P=this.nodes.get(bst.id);if(Math.hypot(P.x-S.x,P.z-S.z)<1.5){for(const sg of[...this.nodes.get(bst.id).segs]){const g=this.segs.get(sg),A=g.a===bst.id?sid:g.a,B=g.b===bst.id?sid:g.b,cc={x:g.cx,z:g.cz},ty=g.type,lv=g.lv;this.removeSeg(sg,true);this.addSeg(A,B,cc,ty,false,lv)}this.nodes.delete(bst.id)}
-    else{const k=Math.hypot(P.x-S.x,P.z-S.z)*0.5;this.addSeg(sid,bst.id,{x:S.x+dw.x*k,z:S.z+dw.z*k},type,false,0)}joined++}}
+   if(bst){used.add(bst.id);const P=this.nodes.get(bst.id);if(Math.hypot(P.x-S.x,P.z-S.z)<1.5||(P.x-S.x)*dw.x+(P.z-S.z)*dw.z<5){for(const sg of[...this.nodes.get(bst.id).segs]){const g=this.segs.get(sg),A=g.a===bst.id?sid:g.a,B=g.b===bst.id?sid:g.b,cc={x:g.cx,z:g.cz},ty=g.type,lv=g.lv;this.removeSeg(sg,true);this.addSeg(A,B,cc,ty,false,lv)}this.nodes.delete(bst.id)}
+    else{const D0=Math.hypot(P.x-S.x,P.z-S.z),e={x:bst.dir.x,z:bst.dir.z},den=dw.x*e.z-dw.z*e.x;let cc=null;
+     /* 连接段：起点顺着立交出口方向，终点顺着原来那条路的方向，控制点取两条方向线的交点，接口处不打折 */
+     if(Math.abs(den)>0.05){const rx=P.x-S.x,rz=P.z-S.z,t=(rx*e.z-rz*e.x)/den,u=(rx*dw.z-rz*dw.x)/den;if(t>0.5&&u>0.5&&t<D0*1.5&&u<D0*1.5)cc={x:S.x+dw.x*t,z:S.z+dw.z*t}}
+     if(!cc)cc={x:(S.x+dw.x*D0*0.35+P.x+e.x*D0*0.35)/2,z:(S.z+dw.z*D0*0.35+P.z+e.z*D0*0.35)/2};this.addSeg(sid,bst.id,cc,type,false,0)}joined++}}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);
   R.loose=cuts.filter(cu=>!used.has(cu.id)&&this.nodes.has(cu.id)).length;R.joined=joined;return true}
  /* 苜蓿叶立交：一条路架高跨过去；右转走外侧匝道，左转走四个“叶子”绕 270°，全程不等灯 */
