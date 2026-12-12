@@ -318,6 +318,23 @@ class Net{
   const D=ids.map(id=>this.outDir(id,n));let close=null;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.8)close=[a,b];if(!close)return false;const o=3-close[0]-close[1];
   if(D[o].x*(D[close[0]].x+D[close[1]].x)+D[o].z*(D[close[0]].z+D[close[1]].z)>-1.2)return false;const ow=G.filter(g=>RT[g.type].oneway).length;return ow===3||(ow===2&&!RT[G[o].type].oneway)}
  edgeOff(s){const Wa=this.rampEnd(s.id,s.a),Wb=this.rampEnd(s.id,s.b);if(!Wa&&!Wb)return null;const L=s.len||1,Lr=Math.min(55,L*0.45),sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);return sv=>Wa*sm(1-sv/Lr)+Wb*sm(1-(L-sv)/Lr)}
+ /* 拆路后清理：删掉孤立的路口点和很短的断头路；一个点只连着两段同样的路、又差不多在一条直线上，就合成一段（房子和车站跟着换到新路上） */
+ joinAt(nid,city,force){const nd=this.nodes.get(nid);if(!nd||nd.segs.size!==2||nd.light||nd.stop||nd.prio||nd.h!=null&&!force)return null;const[i1,i2]=[...nd.segs],g1=this.segs.get(i1),g2=this.segs.get(i2);if(!g1||!g2||g1.type!==g2.type||(g1.lv||0)!==(g2.lv||0)||g1.locked||g2.locked||g1.toll||g2.toll)return null;
+  const T=RT[g1.type];if(T.oneway&&!((g1.b===nid&&g2.a===nid)||(g2.b===nid&&g1.a===nid)))return null;const d1=this.outDir(i1,nid),d2=this.outDir(i2,nid);if(!force&&d1.x*d2.x+d1.z*d2.z>-0.94)return null;
+  let A,Bn;if(T.oneway){const first=g1.b===nid?g1:g2,second=first===g1?g2:g1;A=first.a;Bn=second.b}else{A=g1.a===nid?g1.b:g1.a;Bn=g2.a===nid?g2.b:g2.a}if(A===Bn)return null;
+  const PA=this.nodes.get(A),PB=this.nodes.get(Bn);
+  const ea=this.outDir(this.segs.get(i1).a===A||this.segs.get(i1).b===A?i1:i2,A),eb=this.outDir(this.segs.get(i1).a===Bn||this.segs.get(i1).b===Bn?i1:i2,Bn),den=ea.x*eb.z-ea.z*eb.x;let c={x:(PA.x+PB.x)/2,z:(PA.z+PB.z)/2};
+  if(Math.abs(den)>0.02){const rx=PB.x-PA.x,rz=PB.z-PA.z,t=(rx*eb.z-rz*eb.x)/den;if(t>0&&t<Math.hypot(rx,rz)*1.2)c={x:PA.x+ea.x*t,z:PA.z+ea.z*t}}
+  const keep={vmax:g1.vmax,nm:Math.min(g1.nm??g1.id,g2.nm??g2.id)};this.removeSeg(i1,true);this.removeSeg(i2,true);this.nodes.delete(nid);const ng=this.addSeg(A,Bn,c,g1.type,false,g1.lv);if(keep.vmax)ng.vmax=keep.vmax;ng.nm=keep.nm;
+  if(city){for(const b of city.bld.values())if(b.seg===i1||b.seg===i2)b.seg=ng.id;for(const o of city.stops.values())if(o.seg===i1||o.seg===i2)o.seg=ng.id;for(const v of city.svc.values())if(v.seg===i1||v.seg===i2)v.seg=ng.id}return ng}
+ tidy(city){let n=0;for(const nd of[...this.nodes.values()])if(!nd.segs.size&&!nd.ent){this.nodes.delete(nd.id);n++}
+  for(const g of[...this.segs.values()]){if(g.locked||g.len>=10)continue;const fa=this.nodes.get(g.a),fb=this.nodes.get(g.b);if(!fa||!fb)continue;if((fa.segs.size===1&&!fa.ent)||(fb.segs.size===1&&!fb.ent)){if(city&&[...city.bld.values()].some(b=>b.seg===g.id))continue;this.removeSeg(g.id);n++}}
+  for(const nd of[...this.nodes.values()])if(nd.segs.size===2&&this.joinAt(nd.id,city))n++;return n}
+ /* 拉直：路口只连两段路时，挪到两头连成的直线上，两段都拉直 */
+ straightenAt(nid){const nd=this.nodes.get(nid);if(!nd||nd.segs.size!==2)return false;const[i1,i2]=[...nd.segs],g1=this.segs.get(i1),g2=this.segs.get(i2);const o1=this.nodes.get(g1.a===nid?g1.b:g1.a),o2=this.nodes.get(g2.a===nid?g2.b:g2.a);const vx=o2.x-o1.x,vz=o2.z-o1.z,L2=vx*vx+vz*vz||1,t=clamp(((nd.x-o1.x)*vx+(nd.z-o1.z)*vz)/L2,0.1,0.9);nd.x=o1.x+vx*t;nd.z=o1.z+vz*t;for(const g of[g1,g2]){const A=this.nodes.get(g.a),B=this.nodes.get(g.b);g.cx=(A.x+B.x)/2;g.cz=(A.z+B.z)/2;this._cache(g)}this.sver=(this.sver||0)+1;return true}
+ straightenSeg(sid){const g=this.segs.get(sid);if(!g)return false;const A=this.nodes.get(g.a),B=this.nodes.get(g.b);g.cx=(A.x+B.x)/2;g.cz=(A.z+B.z)/2;this._cache(g);this.sver=(this.sver||0)+1;return true}
+ /* 平行路：沿着一段路，往一侧挪 d 米得到的曲线 */
+ parallelCurve(sid,d){const g=this.segs.get(sid);if(!g)return null;const c=this.curveOf(g),t0=Bz.tan(c,0),t1=Bz.tan(c,1),n0={x:-t0.z,z:t0.x},n1={x:-t1.z,z:t1.x},nm={x:n0.x+n1.x,z:n0.z+n1.z},l2=nm.x*nm.x+nm.z*nm.z||1;return[{x:c[0].x+n0.x*d,z:c[0].z+n0.z*d},{x:c[1].x+nm.x*2*d/l2,z:c[1].z+nm.z*2*d/l2},{x:c[2].x+n1.x*d,z:c[2].z+n1.z*d}]}
  splitSeg(sid,t){const s=this.segs.get(sid),c=this.curveOf(s),q=Bz.pt(c,t),id=this.addNode(q.x,q.z);this.removeSeg(sid,true);
   for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.inh(this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv),s);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
  applySlip(R){if(!R||!R.ok)return false;const A=R.uA||this.splitSeg(R.X,R.tX),B=R.uB||this.splitSeg(R.Y,R.tY),m=R.curves[0][2],M=this.addNode(m.x,m.z);
