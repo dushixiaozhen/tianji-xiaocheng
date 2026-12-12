@@ -276,10 +276,10 @@ class Net{
   for(let i=P0;i<P.length;i++)P[i].c=P[i].c.map(q=>[q[0]*sc,q[1]*sc]);const H2={};for(const k2 in H){const[x,y]=k2.split(',').map(Number);H2[PKEY([x*sc,y*sc])]=H[k2]}return{P,H:H2,ext:[E*sc,EB*sc],stubs:[[[-E*sc,0],[-1,0],tA],[[E*sc,0],[1,0],tA],[[0,-EB*sc],[0,-1],tB],[[0,EB*sc],[0,1],tB]],lights:[PKEY([0,36*sc]),PKEY([0,-36*sc])]}}}
  /* 转弯匝道：点路口的一个角，在这个角加一条右转匝道，右转的车提前拐出去，不用进路口等灯 */
  /* 部件：高速出口、高速入口、掉头匝道（点在单行路/高速上） */
- planPart(kind,p){const g=this.pick(p,10);if(!g)return{ok:false,reason:'点在一条路上'};const c=this.curveOf(g),h=distPoly(p,g.poly),t=clamp((h.i+h.f)/g.pn,0.05,0.95),P=Bz.pt(c,t),tg=Bz.tan(c,t),one=RT[g.type].oneway,f=one?tg:tg,rn={x:-f.z,z:f.x},w=RT[g.type].w/2;
+ planPart(kind,p){const g=this.pick(p,10);if(!g)return{ok:false,reason:'点在一条路上'};const c=this.curveOf(g),h=distPoly(p,g.poly),t=clamp((h.i+h.f)/g.pn,0.05,0.95),P=Bz.pt(c,t),tg=Bz.tan(c,t),one=RT[g.type].oneway,lat=(p.x-P.x)*(-tg.z)+(p.z-P.z)*tg.x,f=one||lat>=0?tg:{x:-tg.x,z:-tg.z},rn={x:-f.z,z:f.x},w=one?RT[g.type].w/2:RT[g.type].w/4,rt=RT[g.type].hw?'ramp':RT[g.type].lanes>=4?'one':'one';/* 双向路：点在哪半边，就按那半边的行驶方向往右分出/并入 */
   const at=(dt,dr)=>({x:P.x+f.x*dt+rn.x*dr,z:P.z+f.z*dt+rn.z*dr}),snapOn={seg:g.id,t,x:P.x,z:P.z};
-  if(kind==='exit'||kind==='entry'){if(!one)return{ok:false,reason:'出口和入口要点在单行路或高速上（双向路请直接画匝道）'};const cv=kind==='exit'?[{x:P.x,z:P.z},at(45,w*0.5),at(90,w+26)]:[at(-90,w+26),at(-45,w*0.5),{x:P.x,z:P.z}];
-   const R=this.planBuild([cv],'ramp',kind==='exit'?snapOn:{x:cv[0].x,z:cv[0].z},kind==='exit'?{x:cv[2].x,z:cv[2].z}:snapOn,Math.max(0,g.lv||0));R.kind=kind;return R}
+  if(kind==='exit'||kind==='entry'){const cv=kind==='exit'?[{x:P.x,z:P.z},at(45,Math.max(w*0.5,3)),at(90,w+26)]:[at(-90,w+26),at(-45,Math.max(w*0.5,3)),{x:P.x,z:P.z}];
+   const R=this.planBuild([cv],rt,kind==='exit'?snapOn:{x:cv[0].x,z:cv[0].z},kind==='exit'?{x:cv[2].x,z:cv[2].z}:snapOn,Math.max(0,g.lv||0));R.kind=kind;return R}
   if(kind==='uturn'){if(!one)return{ok:false,reason:'掉头匝道要点在双向高速的其中一条（单向）上'};let best=null,bd=90;for(const o of this.segs.values()){if(o===g||!RT[o.type].oneway||(o.lv||0)!==(g.lv||0))continue;const ho=distPoly(P,o.poly);if(ho.d<bd&&ho.d>6){const tt=(ho.i+ho.f)/o.pn,to=Bz.tan(this.curveOf(o),tt);if(to.x*tg.x+to.z*tg.z<-0.8){bd=ho.d;best={o,tt}}}}
    if(!best)return{ok:false,reason:'旁边 90 米内没找到反方向的路'};const Q=Bz.pt(this.curveOf(best.o),best.tt),side=Math.sign((Q.x-P.x)*rn.x+(Q.z-P.z)*rn.z)||1,D=Math.max(45,bd*1.3),C2={x:(P.x+Q.x)/2+f.x*(D+40),z:(P.z+Q.z)/2+f.z*(D+40)};
    const sA={seg:g.id,t:clamp(t,0.02,0.98)},pa=Bz.pt(c,sA.t);sA.x=pa.x;sA.z=pa.z;const ot=clamp(best.tt,0.02,0.98),pb=Bz.pt(this.curveOf(best.o),ot),sB={seg:best.o.id,t:ot,x:pb.x,z:pb.z};
