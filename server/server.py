@@ -28,6 +28,8 @@ def init():
         create table if not exists users(id integer primary key, name text unique collate nocase, salt text, hash text, created real);
         create table if not exists tokens(token text primary key, uid integer, created real);
         create table if not exists saves(uid integer primary key, data text, pop integer, ach integer, achs text, label text, updated real);
+        create table if not exists ws(id integer primary key, uid integer, kind text, title text, descr text, data text, likes integer default 0, dl integer default 0, created real);
+        create table if not exists wslike(id integer, uid integer, primary key(id,uid));
         ''')
 
 
@@ -97,6 +99,23 @@ class H(http.server.BaseHTTPRequestHandler):
             with db() as c:
                 rows = c.execute('select u.name,s.pop,s.ach,s.achs,s.label,s.updated from saves s join users u on u.id=s.uid order by s.pop desc limit 100').fetchall()
             return self.send(200, {'players': [dict(r) for r in rows]})
+        if path == '/api/ws/list':
+            kind = q.get('kind', 'map')
+            with db() as c:
+                rows = c.execute('select w.id,w.kind,w.title,w.descr,w.likes,w.dl,w.created,u.name from ws w join users u on u.id=w.uid where w.kind=? order by w.likes*3+w.dl desc, w.created desc limit 60', (kind,)).fetchall()
+            return self.send(200, {'items': [dict(r) for r in rows]})
+        if path == '/api/ws/get':
+            try:
+                wid = int(q.get('id', '0'))
+            except ValueError:
+                return self.err(400, '编号不对')
+            with db() as c:
+                r = c.execute('select data from ws where id=?', (wid,)).fetchone()
+                if r:
+                    c.execute('update ws set dl=dl+1 where id=?', (wid,))
+            if not r:
+                return self.err(404, '找不到这个作品')
+            return self.send(200, {'data': r['data']})
         if path == '/api/city':
             name = q.get('name', '')
             from urllib.parse import unquote
@@ -161,6 +180,32 @@ class H(http.server.BaseHTTPRequestHandler):
                 c.execute('insert or replace into saves values(?,?,?,?,?,?,?)',
                           (u, data, int(b.get('pop') or 0), len(achs), json.dumps(achs[:50], ensure_ascii=False), str(b.get('label', ''))[:60], time.time()))
             return self.send(200, {'ok': 1, 'updated': time.time()})
+        if path in ('/api/ws/put', '/api/ws/like', '/api/ws/del'):
+            u = self.uid()
+            if not u:
+                return self.err(401, '请先登录')
+            with db() as c:
+                if path == '/api/ws/put':
+                    kind, data = str(b.get('kind', '')), b.get('data')
+                    if kind not in ('map', 'mod', 'city') or not isinstance(data, str) or len(data) > MAX_SAVE:
+                        return self.err(400, '作品格式不对或太大')
+                    n = c.execute('select count(*) from ws where uid=?', (u,)).fetchone()[0]
+                    if n >= 30:
+                        return self.err(400, '每人最多分享 30 个作品，先删掉一些')
+                    c.execute('insert into ws(uid,kind,title,descr,data,created) values(?,?,?,?,?,?)', (u, kind, str(b.get('title', ''))[:40] or '没起名', str(b.get('desc', ''))[:200], data, time.time()))
+                    return self.send(200, {'ok': 1})
+                try:
+                    wid = int(b.get('id', 0))
+                except (TypeError, ValueError):
+                    return self.err(400, '编号不对')
+                if path == '/api/ws/like':
+                    if c.execute('select 1 from wslike where id=? and uid=?', (wid, u)).fetchone():
+                        return self.err(400, '已经点过赞了')
+                    c.execute('insert into wslike values(?,?)', (wid, u))
+                    c.execute('update ws set likes=likes+1 where id=?', (wid,))
+                    return self.send(200, {'ok': 1})
+                c.execute('delete from ws where id=? and uid=?', (wid, u))
+                return self.send(200, {'ok': 1})
         self.err(404, '没有这个地址')
 
 

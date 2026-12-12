@@ -64,16 +64,25 @@ function fitFree(pts,piece=45){
 
 /* ---------- 地形（岛屿、河流、海岸） ---------- */
 const sm01=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-const riverX=z=>230+120*Math.sin(z/330)+40*Math.sin(z/120+1);
-const coastX=z=>1150+70*Math.sin(z/210)+30*Math.sin(z/77);
-const MTN=[{x:-2000,z:-1900,r:420,h:66},{x:150,z:2150,r:320,h:46},{x:-1850,z:2000,r:280,h:40},{x:400,z:-2150,r:300,h:44},{x:-1000,z:-1080,r:420,h:70},{x:-1020,z:980,r:330,h:50},{x:760,z:1130,r:280,h:40},{x:-1250,z:-640,r:200,h:32}];
+/* 地图设置：河、海岸、山、湖都由这里决定；不同地图只是参数不同 */
+const MAPS={island:{n:'岛屿河流',d:'中间一条河，东边是海，西北有山（默认）',river:[230,120,330,40,120],coast:1150,mtn:null,lakes:[]},
+ bay:{n:'海湾',d:'大片海湾，港口多；河在西边',river:[-150,90,300,30,110],coast:620,mtn:[{x:-1700,z:-1500,r:380,h:60},{x:-1800,z:1600,r:300,h:44}],lakes:[]},
+ valley:{n:'山谷',d:'两边都是大山，一条弯弯的河穿过谷底，没有海',river:[150,260,420,60,140],coast:9999,mtn:[{x:-1500,z:-1200,r:520,h:80},{x:-1500,z:1100,r:480,h:72},{x:1600,z:-900,r:520,h:78},{x:1600,z:1300,r:500,h:70},{x:-2100,z:0,r:380,h:60},{x:2100,z:200,r:400,h:62}],lakes:[]},
+ plains:{n:'平原湖泊',d:'几乎没有山，地方大，两个湖',river:[420,80,380,30,130],coast:1900,mtn:[],lakes:[{x:-900,z:700,r:230},{x:700,z:-1000,r:190}]},
+ lakes:{n:'千湖',d:'没有河和海，到处是湖',river:null,coast:9999,mtn:[{x:-1800,z:-1800,r:350,h:55}],lakes:[{x:-600,z:-700,r:200},{x:500,z:400,r:260},{x:-1300,z:800,r:220},{x:1300,z:-1200,r:200},{x:200,z:-1600,r:170},{x:-200,z:1500,r:240},{x:1700,z:1200,r:200}]}};
+const MTN0=[{x:-2000,z:-1900,r:420,h:66},{x:150,z:2150,r:320,h:46},{x:-1850,z:2000,r:280,h:40},{x:400,z:-2150,r:300,h:44},{x:-1000,z:-1080,r:420,h:70},{x:-1020,z:980,r:330,h:50},{x:760,z:1130,r:280,h:40},{x:-1250,z:-640,r:200,h:32}];
+let MAPC={id:'island',theme:'temp'},RIV=MAPS.island.river,COAST=1150,LAKES=[];
+const riverX=z=>RIV?RIV[0]+RIV[1]*Math.sin(z/RIV[2])+RIV[3]*Math.sin(z/RIV[4]+1):1e9;
+const coastX=z=>COAST+70*Math.sin(z/210)+30*Math.sin(z/77);
+function setMap(cfg){cfg=cfg||{id:'island',theme:'temp'};const M=MAPS[cfg.id]||MAPS.island;MAPC={id:cfg.id in MAPS?cfg.id:'island',theme:cfg.theme||'temp',custom:cfg.custom||null};RIV=cfg.river!==undefined?cfg.river:M.river;COAST=cfg.coast??M.coast;LAKES=cfg.lakes||M.lakes||[];MTN.length=0;for(const m of(cfg.mtn||M.mtn||MTN0))MTN.push(m);if(cfg.custom){MAPC.river=RIV;MAPC.coast=COAST;MAPC.lakes=LAKES;MAPC.mtn=[...MTN]}}
+const MTN=[...MTN0];const MTN_UNUSED=[{x:-1020,z:980,r:330,h:50},{x:760,z:1130,r:280,h:40},{x:-1250,z:-640,r:200,h:32}];
 function mtnH(x,z){let h=0;for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d<1){const t=1-d;h=Math.max(h,m.h*t*t*(3-2*t)*(0.85+0.15*Math.sin(x/37+z/53)+0.08*Math.sin(x/13-z/17)))}}return h}
 /* 玩家改的地形：10 米一格，存高度差，双线性插值 */
 const TERR=new Map();const tk=(i,j)=>i+','+j;
 function terrD(x,z){if(!TERR.size)return 0;const fx=x/10,fz=z/10,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>TERR.get(tk(a,b))||0;return g(i,j)*(1-u)*(1-v)+g(i+1,j)*u*(1-v)+g(i,j+1)*(1-u)*v+g(i+1,j+1)*u*v}
 function height(x,z){return baseH(x,z)+terrD(x,z)}
 function baseH(x,z){let h=0;
- const dr=Math.abs(x-riverX(z));if(dr<50)h=Math.min(h,-4*sm01((50-dr)/14));
+ const dr=Math.abs(x-riverX(z));if(dr<50)h=Math.min(h,-4*sm01((50-dr)/14));for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);if(d<L.r)h=Math.min(h,-4.5*sm01((L.r-d)/40))}
  const ds=x-coastX(z);if(ds>-10)h=Math.min(h,-5*sm01((ds+10)/50));
  const e=Math.max(Math.abs(z)-(2650+40*Math.sin(x/190)),-x-(2550+40*Math.sin(z/170)));if(e>-20)h=Math.min(h,-5*sm01((e+20)/60));
  return h<0?h:mtnH(x,z)}
@@ -894,15 +903,15 @@ class City{
   for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>this.stopPos(x));if(L.stops.length<2)this.lines.delete(L.id)}}
  serialize(){return{fest:this.fest||null,daily:this.daily||null,ts:Date.now(),mile:this.mile||0,ch:(this.chirps||[]).slice(0,20),ua:this.unlockAll?1:0,pr:this.props.map(q=>[q.t,Math.round(q.x*10)/10,Math.round(q.z*10)/10,Math.round(q.a*100)/100]),tr:[...TERR.entries()].filter(e=>Math.abs(e[1])>0.05).map(([k,v])=>[k,Math.round(v*100)/100]),pol:this.pol,tax:this.tax,bud:this.bud,loans:this.loans,peak:this.peak||0,net:this.net.serialize(),stops:[...this.stops.values()].map(o=>[o.id,+o.x.toFixed(1),+o.z.toFixed(1),o.side,+o.ang.toFixed(3)]),lines:[...this.lines.values()].map(L=>[L.id,L.kind,L.stops,L.color,L.no,L.rm,L.nv||0,L.fare??1,L.via||0,L.sub||0]),day:this.day,money:Math.round(this.money),ln:this.lastNet,bid:this.bid,
   z:this.cells.filter(c=>c.zone).map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),c.zone]),
-  b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150,Math.round(b.trash||0),b.dead||0,b.ruin?1:0]),ach:this.ach,tut:this.tut,hist:this.hist||[],seg0:this.seg0||0,chal:this.chal||null,dm:this.disMul||0,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
+  b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150,Math.round(b.trash||0),b.dead||0,b.ruin?1:0]),ach:this.ach,tut:this.tut,map:MAPC.id==='island'&&MAPC.theme==='temp'&&!MAPC.custom?null:MAPC,hist:this.hist||[],seg0:this.seg0||0,chal:this.chal||null,dm:this.disMul||0,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
   s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D,s.lv||1,Math.round(s.used||0),s.extra||0,Math.round(s.fill||0),Math.round(s.pat||0),Math.round(s.pris||0),s.empty||0])}}
- static load(o){const C=new City(Net.load(o.net));C.net.addEntrances();C.net.freeIntercity();C.peak=o.peak||0;if(o.tax)C.tax=o.tax;C.bud=o.bud||{};BUD=C.bud;C.fest=o.fest||null;C.daily=o.daily||null;C.mile=o.mile??mileOf(o.peak||0);C.chirps=o.ch||[];C.unlockAll=!!o.ua;C.props=(o.pr||[]).map(([t,x,z,a])=>({t,x,z,a}));TERR.clear();for(const[k,v]of o.tr||[])TERR.set(k,v);C.pol=o.pol||{};C.loans=o.loans||[];C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
+ static load(o){setMap(o.map);const C=new City(Net.load(o.net));C.net.addEntrances();C.net.freeIntercity();C.peak=o.peak||0;if(o.tax)C.tax=o.tax;C.bud=o.bud||{};BUD=C.bud;C.fest=o.fest||null;C.daily=o.daily||null;C.mile=o.mile??mileOf(o.peak||0);C.chirps=o.ch||[];C.unlockAll=!!o.ua;C.props=(o.pr||[]).map(([t,x,z,a])=>({t,x,z,a}));TERR.clear();for(const[k,v]of o.tr||[])TERR.set(k,v);C.pol=o.pol||{};C.loans=o.loans||[];C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
   C.cells=(o.z||[]).map(([x,z,zone])=>({x,z,zone}));
   for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab,goods,sp,raw,trash,dead,ruin]of o.b||[]){const b={id,zn,lv,x,z,ang,W,D,v,bad,ab,goods:goods??120,short:(goods??120)<=0?1:0,conn:1,pw:1,wt:1};if(ruin){b.ruin=1;b.abD=o.day-60}if(trash)b.trash=trash;if(dead)b.dead=dead;if(sp)b.sp=sp;if(zn==='i'&&!sp)b.raw=raw??150;C.bld.set(id,b)}C.ach=o.ach||[];C.tut=o.tut||0;C.hist=o.hist||[];C.seg0=o.seg0||0;C.chal=o.chal||null;if(o.dm)C.disMul=o.dm;C.rounds=o.rounds||0;C.dis=o.dis??1;for(const d of o.dists||[])C.dists.set(d.id,d);C.dgrid=new Map(o.dgrid||[]);
   for(const[id,type,x,z,ang,W,D,lv,used,extra,fill,pat,pris,empty]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0,extra:extra||0,fill:fill||0,pat:pat||0,pris:pris||0,empty:empty||0});
   for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare,via,sub]of o.lines||[]){const L={id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1};if(via)L.via=via;if(sub)L.sub=sub;C.lines.set(id,L)}
   C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);return C}
- static fresh(){const C=new City(Net.fresh());C.regen();C.traffic=new Traffic(C);return C}
+ static fresh(cfg){setMap(cfg);const C=new City(Net.fresh());C.regen();C.traffic=new Traffic(C);return C}
 }
 
 /* ================= 第 3 步：车辆寻路和堵车 ================= */
@@ -1077,5 +1086,5 @@ class Traffic{
  segInfo(id){let n=0,vs=0,vm=1;for(const d of[1,-1]){const g=this.segSt.get(id+'|'+d);if(g){n+=g.n;vs+=g.vs;vm=g.vm}}return{n,kmh:n?Math.round(vs/n/SIMSPD*3.6):null,ratio:n?vs/n/vm:1}}
 }
 
-G.SIM={TILEP,MILE,MREQ,mileOf,PROPS,TERR,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
+G.SIM={MAPS,setMap,mapCfg:()=>({id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
 })(typeof window!=='undefined'?window:globalThis);
