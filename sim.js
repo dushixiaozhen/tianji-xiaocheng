@@ -508,7 +508,7 @@ class Net{
   arms.forEach(a=>a.L=this.adWalk(nid,a.d,()=>{}));const rt=v=>({x:-v.z,z:v.x}),dot=(u,v)=>u.x*v.x+u.z*v.z,at=(i,s)=>this.adAt(nid,arms[i].d,s),rot=(v,a)=>({x:v.x*Math.cos(a)-v.z*Math.sin(a),z:v.x*Math.sin(a)+v.z*Math.cos(a)});
   const fast=g=>RT[g.type].hw||RT[g.type].speed>=70;let F,T;
   if(kind==='r'){const ang=v=>Math.atan2(v.z,v.x),ap=ang({x:p1.x-N.x,z:p1.z-N.z});let q=-1;for(let k=0;k<arms.length;k++){let a0=ang(arms[k].d),a1=ang(arms[(k+1)%arms.length].d)-a0,b=ap-a0;while(a1<=0)a1+=2*Math.PI;while(b<0)b+=2*Math.PI;if(b<a1)q=k}
-   if(q<0)return{ok:false,curves:[],reason:'点在两条路之间的角上'};T=q;F=(q+1)%arms.length;let phi=Math.atan2(arms[F].d.z,arms[F].d.x)-Math.atan2(arms[T].d.z,arms[T].d.x);while(phi<=0)phi+=2*Math.PI;if(phi>Math.PI*0.9)return{ok:false,curves:[],reason:'这个角是直的，没有右转'}}
+   if(q<0)return{ok:false,curves:[],reason:'点在两条路交叉形成的拐角里（路口旁边的空地上）'};T=q;F=(q+1)%arms.length;let phi=Math.atan2(arms[F].d.z,arms[F].d.x)-Math.atan2(arms[T].d.z,arms[T].d.x);while(phi<=0)phi+=2*Math.PI;if(phi>Math.PI*0.85)return{ok:false,curves:[],straight:1,reason:'你点的这一边是一条直路，没有拐弯，所以修不了右转。请点在两条路交叉形成的拐角里'};if(phi<Math.PI*0.2)return{ok:false,curves:[],reason:'这两条路夹得太紧，中间放不下匝道'}}
   else{F=this.armOf(arms,N,p1);T=this.armOf(arms,N,p2);if(F===T)return{ok:false,curves:[],reason:'起点和终点是同一条路，换一条点'};const din={x:-arms[F].d.x,z:-arms[F].d.z};if(dot(rt(din),arms[T].d)>0.2)return{ok:false,curves:[],reason:'这是右转，请用右转匝道'};if(dot(din,arms[T].d)>0.8)return{ok:false,curves:[],reason:'这是直行，不用修匝道'}}
   const gF=arms[F].g,gT=arms[T].g,curves=[],ramps=[];
   if(kind==='r'){const S0=(fast(gF)||fast(gT)?150:60);let got=null;

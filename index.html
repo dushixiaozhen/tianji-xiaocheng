@@ -203,7 +203,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121220493"></script>
+<script src="sim.js?v=121220523"></script>
 <script>
 {
 function main(){
@@ -892,7 +892,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121220493';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121220523';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1255,7 +1255,7 @@ let jxOpen=false;
 function showJunc(nd){showInfo(null);lastInfo={node:nd};const e=$('#info'),on=k=>nd[k]?' class="on"':'';setGhost([],0,'#fff',[{x:nd.x,z:nd.z,r:12}]);
  e.innerHTML=`<h3>路口</h3><p class="hint" style="margin-top:6px">开关（亮 = 打开）</p><div class="acts"><button data-ja="light"${on('light')}>红绿灯</button><button data-ja="noLeft"${on('noLeft')}>禁止左转</button><button data-ja="prio"${on('prio')}>主路优先</button><button data-ja="stop"${on('stop')}>停车让行</button><button data-ja="nobl"${on('nobl')}>禁止堵塞</button><button data-ja="nocw"${nd.nocw?'':' class="on"'}>人行横道</button></div><p class="hint">车道</p><div class="acts"><button data-ja="autoar">智能车道</button><button data-ja="arrows">手动箭头</button><button data-ja="slip">右转匝道</button></div><p class="hint">改造</p><div class="acts"><button data-ja="round">改成环岛</button><button data-ja="ic"${jxOpen?' class="on"':''}>建立交 ▾</button></div>${jxOpen?`<p class="hint">选立交样式，先看预览再确认：</p><div class="acts">${GRP.ic.filter(x=>x[0]!=='slip').map(([k,n])=>`<button data-jic="${k}">${n.replace('立交','')}</button>`).join('')}</div><div class="acts">${[[0.65,'小号'],[1,'中号'],[1.3,'大号']].map(([v,n])=>`<button data-jsc="${v}"${pfsc===v?' class="on"':''}>${n}</button>`).join('')}</div>`:''}`;e.style.display='block'}
 const JTXT={light:['装上红绿灯','拆掉红绿灯'],noLeft:['这个路口禁止左转了，车会绕路','恢复左转'],prio:['主路优先：宽的那条路直接过，小路要让行','取消主路优先'],stop:['停车让行：每辆车到路口都要先停一下','取消停车让行'],nobl:['禁止堵塞路口：对面堵着就不进路口','取消禁止堵塞路口'],nocw:['取消了人行横道','恢复人行横道']};
-function ctxStart(k,p,msg){showInfo(null);ctxStarting=true;setTool('road');ctxStarting=false;ctxMode=true;dmode=k;$('#sub').style.display='none';rdUI();if(k==='slip'){chip(msg||'点路口的一个拐角，出现绿色匝道后点“确认修建”',false,true)}else{if(k==='round'){const nd=nodeNear(p);let bt='small';if(nd)for(const id of nd.segs){const g=net.segs.get(id);if(g&&(RT[g.type].lanes>RT[bt].lanes||RT[g.type].hw))bt=g.type}const keep=rtype;rtype=bt;roundAt(p);rtype=keep}else overAt(p)}
+function ctxStart(k,p,msg){for(const id of['undoPt','offerEd','delEd'])$('#'+id).style.display='none';showInfo(null);ctxStarting=true;setTool('road');ctxStarting=false;ctxMode=true;dmode=k;$('#sub').style.display='none';rdUI();if(k==='slip'){chip(msg||'点路口的一个拐角，出现绿色匝道后点“确认修建”',false,true)}else{if(k==='round'){const nd=nodeNear(p);let bt='small';if(nd)for(const id of nd.segs){const g=net.segs.get(id);if(g&&(RT[g.type].lanes>RT[bt].lanes||RT[g.type].hw))bt=g.type}const keep=rtype;rtype=bt;roundAt(p);rtype=keep}else overAt(p)}
  const d=$('#done');d.textContent='确认修建';d.style.display='';$('#cancel').style.display=''}
 function ctxEnd(){if(!ctxMode)return;const keep=rgrp==='ic'?'ic':null;ctxMode=false;if(keep){dmode=dmode;rdUI();return}dmode='pn';rgrp='draw';renderModes();setTool('view')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ja],[data-jic],[data-jsc]');if(!b)return;const h=lastInfo;if(!h||!h.node||!net.nodes.has(h.node.id))return;const nd=h.node,p={x:nd.x,z:nd.z};
@@ -1602,8 +1602,9 @@ function arrowsUI(nd){const segs=[...nd.segs].map(id=>net.segs.get(id)).filter(g
   el.querySelector('#ardone').onclick=()=>{el.style.display='none';clearGhost();city.traffic.rebuild();afterChange();drawLights();toast('车道箭头已保存，车会提前并到对的车道')}};
  render()}
 let rplan=null,splan=null;
-function slipAt(p){if(!p)return;{const ad=net.findCross(p,120)?net.planAdapt('rturn',p,pfsc):null;if(ad){splan=null;oplan=ad;const ok=ad.ok&&ad.cost<=city.money;setGhost(ad.curves||[],RT.ramp.w+2,ok?'#5ef08a':'#ff4d4d');chip(ad.ok?(ad.cost>city.money?'资金不足 · ':'')+`右转匝道（上下桥） · ¥${fmt(ad.cost)} · 不满意就点别的角`:ad.reason,!ok,true);return}}oplan=null;splan=net.planSlip(p);if(!splan.curves){clearGhost();chip(splan.reason,true);return}const ok=splan.ok&&splan.cost<=city.money;setGhost(splan.curves,RT.ramp.w+2,ok?'#5ef08a':'#ff4d4d');chip(splan.ok?(splan.cost>city.money?'资金不足 · ':'')+`右转匝道 · ¥${fmt(splan.cost)}`:splan.reason,!ok)}
-function commitSlip(){if(!splan&&oplan&&oplan.adapt){commitOver();return}const p=splan;splan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}pushUndo();net.applySlip(p);city.money-=p.cost;afterChange(false,true);autoBack();toast('建成右转匝道：右转的车提前拐出去，不用进路口')}
+function slipAt(p){if(!p)return;{const ad=net.findCross(p,120)?net.planAdapt('rturn',p,pfsc):null;if(ad){splan=null;oplan=ad;const ok=ad.ok&&ad.cost<=city.money;setGhost(ad.curves||[],RT.ramp.w+2,ok?'#5ef08a':'#ff4d4d');chip(ad.ok?(ad.cost>city.money?'资金不足 · ':'')+`右转匝道（上下桥） · ¥${fmt(ad.cost)} · 不满意就点别的角`:ad.reason,!ok,true);return}}oplan=null;{/* 右转专用道：找手指附近的路口，按点的那个角修 */const C=[];for(const n of net.nodes.values()){const k=[...n.segs].filter(id=>{const g=net.segs.get(id);return g&&g.type!=='ramp'&&!RT[g.type].ped}).length;if(k<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<90)C.push([d,n.id])}C.sort((a,b)=>a[0]-b[0]);let R=null;for(const[,id]of C){const r=net.planTurn('r',id,p);if(r.ok){R=r;break}if(!R||(R.straight&&!r.straight))R=r}
+  if(!C.length){clearGhost();chip('点在路口旁边的拐角里（两条路交叉的地方）',true);return}splan=null;oplan=R;const ok=R.ok&&R.cost<=city.money;setGhost(R.curves||[],RT.ramp.w+2,ok?'#5ef08a':'#ff4d4d');chip(R.ok?(R.cost>city.money?'资金不足 · ':'')+`右转匝道 · ¥${fmt(R.cost)} · 不满意就点别的角`:R.reason,!ok,true);return}splan=net.planSlip(p);if(!splan.curves){clearGhost();chip(splan.reason,true);return}const ok=splan.ok&&splan.cost<=city.money;setGhost(splan.curves,RT.ramp.w+2,ok?'#5ef08a':'#ff4d4d');chip(splan.ok?(splan.cost>city.money?'资金不足 · ':'')+`右转匝道 · ¥${fmt(splan.cost)}`:splan.reason,!ok)}
+function commitSlip(){if(!splan&&oplan&&oplan.turn){const R=oplan;oplan=null;resetDraw();if(!R.ok){toast(R.reason,true);return}if(R.cost>city.money){toast('资金不足',true);return}pushUndo();if(!net.applyTurn(R)){toast('没修成，再点一次',true);return}city.money-=R.cost;afterChange(false,true);autoBack();toast('修好右转匝道，路口这个方向不再右转');return}if(!splan&&oplan&&oplan.adapt){commitOver();return}const p=splan;splan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}pushUndo();net.applySlip(p);city.money-=p.cost;afterChange(false,true);autoBack();toast('建成右转匝道：右转的车提前拐出去，不用进路口')}
 function roundAt(p){if(!p)return;const big=RT[rtype].lanes>=3||RT[rtype].hw,r=big?45:22;rplan=net.planRound(p,r,big?'one3':'one');if(!rplan.curves){clearGhost();chip(rplan.reason,true);return}
  const ok=rplan.ok&&rplan.cost<=city.money;setGhost(rplan.curves,(RT[rtype].lanes>=3?RT.one3.w:RT.one.w)+5,ok?'#5ef08a':'#ff4d4d');chip(rplan.ok?(rplan.cost>city.money?'资金不足 · ':'')+`环岛 · 半径 ${r} 米 · ¥${fmt(rplan.cost)}`:rplan.reason,!ok)}
 function commitRound(){const p=rplan;rplan=null;resetDraw();if(!p)return;if(!p.ok){toast(p.reason,true);return}if(p.cost>city.money){toast('资金不足',true);return}
@@ -1667,7 +1668,7 @@ function jMenu(show,e){const M=$('#jmenu');if(!show){M.style.display='none';retu
  M.style.display=innerHeight<=460?'grid':'flex';const w=M.offsetWidth,h=M.offsetHeight;let x=e.clientX+14,y=e.clientY-h/2;if(x+w>innerWidth-8)x=e.clientX-w-14;y=Math.max(8,Math.min(innerHeight-h-8,y));M.style.left=x+'px';M.style.top=y+'px'}
 function jReset(){J=null;jMenu(false);oplan=null;clearGhost();chip(null);const dn=$('#done');dn.textContent='完成';dn.style.display='none'}
 function jShow(R,txt){oplan=R;const ok=R&&R.ok&&R.cost<=city.money;setGhost((R&&R.curves)||[],RT.ramp.w+2,ok?'#5ef08a':'#ff4d4d');chip(R&&R.ok?(R.cost>city.money?'资金不足 · ':'')+txt+` · ¥${fmt(R.cost)} · 不满意就重新点`:(R?R.reason:'这里修不了'),!ok,true);if(ok){const dn=$('#done');dn.textContent='确认修建';dn.style.display=''}}
-function jTap(e){const p=gp(e);if(!p)return;
+function jTap(e){const p=gp(e);if(!p)return;for(const id of['undoPt','offerEd','delEd'])$('#'+id).style.display='none';
  if(J&&J.step==='r'){if(J.cross)jShow(net.planAdapt('rturn',p,1),'右转匝道（上下桥）');else jShow(net.planTurn('r',J.node,p),'右转匝道：路口不再让这样右转');return}
  if(J&&J.step==='l1'){J.from=p;J.step='l2';chip('再点要左转去的那条路',false,true);return}
  if(J&&J.step==='l2'){if(J.cross){/* 上下交叉：绕圈左转，圈在“直行过去的那条路”和“要去的路的对面”之间 */const N={x:J.x,z:J.z},u=v=>{const l=Math.hypot(v.x,v.z)||1;return{x:v.x/l,z:v.z/l}},a=u({x:N.x-J.from.x,z:N.z-J.from.z}),b=u({x:N.x-p.x,z:N.z-p.z}),m=u({x:a.x+b.x,z:a.z+b.z});jShow(net.planAdapt('lturn',{x:N.x+m.x*50,z:N.z+m.z*50},1),'左转匝道（绕一圈）')}
