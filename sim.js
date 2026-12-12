@@ -134,11 +134,11 @@ class Net{
  stats(){let len=0,junc=0;for(const s of this.segs.values())len+=s.len;for(const n of this.nodes.values())if(n.segs.size>=3)junc++;return{len,junc}}
 
  /* 吸附：优先吸到节点，其次吸到路段上 */
- snap(p,r){let best=null,bd=r;
-  for(const n of this.nodes.values()){const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best={node:n.id,x:n.x,z:n.z}}}
+ snap(p,r,f){let best=null,bd=r;
+  for(const n of this.nodes.values()){if(f&&![...n.segs].some(id=>f(this.segs.get(id))))continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best={node:n.id,x:n.x,z:n.z}}}
   if(best)return best;
   let bs=null;bd=Infinity;
-  for(const s of this.segs.values()){const lim=r+RT[s.type].w/2;if(p.x<s.bb.x0-lim||p.x>s.bb.x1+lim||p.z<s.bb.z0-lim||p.z>s.bb.z1+lim)continue;
+  for(const s of this.segs.values()){if(f&&!f(s))continue;const lim=r+RT[s.type].w/2;if(p.x<s.bb.x0-lim||p.x>s.bb.x1+lim||p.z<s.bb.z0-lim||p.z>s.bb.z1+lim)continue;
    const h=distPoly(p,s.poly);if(h.d<lim&&h.d<bd){bd=h.d;bs={s,h}}}
   if(bs){const t=(bs.h.i+bs.h.f)/bs.s.pn,P=Bz.pt(this.curveOf(bs.s),t);
    for(const n of[bs.s.a,bs.s.b]){const nd=this.nodes.get(n);if(Math.hypot(nd.x-P.x,nd.z-P.z)<8)return{node:n,x:nd.x,z:nd.z}}
@@ -164,7 +164,7 @@ class Net{
    let arr=splits.get(s.id);if(!arr)splits.set(s.id,arr=[]);for(const e of arr)if(Math.hypot(e.x-x,e.z-z)<6)return{split:e.key};
    const key='k'+(kc++),P=Bz.pt(this.curveOf(s),t);arr.push({t,key,x:P.x,z:P.z});return{split:key}};
   const refOf=sn=>sn.node?{node:sn.node}:sn.seg?splitRef(this.segs.get(sn.seg),sn.t,sn.x,sn.z):{free:{x:sn.x,z:sn.z}};
-  const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路夹角太小（匝道至少 8°），把方向稍微拉开一点':'和已有道路夹角太小（至少 15°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=8*Math.PI/180;
+  const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路方向几乎重合（至少要分开 2°），把方向稍微拉开一点':'和已有道路夹角太小（至少 15°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=2*Math.PI/180;
   const A=curves[0][0],B=curves[n-1][2];
   if(!opt.noAng)for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
    const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
@@ -961,16 +961,18 @@ class Traffic{
    if(can.L&&!has('L'))fix(0,'L');if(can.R&&!has('R'))fix(n-1,'R');if(can.S&&!has('S'))fix(Math.min(n-1,nL),'S');for(let i=0;i<n;i++)if(a[i]==='LR')a[i]='LSR';
    res[id]=a;done++;res['_'+id]=tot}
   nd.arrows=nd.arrows||{};for(const k in res)if(!k.startsWith('_'))nd.arrows[k]=res[k];if(!Object.keys(nd.arrows).length)delete nd.arrows;return{done,res}}
- laneFor(v,i){const net=this.city.net,p=v.path[i];if(!p)return 0;const s=net.segs.get(p.seg);if(!s)return 0;const T=RT[s.type],n=lanesDir(s.type);if(n<=1)return 0;const nx=v.path[i+1];let allow=null;
-  if(!nx)allow=[n-1];else{const t=this.turnType(p.seg,p.to,nx.seg),nd=net.nodes.get(p.to),ar=nd&&nd.arrows&&nd.arrows[p.seg];
+ laneFor(v,i){const net=this.city.net,p=v.path[i];if(!p)return 0;const s=net.segs.get(p.seg);if(!s)return 0;const T=RT[s.type],n=lanesDir(s.type);if(n<=1)return 0;let nx=v.path[i+1];let allow=null;
+  /* 提前选车道：中间只是路段接头（不是真路口）时，往前看到下一个真路口要怎么转，提早并到对的车道，不在路口前最后一刻才变道 */
+  let pj=p,j=i,acc=0;while(nx){const nd0=net.nodes.get(pj.to);if(!nd0||nd0.segs.size!==2||acc>260||j-i>4)break;const g=net.segs.get(nx.seg);if(!g||lanesDir(g.type)!==n)break;acc+=g.len;j++;pj=nx;nx=v.path[j+1]}if(pj!==p&&!nx){nx=v.path[i+1];pj=p}
+  if(!nx)allow=[n-1];else{const t=this.turnType(pj.seg,pj.to,nx.seg),nd=net.nodes.get(pj.to),ar=nd&&nd.arrows&&nd.arrows[pj.seg];
    if(ar){allow=[];for(let l=0;l<n;l++)if((ar[l]||'LSR').includes(t))allow.push(l);if(!allow.length)allow=null}
    if(!allow)allow=t==='L'?(n>=4?[0,1]:[0]):t==='R'?(n>=4?[n-2,n-1]:[n-1]):[...Array(n).keys()]}
   if(T.bus){if(v.type==='bus')return n-1;allow=allow.filter(l=>l<n-1);if(!allow.length)allow=[n-2]}
   let best=allow[0],bn=Infinity;for(const l of allow){const c=(this.laneCnt&&this.laneCnt.get(p.seg+'|'+p.dir+'|'+l))||0,sc=c+Math.random()*0.6;if(sc<bn){bn=sc;best=l}}return best}
  prioSegs(nd){const net=this.city.net,ids=[...nd.segs].filter(id=>!RT[net.segs.get(id).type].ped);let best=null,bw=-1;for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=net.outDir(ids[i],nd.id),b=net.outDir(ids[j],nd.id);if(a.x*b.x+a.z*b.z>-0.7)continue;const w=RT[net.segs.get(ids[i]).type].w+RT[net.segs.get(ids[j]).type].w;if(w>bw){bw=w;best=[ids[i],ids[j]]}}return best||[]}
- isBusy(n,seg){const nd=this.city.net.nodes.get(n);
+ isBusy(n,seg,tt){const nd=this.city.net.nodes.get(n);
   if(nd&&nd.prio&&!nd.light&&nd.segs.size>=3){const P=this.prioSegs(nd);if(P.includes(seg))return(this.busy.get(n+'|'+seg)||0)>this.t;for(const id of P)if(this.appQ.get(n+'|'+id))return true;return(this.busy.get(n+'|'+seg)||0)>this.t||(this.busy.get(n)||0)>this.t}if(nd&&nd.light&&nd.segs.size>=3){const ph=this.phase(nd);if(this.lightGroup(nd,seg)!==ph){let other=0;for(const id of nd.segs)if(id!==seg&&this.lightGroup(nd,id)===ph)other+=this.appQ.get(n+'|'+id)||0;if(other)return true}return(this.busy.get(n+'|'+seg)||0)>this.t}
-  return(this.busy.get(n+'|'+seg)||0)>this.t||(this.busy.get(n)||0)>this.t}
+  return(this.busy.get(n+'|'+seg)||0)>this.t||(tt!=='R'&&(this.busy.get(n)||0)>this.t)}
  phase(nd){return Math.floor((this.t+nd.id*3)/8)%2}
  lightGroup(nd,seg){const net=this.city.net,ids=[...nd.segs].sort((a,b)=>{const da=net.outDir(a,nd.id),db=net.outDir(b,nd.id);return Math.atan2(da.z,da.x)-Math.atan2(db.z,db.x)});
   if(ids.length===3){const d=ids.map(id=>net.outDir(id,nd.id));let bi=0,bd=2;for(let i=0;i<3;i++){const j=(i+1)%3,dd=d[i].x*d[j].x+d[i].z*d[j].z;if(dd<bd){bd=dd;bi=i}}const main=[ids[bi],ids[(bi+1)%3]];return main.includes(seg)?0:1}
@@ -1018,21 +1020,27 @@ class Traffic{
   this.transitTick(dt);this.dispT=(this.dispT||0)+dt;if(this.dispT>0.5){this.dispT=0;this.dispatch()}let nc=0;for(const v of this.veh)if(v.type!=='bus'&&v.type!=='svc')nc++;
   this.spawnT+=dt;while(this.spawnT>0.08){this.spawnT-=0.08;if(nc<target){this.spawn();nc++}}
   const Q=new Map();for(const v of this.veh){const p=v.path[v.i],lastS=v.i===v.path.length-1,a=this.arc.get(p.seg),Le=lastS?(p.end??(a?a.len:0)):Infinity;v.bay=(lastS&&Le-v.s<(v.type==='bus'?24:16))||(v.i===0&&v.s-(v.path[0].s0||0)<(v.type==='bus'?14:9))||v.dwell>0?1:0;const k=p.seg+'|'+p.dir+'|'+(v.bay?'bay':v.lane);(Q.get(k)||Q.set(k,[]).get(k)).push(v)}
-  for(const q of Q.values())q.sort((a,b)=>b.s-a.s);this.laneCnt=new Map();for(const[k,q]of Q)this.laneCnt.set(k,q.length);const jq=new Map();
+  for(const q of Q.values())q.sort((a,b)=>b.s-a.s);
+  /* 从路边出来的车先看后面：同一车道后面有车快速开过来，就在路边等一下，不硬插进去让后车急刹 */
+  for(const v of this.veh){if(!(v.i===0&&v.bay&&!v.dwell&&v.type!=='bus'))continue;const p=v.path[0],q=Q.get(p.seg+'|'+p.dir+'|'+v.lane);v.hold=0;if(q)for(const o of q){const d=v.s-o.s;if(d>-6&&d<12+o.v*2.2&&o.v>1.5){v.hold=1;break}}}
+  this.laneCnt=new Map();for(const[k,q]of Q)this.laneCnt.set(k,q.length);const jq=new Map();
   const seg=new Map(),nq=new Map(),aq=new Map();
   const gone=new Set();
   for(const q of Q.values())for(let k=0;k<q.length;k++){const v=q[k],p=v.path[v.i],s=net.segs.get(p.seg),L=this.arc.get(p.seg).len,last=v.i===v.path.length-1,vmax=this.spd(s);
    let gap=k?q[k-1].s-q[k-1].len-v.s:Infinity;
    if(!k&&!last){const nx=v.path[v.i+1],ns=net.segs.get(nx.seg),nl=v.nl??Math.min(v.lane,lanesDir(ns.type)-1),nq=Q.get(nx.seg+'|'+nx.dir+'|'+nl);let room=Infinity;if(nq&&nq.length)room=nq[nq.length-1].s-nq[nq.length-1].len;
-    const node=net.nodes.get(p.to),jn=node&&node.segs.size>=3,stopK=p.to+'|'+v.i,mustStop=node&&node.stop&&!v.emg&&v.stopK!==stopK,noRoom=node&&node.nobl&&room<v.len+2,D=L-v.s-(jn?this.jrOf(p.to):0),blocked=(jn&&!v.emg&&this.isBusy(p.to,p.seg)&&D<6)||(mustStop&&D<8)||(noRoom&&D<6);gap=blocked?D-1:L-v.s+room;
+    /* 要去的那条车道排满了，等了一会儿就换一条同方向、还有空的车道 */
+    if(room<v.len+2&&v.wait>0.8&&lanesDir(ns.type)>1){let bl=nl,br=room;for(let l=0;l<lanesDir(ns.type);l++){if(l===nl)continue;const q2=Q.get(nx.seg+'|'+nx.dir+'|'+l),r2=q2&&q2.length?q2[q2.length-1].s-q2[q2.length-1].len:Infinity;if(r2>br+4){br=r2;bl=l}}if(bl!==nl){const keep=v.nl;v.nl=bl;const ok=this.laneFor({path:v.path,type:v.type},v.i+1);v.nl=keep;const nxx=v.path[v.i+2];let fine=true;if(nxx){const tt=this.turnType(nx.seg,nx.to,nxx.seg),n2=lanesDir(ns.type);fine=tt==='S'||(tt==='L'&&bl<=(n2>=4?1:0))||(tt==='R'&&bl>=(n2>=4?n2-2:n2-1))}if(fine){v.nl=bl;room=br}}}
+    const node=net.nodes.get(p.to),jn=node&&node.segs.size>=3,stopK=p.to+'|'+v.i,mustStop=node&&node.stop&&!v.emg&&v.stopK!==stopK,noRoom=node&&node.nobl&&room<v.len+2,D=L-v.s-(jn?this.jrOf(p.to):0),blocked=(jn&&!v.emg&&this.isBusy(p.to,p.seg,this.turnType(p.seg,p.to,nx.seg))&&D<6)||(mustStop&&D<8)||(noRoom&&D<6);gap=blocked?D-1:L-v.s+room;
     if(mustStop&&D<3&&v.v<0.5){v.stw=(v.stw||0)+dt;if(v.stw>0.6){v.stK=stopK;v.stopK=stopK;v.stw=0}}}
    if(last&&v.type==='bus')gap=Math.min(gap,v.path[v.i].end-v.s+3);
+   if(v.hold){const lim=(v.path[0].s0||0)+8.5;if(v.s>=lim-0.3){gap=Math.min(gap,0)}else gap=Math.min(gap,lim-v.s+2)}
    const tv=Math.min(v.emg?vmax*1.4:vmax,Math.max(0,(gap-2)/1.1)),am=this.smul||1;v.v+=clamp(tv-v.v,-12*dt*am,4*dt*am);if(v.v<0)v.v=0;v.s+=v.v*dt;
    v.wait=v.v<0.6?v.wait+dt:0;{const tg=laneOff(s.type,v.lane)+(v.bay?(RT[s.type].oneway?0:1)*(LANEW*0.5+1.6)+(RT[s.type].oneway?LANEW*0.6:0)+(v.type==='car'&&!RT[s.type].hw?RT[s.type].side+2.5:0):0);v.lof=v.lof==null?tg:v.lof+(tg-v.lof)*Math.min(1,dt*2.5)}
    if(v.dwell>0){v.dwell-=dt;v.v=0;continue}
    if(last&&v.s>=v.path[v.i].end-(v.type==='bus'?0.5:4)){if(this.arrive(v)!=='keep')gone.add(v);continue}
    if(v.wait>45&&v.type!=='bus'&&v.type!=='svc'){this.st.gaveUp++;gone.add(v);continue}
-   if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.stop&&!v.emg&&v.stopK!==p.to+'|'+v.i){v.s=L;continue}if(node&&node.segs.size>=3){if(!v.emg&&this.isBusy(p.to,p.seg)){v.s=L;continue}{const nx2=v.path[v.i+1];if(nx2){const k=p.to+'|'+p.seg,o=this.tc.get(k)||this.tc.set(k,{L:0,S:0,R:0}).get(k);o[this.turnType(p.seg,p.to,nx2.seg)]++}}this.busy.set(p.to+'|'+p.seg,this.t+(node.light?0.28:0.5)/Math.max(1,lanesDir(s.type)));if(!node.light)this.busy.set(p.to,this.t+(node.segs.size>=4?0.3:0.2))}
+   if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.stop&&!v.emg&&v.stopK!==p.to+'|'+v.i){v.s=L;continue}if(node&&node.segs.size>=3){const nx2=v.path[v.i+1],tt=nx2?this.turnType(p.seg,p.to,nx2.seg):'S';if(!v.emg&&this.isBusy(p.to,p.seg,tt)){v.s=L;continue}if(nx2){const k=p.to+'|'+p.seg,o=this.tc.get(k)||this.tc.set(k,{L:0,S:0,R:0}).get(k);o[tt]++}this.busy.set(p.to+'|'+p.seg,this.t+(node.light?0.22:0.36)/Math.max(1,lanesDir(s.type)));if(!node.light&&tt!=='R')this.busy.set(p.to,this.t+(node.segs.size>=4?0.22:0.154))}
     v.plof=v.lof;v.s-=L;v.i++;if(v.kind==='garb'||v.kind==='hearse')this.collect(v.path[v.i].seg,v);const ns=net.segs.get(v.path[v.i].seg);v.lane=v.nl??this.laneFor(v,v.i);v.nl=v.i+1<v.path.length?this.laneFor(v,v.i+1):undefined;if(ns){ns.cond=Math.max(0,(ns.cond??100)-(RT[ns.type].hw?0.004:0.012)*(v.type==='truck'?3:1));if(v.kind==='road'){ns.snow=0;if((ns.cond??100)<70)ns.cond=Math.min(100,(ns.cond??100)+10)}if(ns.toll)this.st.toll=(this.st.toll||0)+1}}
    if(!last&&L-v.s<30){const ak=p.to+'|'+p.seg;aq.set(ak,(aq.get(ak)||0)+1)}
    if(!last&&!v.bay&&v.v<1.5){const k=p.to+'|'+p.seg,o=jq.get(k)||jq.set(k,{node:p.to,seg:p.seg,n:0,d:0}).get(k);o.n++;o.d=Math.max(o.d,L-v.s)}
