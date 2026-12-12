@@ -160,7 +160,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=121211112"></script>
+<script src="sim.js?v=121211233"></script>
 <script>
 {
 function main(){
@@ -219,9 +219,17 @@ function musStart(){try{musCtx=musCtx||new (window.AudioContext||window.webkitAu
  const bar=()=>{if(!musOn)return;const t=C.currentTime+0.05,ch=PROG[musStep%4];for(const n of ch)note(n-12,t,3.8,0.18,'triangle');for(let k=0;k<8;k++)if(Math.random()<0.55)note(SC[Math.floor(Math.random()*SC.length)]+(Math.random()<0.3?12:0),t+k*0.5,0.9,0.12,'sine');musStep++;musT=setTimeout(bar,4000)};bar()}
 function musStop(){clearTimeout(musT);if(musCtx&&musCtx.__m){try{musCtx.__m.disconnect()}catch(e){}}}
 if(musOn)document.addEventListener('pointerdown',function f(){document.removeEventListener('pointerdown',f);musStart()});
+/* 地图缩略图：按地图参数画一张俯视小图（水、沙滩、草地、岩石、雪） */
+const prevCache={};function mapPreview(cfg,key){if(prevCache[key])return prevCache[key];const keep=SIM.mapCfg();SIM.setMap(cfg);const N=84,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-2600+5200*i/(N-1),z=-2600+5200*j/(N-1),h=SIM.baseH(x,z);let c=h<-1.2?[40+h*4,110+h*8,170+h*6]:h<-0.05?[214,200,150]:h>95?[240,244,248]:h>30?[128,124,112]:h>6?[70,104,58]:[86,140,62];if(Math.abs(x)>2500||Math.abs(z)>2500)c=c.map(v=>v*0.6);const k=(j*N+i)*4;im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=255}
+ g.putImageData(im,0,0);SIM.setMap(keep);return prevCache[key]=cv.toDataURL()}
+/* 开始界面：像都市天际线的主菜单——继续、新游戏（选地图）、挑战、读档 */
+function titleUI(had){const info=had?`第 ${Math.floor(city.day/360)+1} 年 · 人口 ${fmt(city.st.pop||0)}`:'';modal(`<div style="text-align:center;padding:6px 0 2px"><div style="font-size:30px;font-weight:800;letter-spacing:4px">天际小城</div><div style="font-size:13px;color:#cfdbe6;margin:4px 0 14px">修路、划区、建设施，看你的城市一点点长大</div></div>
+ <div style="display:grid;gap:8px">${had?`<button class="big" id="go" style="height:52px;font-size:17px">▶ 继续游戏<br><span style="font-size:12px;font-weight:400">${info}</span></button>`:`<button class="big" id="go" style="height:50px;font-size:17px">▶ 快速开始（岛屿河流）</button>`}<button class="big sec" id="tNew" style="height:46px">🗺 新游戏：选地图和气候</button><div class="brow" style="gap:8px"><button class="big sec" id="tChal" style="height:42px">🎯 挑战关卡</button><button class="big sec" id="tLoad" style="height:42px">📂 读取存档</button></div><div class="brow" style="gap:8px"><button class="big sec" id="tWs" style="height:42px">🛠 工坊</button><button class="big sec" id="tHelp" style="height:42px">❔ 怎么玩</button></div></div>`);
+ $('#go').onclick=()=>{closeM();if(had)setTimeout(()=>offlineCatchup(localTs0),300)};$('#tNew').onclick=()=>newGameUI(true);$('#tChal').onclick=()=>openMenu('chal');$('#tLoad').onclick=()=>openMenu('set');$('#tWs').onclick=()=>openMenu('ws');$('#tHelp').onclick=()=>{modal(`<h2>怎么玩</h2>${HELP}<div class="brow"><button class="big" id="hb">返回</button></div>`);$('#hb').onclick=()=>titleUI(had)}}
 function customMaps(){try{return JSON.parse(localStorage.getItem('tianji-maps')||'[]')}catch(e){return[]}}
-function newGameUI(){let mid='island',th='temp';const cm=customMaps();const draw=()=>{modal(`<h2>开一座新城</h2><p style="font-size:13px;color:#ffb3b3">现在的城市会被替换（想留着先到“设置 → 存档”存一下）。</p><p><b>选地图</b></p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${Object.entries(SIM.MAPS).map(([k,m])=>`<button class="big ${k===mid?'':'sec'}" data-mp="${k}" style="height:auto;padding:8px;text-align:left;font-size:13px"><b>${m.n}</b><br><span style="font-size:11.5px;opacity:.8">${m.d}</span></button>`).join('')}${cm.map((m,i)=>`<button class="big ${mid==='c'+i?'':'sec'}" data-mp="c${i}" style="height:auto;padding:8px;text-align:left;font-size:13px"><b>🗺 ${m.title}</b><br><span style="font-size:11.5px;opacity:.8">自己做的地图</span></button>`).join('')}</div><p style="margin-top:10px"><b>选气候</b></p><div class="brow" style="gap:6px">${[['temp','温带'],['boreal','寒带'],['tropic','热带'],['winter','冬季']].map(([k,n])=>`<button class="big ${k===th?'':'sec'}" data-th="${k}" style="height:38px">${n}</button>`).join('')}</div><div class="brow" style="margin-top:12px"><button class="big sec" id="no">取消</button><button class="big" id="yes">开始</button></div>`);
-  $('#mbox').querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{mid=b.dataset.mp;draw()});$('#mbox').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{th=b.dataset.th;draw()});$('#no').onclick=closeM;
+function newGameUI(fromTitle){let mid='island',th='temp';const cm=customMaps();const draw=()=>{modal(`<h2>开一座新城</h2>${localStorage.getItem(SK)?'<p style="font-size:13px;color:#ffb3b3">现在的城市会被替换（想留着先到“设置 → 存档”存一下）。</p>':''}<p><b>选地图</b></p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${Object.entries(SIM.MAPS).map(([k,m])=>`<button class="big ${k===mid?'':'sec'}" data-mp="${k}" style="height:auto;padding:6px;text-align:left;font-size:13px;display:flex;gap:8px;align-items:center"><img src="${mapPreview({id:k},k)}" style="width:64px;height:64px;border-radius:8px;flex:none;image-rendering:auto"><span><b>${m.n}</b><br><span style="font-size:11.5px;opacity:.8">${m.d}</span></span></button>`).join('')}${cm.map((m,i)=>`<button class="big ${mid==='c'+i?'':'sec'}" data-mp="c${i}" style="height:auto;padding:6px;text-align:left;font-size:13px;display:flex;gap:8px;align-items:center"><img src="${mapPreview(m.cfg,'c'+m.title)}" style="width:64px;height:64px;border-radius:8px;flex:none"><span><b>🗺 ${m.title}</b><br><span style="font-size:11.5px;opacity:.8">自己做的地图</span></span></button>`).join('')}</div><p style="margin-top:10px"><b>选气候</b></p><div class="brow" style="gap:6px">${[['temp','温带'],['boreal','寒带'],['tropic','热带'],['winter','冬季']].map(([k,n])=>`<button class="big ${k===th?'':'sec'}" data-th="${k}" style="height:38px">${n}</button>`).join('')}</div><div class="brow" style="margin-top:12px"><button class="big sec" id="no">取消</button><button class="big" id="yes">开始</button></div>`);
+  $('#mbox').querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{mid=b.dataset.mp;draw()});$('#mbox').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{th=b.dataset.th;draw()});$('#no').onclick=()=>fromTitle?titleUI(!!localStorage.getItem(SK)):closeM();
   $('#yes').onclick=()=>{let cfg={id:mid,theme:th},terr=null;if(mid[0]==='c'){const m=cm[+mid.slice(1)];cfg=Object.assign({},m.cfg,{theme:th,custom:m.title});terr=m.terr}fresh(cfg);if(terr){SIM.TERR.clear();for(const[k,v]of terr)SIM.TERR.set(k,v);city.regen()}applyMapVisual();afterChange(true);updUndo();closeM();save();toast('新城市：'+(SIM.MAPS[mid]?SIM.MAPS[mid].n:cfg.custom))}};draw()}
 function fresh(cfg){city=City.fresh(cfg);net=city.net;undoStack=[];city.seg0=net.segs.size}
 function pushUndo(){undoStack.push(JSON.stringify(city.serialize()));if(undoStack.length>20)undoStack.shift();updUndo()}
@@ -738,7 +746,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121211112';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121211233';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1431,13 +1439,13 @@ function visitBar(){let e=$('#visit');if(!e){e=document.createElement('div');e.i
 /* ================= 启动 ================= */
 const had=load();if(!had)fresh();if(SIM.MAPC.id!=='island'||SIM.MAPC.theme!=='temp'||SIM.MAPC.custom)setTimeout(applyMapVisual,50);
 updCam();afterChange(true);updUndo();setTool('view');window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__t={openMenu:k=>openMenu(k),get pools(){return pools},legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
-if(!had)modal(`<h2>欢迎来到天际小城</h2><p>你是这座小城的市长。从城际公路的尽头修路，在路边划住宅、商业、工业区，再建好水电，城市就会自己长起来。</p><p style="font-size:13px;color:#cfdbe6">左上角的“新手引导”会一步一步带你玩。单指滑动移动地图，双指缩放旋转。</p><div class="brow"><button class="big" id="go">开始</button></div>`),$('#go').onclick=closeM;
+titleUI(had);
 /* 离开后城市继续发展：按离开的时间补算（每离开 1 分钟算半天，最多 180 天），补算时只算城市、不算路上的车 */
 let offOn=true;try{offOn=localStorage.getItem('tianji-offline')!=='0'}catch(e){}
 function offlineCatchup(ts){if(!offOn||!ts||ts<2||visiting)return;const mins=(Date.now()-ts)/60000;const days=Math.min(180,Math.floor(mins*0.5));if(days<3)return;const p0=city.st.pop||0,m0=city.money,d0=city.day;let k=0;
  modal(`<h2>你不在的时候……</h2><p id="offp">城市在继续发展，正在补算 ${days} 天…</p>`);const step=()=>{const t0=performance.now();while(k<days&&performance.now()-t0<40){city.tick();k++}$('#offp').textContent=`城市在继续发展，正在补算… ${k}/${days} 天`;if(k<days){setTimeout(step,0);return}
   city.traffic.rebuild();afterChange(true);const dp=(city.st.pop||0)-p0,dm=Math.round(city.money-m0);modal(`<h2>你不在的时候</h2><p>过去了 <b>${days}</b> 天（第 ${Math.floor(d0/360)+1} 年到第 ${Math.floor(city.day/360)+1} 年）。</p><p>人口 <b>${fmt(p0)} → ${fmt(city.st.pop||0)}</b>（${dp>=0?'+':''}${fmt(dp)}）</p><p>资金 ${dm>=0?'+':''}¥${fmt(dm)}</p><p style="font-size:13px;color:#9fb0bf">离开 1 分钟算半天，最多补 180 天。不想要可以在设置里关掉。</p><div class="brow"><button class="big" id="offok">好</button></div>`);$('#offok').onclick=closeM;save()};setTimeout(step,300)}
-if(had&&!window.__nofold)setTimeout(()=>offlineCatchup(localTs0),800);
+
 const SPD=[0,1,2,4,8],SPL=['暂停','1×','2×','4×','8×'];let spd=1;$('#speed').onclick=()=>{spd=(spd+1)%5;$('#speed').textContent=SPL[spd]};
 let acc=0,prevT=performance.now();
 (function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;
