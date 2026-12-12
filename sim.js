@@ -268,11 +268,24 @@ class Net{
     for(const cs of[lf,rr]){const hs=H[key(cs[0][0])]??0,he=H[key(cs[cs.length-1][2])]??0;cs.forEach((c,i)=>{if(i<cs.length-1)H[key(c[2])]=hs+(he-hs)*(i+1)/cs.length;P2.push({c,type:'ramp',lv:(hs||he)?1:0,ramp:1})})}}
    P.push(...P2);
    return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,-S],[0,-1],tB],[[0,S],[0,1],tB]],lights:[]}}
+  if(kind==='overpass'){/* 分离式：一条路架高直接跨过另一条路，两条路不相连 */const E=150*sc,EB=60*sc,R0=130*sc,R1=55*sc;line([[-E,0],[-R0,0]],tA,0);line([[-R0,0],[-R1,0],[R1,0],[R0,0]],tA,1);line([[R0,0],[E,0]],tA,0);line([[0,-EB],[0,EB]],tB,0);H[PKEY([-R1,0])]=8;H[PKEY([R1,0])]=8;H[PKEY([-R0,0])]=0;H[PKEY([R0,0])]=0;
+   return{P,H,ext:[E,EB],stubs:[[[-E,0],[-1,0],tA],[[E,0],[1,0],tA],[[0,-EB],[0,-1],tB],[[0,EB],[0,1],tB]],lights:[]}}
   {const P0=P.length;  const E=165,EB=52;line([[-E,0],[-160,0]],tA,0);line([[-160,0],[-70,0],[70,0],[160,0]],tA,1);line([[160,0],[E,0]],tA,0);
   line([[0,-EB],[0,-36],[0,36],[0,EB]],tB,0);H['-70,0']=8;H['70,0']=8;H['-160,0']=0;H['160,0']=0;
   const R4=[[[-70,0],[-35,36],[0,36]],[[0,36],[35,36],[70,0]],[[70,0],[35,-36],[0,-36]],[[0,-36],[-35,-36],[-70,0]]];for(const c of R4)P.push({c,type:'one',lv:1,ramp:1,i:0,n:1});
   for(let i=P0;i<P.length;i++)P[i].c=P[i].c.map(q=>[q[0]*sc,q[1]*sc]);const H2={};for(const k2 in H){const[x,y]=k2.split(',').map(Number);H2[PKEY([x*sc,y*sc])]=H[k2]}return{P,H:H2,ext:[E*sc,EB*sc],stubs:[[[-E*sc,0],[-1,0],tA],[[E*sc,0],[1,0],tA],[[0,-EB*sc],[0,-1],tB],[[0,EB*sc],[0,1],tB]],lights:[PKEY([0,36*sc]),PKEY([0,-36*sc])]}}}
  /* 转弯匝道：点路口的一个角，在这个角加一条右转匝道，右转的车提前拐出去，不用进路口等灯 */
+ /* 部件：高速出口、高速入口、掉头匝道（点在单行路/高速上） */
+ planPart(kind,p){const g=this.pick(p,10);if(!g)return{ok:false,reason:'点在一条路上'};const c=this.curveOf(g),h=distPoly(p,g.poly),t=clamp((h.i+h.f)/g.pn,0.05,0.95),P=Bz.pt(c,t),tg=Bz.tan(c,t),one=RT[g.type].oneway,f=one?tg:tg,rn={x:-f.z,z:f.x},w=RT[g.type].w/2;
+  const at=(dt,dr)=>({x:P.x+f.x*dt+rn.x*dr,z:P.z+f.z*dt+rn.z*dr}),snapOn={seg:g.id,t,x:P.x,z:P.z};
+  if(kind==='exit'||kind==='entry'){if(!one)return{ok:false,reason:'出口和入口要点在单行路或高速上（双向路请直接画匝道）'};const cv=kind==='exit'?[{x:P.x,z:P.z},at(45,w*0.5),at(90,w+26)]:[at(-90,w+26),at(-45,w*0.5),{x:P.x,z:P.z}];
+   const R=this.planBuild([cv],'ramp',kind==='exit'?snapOn:{x:cv[0].x,z:cv[0].z},kind==='exit'?{x:cv[2].x,z:cv[2].z}:snapOn,Math.max(0,g.lv||0));R.kind=kind;return R}
+  if(kind==='uturn'){if(!one)return{ok:false,reason:'掉头匝道要点在双向高速的其中一条（单向）上'};let best=null,bd=90;for(const o of this.segs.values()){if(o===g||!RT[o.type].oneway||(o.lv||0)!==(g.lv||0))continue;const ho=distPoly(P,o.poly);if(ho.d<bd&&ho.d>6){const tt=(ho.i+ho.f)/o.pn,to=Bz.tan(this.curveOf(o),tt);if(to.x*tg.x+to.z*tg.z<-0.8){bd=ho.d;best={o,tt}}}}
+   if(!best)return{ok:false,reason:'旁边 90 米内没找到反方向的路'};const Q=Bz.pt(this.curveOf(best.o),best.tt),side=Math.sign((Q.x-P.x)*rn.x+(Q.z-P.z)*rn.z)||1,D=Math.max(45,bd*1.3),C2={x:(P.x+Q.x)/2+f.x*(D+40),z:(P.z+Q.z)/2+f.z*(D+40)};
+   const sA={seg:g.id,t:clamp(t,0.02,0.98)},pa=Bz.pt(c,sA.t);sA.x=pa.x;sA.z=pa.z;const ot=clamp(best.tt,0.02,0.98),pb=Bz.pt(this.curveOf(best.o),ot),sB={seg:best.o.id,t:ot,x:pb.x,z:pb.z};
+   /* 掉头做成两段四分之一圆：先往前开一段，绕半圈到对面 */const gap=Math.hypot(sB.x-sA.x,sB.z-sA.z),Lr=Math.max(10,gap*0.4),Rr=gap/2,M={x:(sA.x+sB.x)/2+f.x*(Lr+Rr),z:(sA.z+sB.z)/2+f.z*(Lr+Rr)},sv={x:(sB.x-sA.x)/(gap||1),z:(sB.z-sA.z)/(gap||1)},k3=Math.min(6,gap*0.15),c1={x:sA.x+f.x*(Lr+Rr)+sv.x*k3,z:sA.z+f.z*(Lr+Rr)+sv.z*k3},c2={x:sB.x+f.x*(Lr+Rr)-sv.x*k3,z:sB.z+f.z*(Lr+Rr)-sv.z*k3};
+   const R=this.planBuild([[{x:sA.x,z:sA.z},c1,M],[M,c2,{x:sB.x,z:sB.z}]],'ramp',sA,sB,Math.max(0,g.lv||0));R.kind=kind;if(!R.ok&&R.reason&&R.reason.includes('弯'))R.reason='两条路离得太近，掉头弯太急：换宽一点的地方';return R}
+  return{ok:false,reason:'不认识的部件'}}
  planSlip(p){let nd=null,bd=60;const isR=n=>[...n.segs].some(id=>this.segs.get(id).type==='ramp');for(const n of this.nodes.values()){if(n.segs.size<3||isR(n))continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;nd=n}}
   if(!nd)return{ok:false,reason:'点在路口的一个角上（离路口近一点）'};
   const ids=[...nd.segs].filter(id=>{const g=this.segs.get(id);return!RT[g.type].ped&&!g.lv});if(ids.length<2)return{ok:false,reason:'这个路口建不了转弯匝道'};
@@ -339,7 +352,7 @@ class Net{
   for(const[a,b,t0,t1]of[[s.a,id,0,t],[id,s.b,t,1]]){const g=this.inh(this.addSeg(a,b,Bz.sub(c,t0,t1)[1],s.type,s.locked,s.lv),s);if(s.vmax)g.vmax=s.vmax;if(s.toll)g.toll=1}return id}
  applySlip(R){if(!R||!R.ok)return false;const A=R.uA||this.splitSeg(R.X,R.tX),B=R.uB||this.splitSeg(R.Y,R.tY),m=R.curves[0][2],M=this.addNode(m.x,m.z);
   this.addSeg(A,M,R.curves[0][1],'ramp',false,0).slip=1;this.addSeg(M,B,R.curves[1][1],'ramp',false,0).slip=1;return true}
- planPrefab(kind,p,sc){sc=sc||1;let c=null,a={x:1,z:0},tA='main',tB='main',bdir=null;
+ planPrefab(kind,p,sc,rot){sc=sc||1;let c=null,a={x:1,z:0},tA='main',tB='main',bdir=null;
   let best=null,bd=45;for(const n of this.nodes.values()){if(n.segs.size<3)continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;best=n}}
   if(best){c={x:best.x,z:best.z};const ids=[...best.segs];let pick=ids[0],pd=Infinity;for(const id of ids){const g=this.segs.get(id),d=distPoly(p,g.poly).d-(Math.hypot(best.x-p.x,best.z-p.z)<8?RT[g.type].w:0);if(d<pd){pd=d;pick=id}}
    a=this.outDir(pick,best.id);const g=this.segs.get(pick);if(!RT[g.type].hw)tA=RT[g.type].oneway?'main':g.type;let bo=null,bb=2;for(const id of ids){if(id===pick)continue;const o=this.outDir(id,best.id),x=Math.abs(o.x*a.x+o.z*a.z);if(x<bb){bb=x;bo=this.segs.get(id);bdir=o}}if(bo&&!RT[bo.type].hw)tB=RT[bo.type].oneway?'main':bo.type;
@@ -351,6 +364,7 @@ class Net{
    if(pr){{const u=this.outDir(pr[0],best.id),v=this.outDir(pr[1],best.id),l=Math.hypot(u.x-v.x,u.z-v.z)||1;a={x:(u.x-v.x)/l,z:(u.z-v.z)/l}}const g=this.segs.get(pr[0]);tA=RT[g.type].hw||RT[g.type].oneway?'main':g.type;const st=ids.find(id=>!pr.includes(id));if(st){const sd=this.outDir(st,best.id),gs=this.segs.get(st);tB=RT[gs.type].hw||RT[gs.type].oneway?'main':gs.type;if(-a.z*sd.x+a.x*sd.z<0)a={x:-a.x,z:-a.z};bdir=sd}}}
   /* 自动对齐：横向那条路不一定正好垂直，立交跟着它的真实方向斜过去 */
   const n0={x:-a.z,z:a.x};let n=n0;if(bdir){let b={x:bdir.x,z:bdir.z};const l=Math.hypot(b.x,b.z)||1;b={x:b.x/l,z:b.z/l};if(b.x*n0.x+b.z*n0.z<0)b={x:-b.x,z:-b.z};const sn=b.x*n0.x+b.z*n0.z;if(sn<0.8)return{ok:false,curves:[],reason:'两条路的夹角太斜（小于 53°），放不下立交'};n=b}
+  /* 手动转方向：在自动对齐的基础上再转 rot（弧度） */if(rot){const cr=Math.cos(rot),sr=Math.sin(rot),Rv=v=>({x:v.x*cr-v.z*sr,z:v.x*sr+v.z*cr});a=Rv(a);n=Rv(n)}
   const det=a.x*n.z-a.z*n.x,W=q=>({x:c.x+a.x*q[0]+n.x*q[1],z:c.z+a.z*q[0]+n.z*q[1]}),L=q=>{const dx=q.x-c.x,dz=q.z-c.z;return[(dx*n.z-dz*n.x)/det,(a.x*dz-a.z*dx)/det]};
   const F=this.prefabPieces(kind,tA,tB,sc),inF=q=>{const l=L(q);return Math.abs(l[0])<F.ext[0]-1&&Math.abs(l[1])<F.ext[1]-1};
   let cost=0;const curves=[];for(const pc of F.P){const cv=pc.c.map(W);curves.push(cv);const len=Bz.len(cv);cost+=len*RT[pc.type].price*(pc.lv?2.5:1);
