@@ -161,7 +161,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121214072"></script>
+<script src="sim.js?v=121214213"></script>
 <script>
 {
 function main(){
@@ -828,7 +828,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121214072';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121214213';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -906,7 +906,13 @@ function popPanel(){const h=(city.popHist||[]).concat([city.st.pop]),mx=Math.max
  const bars=h.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px"><div style="width:100%;height:${Math.max(2,v/mx*70)}px;border-radius:3px;background:${i&&v<h[i-1]?'#ff6b6b':'#6be38a'}"></div></div>`).join('');
  const rows=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p style="font-size:13px"><span>${WHYN[k]}</span> <b>${fmt(v)} 人</b> · <small style="color:#9fb0bf">${WHYF[k]}</small></p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">没有</p>';
  const rk=Object.entries(r).sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>`<p style="font-size:13px"><span>${WHYN[k]}</span> <b>${o.b} 栋 · ${fmt(o.n)} 人</b> · <small style="color:#9fb0bf">${WHYF[k]}</small></p>`).join('')||'<p style="font-size:13px;color:#9fb0bf">没有，住宅都正常</p>';
- modal(`<h2>人口 ${fmt(city.st.pop)}</h2><p style="font-size:12px;color:#9fb0bf">最近几个月（红色是比上月少）</p><div style="display:flex;gap:4px;height:74px;align-items:flex-end;margin:6px 0 12px">${bars}</div><p><b>有问题、可能会搬走的住宅</b></p>${rk}<p style="margin-top:10px"><b>本月已经搬走</b></p>${rows(M)}<p style="margin-top:10px"><b>前两个月搬走</b></p>${rows(L)}<p style="font-size:12px;color:#9fb0bf;margin-top:10px">住宅出问题会先显示标记，持续一个半月左右就会废弃，住户搬走。</p><div class="brow" style="margin-top:12px"><button class="big" id="go">知道了</button></div>`);$('#go').onclick=closeM}
+ const G=city.growReport(),bad=G.filter(g=>!g.ok),pm=city.pm||{nb:0,up:0,dn:0},pl=city.pmLast,mloss=Object.values(M).reduce((a,b)=>a+b,0);
+ const chk=G.map(g=>`<p style="font-size:13px;margin:5px 0"><span style="color:${g.ok?'#6be38a':'#ff6b6b'};font-weight:700">${g.ok?'✓':'✗'}</span> <b>${g.n}</b>：${g.v}${g.ok?'':`<br><small style="color:#ffd166">→ ${g.fix}</small>`}</p>`).join('');
+ const chg=o=>`新盖住宅 <b style="color:#6be38a">+${fmt(o.nb)}</b> · 住宅升级 <b style="color:#6be38a">+${fmt(o.up)}</b> · 降级 <b style="color:#ff6b6b">-${fmt(o.dn)}</b>`;
+ modal(`<h2>人口 ${fmt(city.st.pop)}</h2><p style="font-size:14px;margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:${bad.length?'rgba(255,107,107,.15)':'rgba(107,227,138,.13)'}">${bad.length?`<b>人口不涨，卡在：${bad.map(g=>g.n).join('、')}</b>`:'<b>增长条件都满足</b>，有空地就会继续盖房'}</p>
+ <p style="font-size:13px"><b>本月人口变化</b>：${chg(pm)} · 搬走 <b style="color:#ff6b6b">-${fmt(mloss)}</b></p>${pl?`<p style="font-size:12px;color:#9fb0bf">上个月：${chg(pl).replace(/<[^>]+>/g,'')}</p>`:''}
+ <p style="margin-top:10px"><b>增长条件检查</b>（✗ 的那项就是原因）</p>${chk}
+ <p style="font-size:12px;color:#9fb0bf;margin-top:8px">最近几个月（红色是比上月少）</p><div style="display:flex;gap:4px;height:74px;align-items:flex-end;margin:6px 0 12px">${bars}</div><p><b>为什么下降：有问题、可能会搬走的住宅</b></p>${rk}<p style="margin-top:10px"><b>本月已经搬走</b></p>${rows(M)}<p style="margin-top:10px"><b>前两个月搬走</b></p>${rows(L)}<p style="font-size:12px;color:#9fb0bf;margin-top:10px">住宅出问题会先显示标记，持续一个半月左右就会废弃，住户搬走。</p><div class="brow" style="margin-top:12px"><button class="big" id="go">知道了</button></div>`);$('#go').onclick=closeM}
 function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.bld.values()){if(b.ab)ab++;else{if(!b.conn)nc++;else if(!b.pw)np++;else if(!b.wt)nw++}}
  const zoned=city.cells.some(c=>c.zone),hasP=[...city.svc.values()].some(s=>SV[s.type].power),hasW=[...city.svc.values()].some(s=>SV[s.type].water);
  if(net.segs.size<=1)return '先选“道路”，从城际公路的尽头开始修路';
