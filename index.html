@@ -160,7 +160,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=121210102"></script>
+<script src="sim.js?v=121210211"></script>
 <script>
 {
 function main(){
@@ -667,7 +667,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121210102';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121210211';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1093,28 +1093,37 @@ const poleGeo=archGeo([B(-.15,.15,0,4.2,-.15,.15),B(-.35,.35,4.2,5.4,-.35,.35)])
 const signGeo=new THREE.BoxGeometry(1.8,1.8,0.2).translate(0,4.6,0);function drawLights(){const T=city.traffic,pm=pool('pole',poleGeo,vehMat,64),lm=pool('lamp',lampGeo,new THREE.MeshBasicMaterial({color:0xffffff}),64),sm=pool('sign',signGeo,vehMat,64);let n=0,m=0,ns=0;for(const nd of net.nodes.values()){if((!nd.noLeft&&!nd.prio&&!nd.stop&&!nd.nobl&&!nd.arrows)||nd.segs.size<3||ns>=60)continue;const y=nodeY(nd.id);if(nd.noLeft)putI(sm,ns++,nd.x+4,y,nd.z+4,0.8,1,1,1,'#d62d20');if(nd.prio&&ns<60)putI(sm,ns++,nd.x-4,y,nd.z-4,0.8,1,1,1,'#f2c230');if(nd.stop&&ns<60)putI(sm,ns++,nd.x+4,y,nd.z-4,0.8,1.1,1.1,1,'#a4161a');if(nd.nobl&&ns<60)putI(sm,ns++,nd.x-4,y,nd.z+4,0.8,1,1,1,'#3a86ff');if(nd.arrows&&ns<60)putI(sm,ns++,nd.x,y+1.5,nd.z+5,0.8,0.9,0.9,1,'#ffffff')}doneI(sm,ns);
  for(const nd of net.nodes.values()){if(!nd.light||nd.segs.size<3)continue;const ph=T.phase(nd);for(const id of nd.segs){const s=net.segs.get(id),d=net.outDir(id,nd.id),hw=RT[s.type].w/2+1.5,r=Math.max(10,hw+4),x=nd.x+d.x*r-d.z*hw,z=nd.z+d.z*r+d.x*hw;
   if(n<64){putI(pm,n++,x,0.1,z,0,1,1,1,'#3a3d42');putI(lm,m++,x,4.8,z,0,1,1,1,T.lightGroup(nd,id)===ph?'#3ce06a':'#ff3b30')}}}doneI(pm,n);doneI(lm,m)}
-const pplGeo=new THREE.CylinderGeometry(0.28,0.32,1.7,6).translate(0,0.85,0);
-function drawPeople(){const T=city.traffic,pm=pool('ppl',pplGeo,vehMat,200);let n=0;for(const o of city.stopNodes()){const w=Math.min(8,Math.ceil((T.wait.get(o.id)||0)/3));if(!w)continue;const g=o.kind==='bus'&&net.segs.get(o.seg),off=g?RT[g.type].w/2+RT[g.type].side*0.5:9,bx=o.kind==='bus'?o.x+Math.cos(o.ang)*o.side*off:o.x,bz=o.kind==='bus'?o.z-Math.sin(o.ang)*o.side*off:o.z+7;
-  for(let k=0;k<w&&n<200;k++){const a=k*2.4;putI(pm,n++,bx+Math.cos(a)*(1+k*0.25),0.15,bz+Math.sin(a)*(1+k*0.25),0,1,1,1,['#e4572e','#3b6fb6','#f2c14e','#5aa469','#8e5ea2'][k%5])}}doneI(pm,n)}
+/* 小人：上衣（按颜色染）+ 头、头发、裤子、鞋（固定颜色）；腿分“迈步”和“并拢”两种，走路时交替 */
+function mergeG(parts){let n=0;for(const[g]of parts)n+=g.toNonIndexed().attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=new Float32Array(n*3);let o=0;const col=new THREE.Color();for(const[g0,c]of parts){const g=g0.toNonIndexed();g.computeVertexNormals();const a=g.attributes.position,nn=g.attributes.normal;col.set(c||'#ffffff');for(let i=0;i<a.count;i++){P.set([a.getX(i),a.getY(i),a.getZ(i)],(o+i)*3);N.set([nn.getX(i),nn.getY(i),nn.getZ(i)],(o+i)*3);Cc.set([col.r,col.g,col.b],(o+i)*3)}o+=a.count}const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.setAttribute('color',new THREE.BufferAttribute(Cc,3));return r}
+const BXp=(w,h,d,x,y,z,rx)=>{const g=new THREE.BoxGeometry(w,h,d);if(rx)g.translate(0,-h/2,0).rotateX(rx).translate(0,h/2,0);return g.translate(x,y,z)};
+const pplTop=mergeG([[BXp(0.42,0.58,0.24,0,1.16,0)],[BXp(0.11,0.52,0.13,-0.27,1.16,0)],[BXp(0.11,0.52,0.13,0.27,1.16,0)]]);
+const SKINS=['#f1c7a0','#e0ac7e','#c68c5a'];const pplLow=(step,skin,hair)=>mergeG([[new THREE.SphereGeometry(0.15,10,8).translate(0,1.62,0),skin],[new THREE.SphereGeometry(0.16,10,6,0,Math.PI*2,0,Math.PI*0.55).translate(0,1.65,-0.01),hair],[BXp(0.09,0.12,0.11,-0.27,0.84,0),skin],[BXp(0.09,0.12,0.11,0.27,0.84,0),skin],
+ [step?BXp(0.16,0.86,0.18,-0.1,0.43,0,0.35).translate(0,0,0):BXp(0.16,0.86,0.18,-0.1,0.43,0),'#34405a'],[step?BXp(0.16,0.86,0.18,0.1,0.43,0,-0.35):BXp(0.16,0.86,0.18,0.1,0.43,0),'#34405a'],[BXp(0.17,0.1,0.28,-0.1,0.05,step?0.15:0.04),'#2a2a2a'],[BXp(0.17,0.1,0.28,0.1,0.05,step?-0.15:0.04),'#2a2a2a']]);
+const pplLowG=[pplLow(0,SKINS[0],'#2b2018'),pplLow(1,SKINS[0],'#2b2018'),pplLow(0,SKINS[1],'#5a3a22'),pplLow(1,SKINS[1],'#5a3a22'),pplLow(0,SKINS[2],'#141010'),pplLow(1,SKINS[2],'#141010')];const pplVMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const pplGeo=pplTop;
+/* 画一批小人：L = [{x,z,a,c,ph,sk}]，ph 0/1 是步子，sk 0..2 是肤色 */
+function drawPersons(fam,L,max){const top=pool(fam+'T',pplTop,vehMat,max),low=pplLowG.map((g,i)=>pool(fam+'L'+i,g,pplVMat,max));const cnt=[0,0,0,0,0,0];let n=0;for(const p of L){if(n>=max)break;putI(top,n++,p.x,p.y||0.05,p.z,p.a,1.25,1.25,1.25,p.c);const k=(p.sk||0)*2+(p.ph?1:0);putI(low[k],cnt[k]++,p.x,p.y||0.05,p.z,p.a,1.25,1.25,1.25,'#ffffff')}doneI(top,n);low.forEach((m,i)=>doneI(m,cnt[i]))}
+function drawPeople(){const T=city.traffic,PL=[];let n=0;for(const o of city.stopNodes()){const w=Math.min(8,Math.ceil((T.wait.get(o.id)||0)/3));if(!w)continue;const g=o.kind==='bus'&&net.segs.get(o.seg),off=g?RT[g.type].w/2+RT[g.type].side*0.5:9,bx=o.kind==='bus'?o.x+Math.cos(o.ang)*o.side*off:o.x,bz=o.kind==='bus'?o.z-Math.sin(o.ang)*o.side*off:o.z+7;
+  for(let k=0;k<w&&n<200;k++){const a=k*2.4;n++;PL.push({x:bx+Math.cos(a)*(1+k*0.25),y:0.15,z:bz+Math.sin(a)*(1+k*0.25),a:a*1.7,c:['#e4572e','#3b6fb6','#f2c14e','#5aa469','#8e5ea2','#f4f4f4'][(k+o.id)%6],ph:0,sk:(k*7+o.id)%3})}}drawPersons('stop',PL,200)}
 /* 行人：沿人行道走，商业区附近更多 */
 const walkers=[];let walkSeg=[],walkT=-1e9;
 function newWalker(){let tot=0;for(const x of walkSeg)tot+=x[1];let r=Math.random()*tot,seg=walkSeg.length?walkSeg[0][0]:0;for(const x of walkSeg){r-=x[1];if(r<=0){seg=x[0];break}}
  const a=city.traffic.arc.get(seg);return{seg,s:Math.random()*(a?a.len:1),d:Math.random()<0.5?1:-1,side:Math.random()<0.5?1:-1,v:1.2+Math.random()*0.6,c:['#e4572e','#3b6fb6','#f2c14e','#5aa469','#8e5ea2','#e8e1d4','#2d2d2d'][Math.floor(Math.random()*7)]}}
-function walkTick(dt,now){if(cam.dist>900){if(pools.walk)doneI(pools.walk.m,0);return}const T=city.traffic;
+function walkTick(dt,now){if(cam.dist>900){drawPersons('walk2',[],320);return}const T=city.traffic;
  if(now-walkT>3000){walkT=now;const cnt=new Map();for(const b of city.bld.values())if(!b.ab)cnt.set(b.seg,(cnt.get(b.seg)||0)+(b.zn==='c'?4:ZT[b.zn].k==='R'?1.5:1));for(const g of net.segs.values())if(RT[g.type].ped)cnt.set(g.id,(cnt.get(g.id)||0)+6);walkSeg=[...cnt.entries()].filter(([id])=>{const g=net.segs.get(id);return g&&g.lv!==-1&&(!g.lv||RT[g.type].ped)&&(RT[g.type].side>0||RT[g.type].ped)})}
  const want=walkSeg.length?Math.min(320,Math.round(city.st.pop/8)+10):0;while(walkers.length<want)walkers.push(newWalker());if(walkers.length>want)walkers.length=want;
- const wm=pool('walk',pplGeo,vehMat,want);let n=0;
+ const WL2=[];let n=0;
  for(const w of walkers){const a=T.arc.get(w.seg);if(!a){Object.assign(w,newWalker());continue}w.s+=w.d*w.v*dt;if(w.s<0||w.s>a.len){Object.assign(w,newWalker());continue}
-  const q=a.at(w.s),Tt=RT[a.type],o=(Tt.w/2+Tt.side*0.55)*w.side,g=net.segs.get(w.seg),wy=g&&g.lv>0?segY(g,w.s)+0.3:0.15;putI(wm,n++,q.x-q.tz*o,wy,q.z+q.tx*o,0,0.75,0.95,0.75,w.c)}
- doneI(wm,n)}
+  const q=a.at(w.s),Tt=RT[a.type],o=(Tt.w/2+Tt.side*0.55)*w.side,g=net.segs.get(w.seg),wy=g&&g.lv>0?segY(g,w.s)+0.3:0.15;w.ph=(w.ph||0)+dt*w.v*1.6;if(w.sk==null)w.sk=Math.floor(Math.random()*3);WL2.push({x:q.x-q.tz*o,y:wy,z:q.z+q.tx*o,a:Math.atan2(q.tx*w.d,q.tz*w.d),c:w.c,ph:Math.floor(w.ph)%2,sk:w.sk});n++}
+ drawPersons('walk2',WL2,320)}
 /* 行人和骑车的人：在镜头附近的人行道和自行车道上走（只是画面，不影响模拟） */
 const WK=[];let wkT=performance.now();const bikeGeo=archGeo([B(-0.15,0.15,0.3,1.0,-0.9,0.9),B(-0.22,0.22,1.0,1.9,-0.25,0.25)]),SHIRT=['#e8423f','#2f7de1','#f2a71b','#2bb673','#f4f4f4','#9b59d0','#ff7aa8','#3a3d42'];
-function drawWalkers(){const now=performance.now(),dt=Math.min(0.1,(now-wkT)/1000)*(SPD[spd]?Math.min(2,SPD[spd]):0.3);wkT=now;const near=cam.dist<700,want=near?Math.min(140,Math.round((city.st.pop||0)/20)):0;
- if(WK.length<want&&Math.random()<0.5){const cand=[];for(const g of net.segs.values()){const T=RT[g.type];if(T.hw||!T.side||g.lv||g.locked||g.len<20)continue;const m=g.poly[g.poly.length>>1];if(Math.abs(m.x-cam.tx)<cam.dist&&Math.abs(m.z-cam.tz)<cam.dist)cand.push(g)}
-  for(let k=0;k<4&&cand.length&&WK.length<want;k++){const g=cand[Math.floor(Math.random()*cand.length)],T=RT[g.type],bike=T.bike&&Math.random()<0.6;WK.push({seg:g.id,t:Math.random(),dir:Math.random()<0.5?1:-1,side:Math.random()<0.5?1:-1,bike,spd:bike?4.5:1.3+Math.random()*0.4,c:SHIRT[Math.floor(Math.random()*SHIRT.length)],life:20+Math.random()*30})}}
- if(WK.length>want)WK.length=want;const wm=pool('walk',pplGeo,vehMat,150),bm=pool('bike',bikeGeo,vehMat,60);let nw=0,nb=0;
+function drawWalkers(){const now=performance.now(),dt=Math.min(0.1,(now-wkT)/1000)*(SPD[spd]?Math.min(2,SPD[spd]):0.3);wkT=now;const near=cam.dist<700,want=near?Math.min(50,Math.round((city.st.pop||0)/60)):0;
+ if(WK.length<want&&Math.random()<0.5){const cand=[];for(const g of net.segs.values()){const T=RT[g.type];if(T.hw||!T.bike||g.lv||g.locked||g.len<20)continue;const m=g.poly[g.poly.length>>1];if(Math.abs(m.x-cam.tx)<cam.dist&&Math.abs(m.z-cam.tz)<cam.dist)cand.push(g)}
+  for(let k=0;k<4&&cand.length&&WK.length<want;k++){const g=cand[Math.floor(Math.random()*cand.length)],T=RT[g.type],bike=true;WK.push({seg:g.id,t:Math.random(),dir:Math.random()<0.5?1:-1,side:Math.random()<0.5?1:-1,bike,spd:bike?4.5:1.3+Math.random()*0.4,sk:Math.floor(Math.random()*3),c:SHIRT[Math.floor(Math.random()*SHIRT.length)],life:20+Math.random()*30})}}
+ if(WK.length>want)WK.length=want;const bm=pool('bike',bikeGeo,vehMat,60),WL=[];let nw=0,nb=0;
  for(let i=WK.length-1;i>=0;i--){const w=WK[i],g=net.segs.get(w.seg);w.life-=dt;if(!g||w.life<0){WK.splice(i,1);continue}w.t+=w.dir*w.spd*dt/g.len;if(w.t<0||w.t>1){w.dir*=-1;w.t=clamp(w.t,0,1)}const T=RT[g.type],c=net.curveOf(g),P=Bz.pt(c,w.t),tg=Bz.tan(c,w.t),o=w.bike?(T.w/2-0.9):(T.w/2+T.side*0.5),x=P.x-tg.z*o*w.side,z=P.z+tg.x*o*w.side,a=Math.atan2(tg.x*w.dir,tg.z*w.dir);
-  if(w.bike){if(nb<60)putI(bm,nb++,x,0.05,z,a,1,1,1,w.c)}else if(nw<150)putI(wm,nw++,x,0.05,z,a,0.8,0.95,0.8,w.c)}doneI(wm,nw);doneI(bm,nb)}
+  if(w.bike){if(nb<60){putI(bm,nb++,x,0.05,z,a,1,1,1,w.c);WL.push({x,y:0.55,z,a,c:w.c,ph:1,sk:w.sk})}}else{w.ph=(w.ph||0)+dt*w.spd*1.6;WL.push({x,z,a,c:w.c,ph:Math.floor(w.ph)%2,sk:w.sk})}}drawPersons('walk',WL,170);doneI(bm,nb)}
 function drawTrains(){drawLights();drawPeople();try{drawWalkers()}catch(e){}const show=tool==='pt'||flowOn,tm=pool('train',trainGeo,vehMat,24);let n=0;for(const L of city.lines.values())if((L.kind==='metro'&&show)||(RAILH[L.kind]&&L.kind!=='cable'))for(const tr of L.trains||[]){const q=city.traffic.trainPos(L,tr);if(q&&n<24)putI(tm,n++,q.x,RAILH[L.kind]?RAILH[L.kind]+0.1:1.2,q.z,q.ang,L.kind==='mono'?0.8:1,1,L.kind==='mono'?0.8:1.4,L.color)}doneI(tm,n);{const gm=pool('gond',gondGeo,vehMat,24),bl=pool('blimp',blimpGeo,vehMat,12);let ng=0,nb2=0;for(const L of city.lines.values())for(const tr of L.trains||[]){if(L.kind!=='cable'&&L.kind!=='blimp')continue;const q=city.traffic.trainPos(L,tr);if(!q)continue;if(L.kind==='cable'&&ng<24)putI(gm,ng++,q.x,RAILH.cable-4.6,q.z,q.ang,1,1,1,L.color);if(L.kind==='blimp'&&nb2<12)putI(bl,nb2++,q.x,62,q.z,q.ang,1,1,1,L.color)}doneI(gm,ng);doneI(bl,nb2)}const bm=pool('boat',boatGeo,vehMat,12);let nb=0;for(const L of city.lines.values())if(L.kind==='ferry')for(const tr of L.trains||[]){const q=city.traffic.trainPos(L,tr);if(q&&nb<12)putI(bm,nb++,q.x,-1.1,q.z,q.ang,1,1,1,'#f2f2ee')}doneI(bm,nb)}
 
 /* ================= 触控 ================= */
@@ -1305,7 +1314,7 @@ function visitBar(){let e=$('#visit');if(!e){e=document.createElement('div');e.i
 
 /* ================= 启动 ================= */
 const had=load();if(!had)fresh();
-updCam();afterChange(true);updUndo();setTool('view');window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__t={legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
+updCam();afterChange(true);updUndo();setTool('view');window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__t={get pools(){return pools},legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
 if(!had)modal(`<h2>天际小城</h2><p>城际公路从西边跨海进岛。跟着上方的任务提示一步步来。从它的尽头修路，在路边刷分区，再建好水电，城市就会自己长起来。</p>${HELP}<div class="brow"><button class="big" id="go">开始修路</button></div>`),$('#go').onclick=closeM;
 /* 离开后城市继续发展：按离开的时间补算（每离开 1 分钟算半天，最多 180 天），补算时只算城市、不算路上的车 */
 let offOn=true;try{offOn=localStorage.getItem('tianji-offline')!=='0'}catch(e){}
