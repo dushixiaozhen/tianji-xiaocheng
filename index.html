@@ -161,7 +161,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121211374"></script>
+<script src="sim.js?v=121211583"></script>
 <script>
 {
 function main(){
@@ -513,14 +513,27 @@ const noCW=id=>{const nd=net.nodes.get(id);if(!nd)return true;if(nd.nocw)return 
 const pkOf=b=>b.D<12?0:b.zn==='rl'?2.6:b.zn==='i'?5:4;
 const vvOf=b=>(b.v+b.id*7)%6;
 /* 外部 3D 模型（Kenney 免费城市模型，MIT/CC0）：按分区和等级挑模型；加载好之后一部分建筑换成模型 */
-const MODELMAP={rh:{1:['building-small-a','building-small-d'],2:['building-small-a','building-small-d','building-small-b'],3:['building-small-b','building-small-c']},c:{1:['building-small-a','building-small-d'],2:['building-small-b','building-small-c'],3:['building-small-c']},ch:{1:['building-small-b','building-small-c']},i:{1:['building-garage']}};
-const KM={};let kmTried=false;
-function loadModels(){if(kmTried||!THREE.GLTFLoader||location.protocol==='file:'&&!window.__allowFileModels)return;kmTried=true;const L=new THREE.GLTFLoader(),names=new Set();for(const z in MODELMAP)for(const l in MODELMAP[z])MODELMAP[z][l].forEach(n=>names.add(n));
- for(const n of names)L.load('models/'+n+'.glb',g=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});if(!m)return;m.updateMatrixWorld(true);const geo=m.geometry.clone();geo.applyMatrix4(m.matrixWorld);geo.computeBoundingBox();const bb=geo.boundingBox;const src=m.material;const mat=new THREE.MeshLambertMaterial({map:src.map||null,color:src.map?0xffffff:(src.color||0xffffff)});if(mat.map){mat.map.encoding=THREE.LinearEncoding}KM[n]={geo,mat,h:bb.max.y,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z};clearTimeout(window.__kmT);window.__kmT=setTimeout(()=>{try{drawBuildings()}catch(e){}},200)},undefined,()=>{})}
-function modelFor(b){if(b.sp||b.ab||b.ruin)return null;const L=MODELMAP[b.zn]&&MODELMAP[b.zn][b.lv];if(!L)return null;if(b.id%3===0)return null;const n=L[(b.id*13+b.v)%L.length];return KM[n]?n:null}function drawBuildings(){loadModels();const groups={},mg={};for(const b of city.bld.values()){const mn=modelFor(b);if(mn){(mg[mn]||(mg[mn]=[])).push(b);continue}const k=b.sp?'sp_'+b.sp:b.zn+b.lv+vvOf(b);(groups[k]||(groups[k]=[])).push(b)}
+const MM=(k,l)=>l.split(' ').map(x=>k+'/building-'+(k==='sub'?'type-':'')+x);
+const MODELMAP={rl:{1:MM('sub','h i a g m p q c k'),2:MM('sub','c e j l o r k s u b'),3:MM('sub','b d f n t s u e o'),4:MM('sub','b d f n t u'),5:MM('sub','b d f n t')},
+ rh:{1:MM('com','a b d h c e'),2:MM('com','f g h i l k'),3:MM('com','l m i skyscraper-a j'),4:MM('com','m skyscraper-a skyscraper-e n'),5:MM('com','skyscraper-c skyscraper-e skyscraper-a n')},
+ c:{1:MM('com','a b c d h e'),2:MM('com','f g h i k j'),3:MM('com','i l m n j')},
+ ch:{1:MM('com','i l f g j n'),2:MM('com','l m skyscraper-a n'),3:MM('com','skyscraper-b skyscraper-c skyscraper-d skyscraper-e m')},
+ o:{1:MM('com','m l skyscraper-a'),2:MM('com','skyscraper-a skyscraper-c skyscraper-e'),3:MM('com','skyscraper-b skyscraper-d skyscraper-c')},
+ i:{1:MM('ind','h i j k o p s d'),2:MM('ind','a b g q t c m n'),3:MM('ind','e f l r m n c')}};
+const KMW={'com/building-e':1.6,'com/building-j':1.55,'com/building-k':2.2,'com/building-n':1.27,'ind/building-a':1.7,'ind/building-b':1.65,'ind/building-e':1.3,'ind/building-f':1.4,'ind/building-g':1.3,'ind/building-l':1.1,'ind/building-p':1.7,'ind/building-q':1.2,'ind/building-r':1.95,'ind/building-s':2.3,'ind/building-t':1.24,'sub/building-type-b':1.6,'sub/building-type-d':1.7,'sub/building-type-n':1.3};
+const KM={},KMAT={};let kmL=null,kmN=0;
+function mergeGeo(root){root.updateMatrixWorld(true);const P=[],N=[],U=[],I=[];let base=0;root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);const pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;for(let k=0;k<pa.count;k++){P.push(pa.getX(k),pa.getY(k),pa.getZ(k));if(na)N.push(na.getX(k),na.getY(k),na.getZ(k));else N.push(0,1,0);if(ua)U.push(ua.getX(k),ua.getY(k));else U.push(0,0)}if(g.index){const ix=g.index.array;for(let k=0;k<ix.length;k++)I.push(ix[k]+base)}else for(let k=0;k<pa.count;k++)I.push(k+base);base+=pa.count});
+ if(!base)return null;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(base>65535?new THREE.Uint32BufferAttribute(I,1):new THREE.Uint16BufferAttribute(I,1));geo.computeBoundingBox();const bb=geo.boundingBox;geo.translate(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);geo.computeBoundingBox();return geo}
+function kmOK(){return !!THREE.GLTFLoader&&!(location.protocol==='file:'&&!window.__allowFileModels)}
+function needModel(n){if(KM[n]||!kmOK())return;KM[n]='p';kmL=kmL||new THREE.GLTFLoader();kmN++;
+ kmL.load('models/'+n+'.glb',g=>{kmN--;let src=null;g.scene.traverse(o=>{if(o.isMesh&&!src)src=o.material});const geo=mergeGeo(g.scene);if(!geo){KM[n]='x';return}const kit=n.split('/')[0];let mat=KMAT[kit];if(!mat){const mp=src&&src.map||null;if(mp){mp.encoding=THREE.LinearEncoding;mp.anisotropy=2}mat=KMAT[kit]=new THREE.MeshLambertMaterial({map:mp,color:0xffffff})}const bb=geo.boundingBox;KM[n]={geo,mat,h:bb.max.y,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z};clearTimeout(window.__kmT);window.__kmT=setTimeout(()=>{try{drawBuildings()}catch(e){}},kmN?600:150)},undefined,()=>{kmN--;KM[n]='x'})}
+function loadModels(){}
+function pickModel(b){const L=MODELMAP[b.zn]&&MODELMAP[b.zn][Math.min(b.lv,5)];if(!L)return null;const PK=pkOf(b),ratio=b.W/Math.max(4,b.D-PK),wide=ratio>1.25;let C=L.filter(n=>wide?(KMW[n]||1)>=1.2:!(KMW[n]>=1.5));if(!C.length)C=L;return C[(b.id*13+b.v*7)%C.length]}
+function modelFor(b){if(b.sp||b.ab||b.ruin||window.__noModels)return null;if(b.id%7===3&&b.zn!=='o'&&b.zn!=='rl')return null;const n=pickModel(b);if(!n)return null;const M=KM[n];if(M&&M.geo)return n;needModel(n);return null}
+function drawBuildings(){loadModels();const groups={},mg={};for(const b of city.bld.values()){const mn=modelFor(b);if(mn){(mg[mn]||(mg[mn]=[])).push(b);continue}const k=b.sp?'sp_'+b.sp:b.zn+b.lv+vvOf(b);(groups[k]||(groups[k]=[])).push(b)}
  for(const k in pools){if(/^(b|r)_/.test(k)&&!groups[k.slice(2)])doneI(pools[k].m,0);if(/^km_/.test(k)&&!mg[k.slice(3)])doneI(pools[k].m,0)}
  bTop.clear();
- for(const n in mg){const M=KM[n],arr=mg[n],pm=pool('km_'+n,M.geo,M.mat,arr.length);let i=0;for(const b of arr){const PK=pkOf(b),bd=b.D-PK,bx=b.x+Math.sin(b.ang)*PK/2,bz=b.z+Math.cos(b.ang)*PK/2,sc=Math.min(b.W/M.w,bd/M.d)*0.96,sy=sc*(b.zn==='rh'&&b.lv>=3?1.4:1);putI(pm,i++,bx,0.1,bz,b.ang,sc,sy,sc,lmet.has(b.id)?heat(lmet.get(b.id)):'#ffffff');bTop.set(b.id,M.h*sy)}doneI(pm,i)}
+ for(const n in mg){const M=KM[n],arr=mg[n],pm=pool('km_'+n,M.geo,M.mat,arr.length);let i=0;for(const b of arr){const PK=pkOf(b),bd=b.D-PK,bx=b.x+Math.sin(b.ang)*PK/2,bz=b.z+Math.cos(b.ang)*PK/2,sc=Math.min(b.W/M.w,bd/M.d)*0.94,sy=sc*(b.zn==='rh'&&b.lv>=3&&n.indexOf('skyscraper')<0?1.3:1);putI(pm,i++,bx,0.1,bz,b.ang,sc,sy,sc,lmet.has(b.id)?heat(lmet.get(b.id)):'#ffffff');bTop.set(b.id,M.h*sy)}doneI(pm,i)}
  for(const k in groups){const arr=groups[k],b0=arr[0],a=arch(b0.zn,b0.lv,vvOf(b0),b0.sp),fk=facOf(b0.zn,b0.lv,vvOf(b0)%4,b0.sp),bm=pool('b_'+k,a.body,bodyMats[fk],arr.length),rm=a.roof?pool('r_'+k,a.roof,roofMat,arr.length):null;let n=0;
   for(const b of arr){const spc=!b.sp&&city.dspec(b,ZT[b.zn].k),wc=lmet.has(b.id)?heat(lmet.get(b.id)):b.ab?'#6f6b66':b.sp?SPW[b.sp]:spc&&SPECW[spc]?SPECW[spc]:(fk==='glass'?GLASS[(b.id*5+b.v)%GLASS.length]:WALL[b.zn][(b.id*7+b.v)%WALL[b.zn].length]);{const pl=lvSeen.get(b.id);if(pl&&b.lv>pl&&!b.ab)fxUp(b);lvSeen.set(b.id,b.lv)}const PK=pkOf(b),bx=b.x+Math.sin(b.ang)*PK/2,bz=b.z+Math.cos(b.ang)*PK/2,bd=b.D-PK;const hj=(b.zn==='rh'||b.zn==='ch'||b.zn==='o')&&b.lv>=2&&!b.ruin?0.82+hash(b.id*4.1)*0.4:1;putI(bm,n,bx,0.1,bz,b.ang,b.W,b.ruin?0.08:hj,bd,b.ruin?'#7a736a':jitC.set(wc).offsetHSL(0,(hash(b.id*1.7)-0.5)*0.08,(hash(b.id*2.3)-0.5)*0.07));if(rm)putI(rm,n,bx,b.ruin?-9:0.1,bz,b.ang,b.W,b.ruin?0.01:hj,bd,b.ab?'#55524e':ROOFC[(b.id*3)%ROOFC.length]);n++;bTop.set(b.id,a.h*hj)}
   doneI(bm,n);if(rm)doneI(rm,n)}
@@ -754,7 +767,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121211374';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121211583';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
