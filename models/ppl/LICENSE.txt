@@ -1,0 +1,2 @@
+Rocketbox avatars (c) Microsoft, MIT License: https://github.com/microsoft/Microsoft-Rocketbox
+Baked into 4 walking poses for this game.

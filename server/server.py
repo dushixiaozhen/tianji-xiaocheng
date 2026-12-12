@@ -72,7 +72,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split('?')[0]
         q = dict(p.split('=', 1) for p in self.path.split('?', 1)[1].split('&') if '=' in p) if '?' in self.path else {}
-        if re.match(r'^/models/((com|sub|ind|car|road|nat|nat2|train)/)?(Textures/)?[\w\-]+\.(glb|png)$', path):
+        if re.match(r'^/models/((com|sub|ind|car|road|nat|nat2|ppl|train)/)?(Textures/)?[\w\-]+\.(glb|png)$', path):
             f = os.path.join(WEB, path.lstrip('/'))
             if not os.path.exists(f):
                 return self.err(404, '没有这个文件')
