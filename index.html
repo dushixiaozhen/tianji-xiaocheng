@@ -206,7 +206,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121223273"></script>
+<script src="sim.js?v=121223391"></script>
 <script>
 {
 function main(){
@@ -918,7 +918,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121223273';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121223391';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1194,10 +1194,21 @@ function pnBar(){const P=PN.pts,pl=PN.plan;let t='';
  const ob=$('#offerEd');ob.style.display=PN.offer&&P.length===1?'':'none';const db=$('#delEd');db.style.display=PN.edit?'':'none';$('#dc').style.display=P.length||PN.edit?'flex':'none';rdUI()}
 function pnUndo(){if(!PN.pts.length)return;PN.pts.pop();PN.sel=PN.pts.length-1;if(!PN.pts.length)PN.offer=null;pnUpd()}
 /* 改已经修好的路：把它变成三个点（两头 + 中间），拖动后按“改好了”替换 */
-function pnEditSeg(g){pnClear();PN.edit=g.id;const c=net.curveOf(g),A=net.nodes.get(g.a),B=net.nodes.get(g.b),M=Bz.pt(c,0.5),hm=g.lv>0?segY(g,g.len/2):0;rtype=g.type;dualHw=false;skyW=false;
- PN.pts=[{x:A.x,z:A.z,h:g.lv>0?nodeY(g.a):0,s:{node:g.a,x:A.x,z:A.z},lock:1},{x:M.x,z:M.z,h:hm},{x:B.x,z:B.z,h:g.lv>0?nodeY(g.b):0,s:{node:g.b,x:B.x,z:B.z},lock:1}];PN.sel=1;
- pushUndo();net.removeSeg(g.id,true);PN.removed={id:g.id,a:g.a,b:g.b,cx:g.cx,cz:g.cz,type:g.type,lv:g.lv,vmax:g.vmax,toll:g.toll};pnUpd()}
-function pnCancel(){if(PN.removed){const r=PN.removed,g=net.addSeg(r.a,r.b,{x:r.cx,z:r.cz},r.type,false,r.lv);if(r.vmax)g.vmax=r.vmax;if(r.toll)g.toll=1;PN.removed=null;undoStack.pop();updUndo();afterChange(false,true)}pnClear();chip(null);$('#dc').style.display='none';rdUI()}
+/* 改路：点到的那一段连同前后接着的同一条路（中间没有路口）一起拿出来改，立交的匝道整条都能拖 */
+function pnChain(g){const segs=[g],seen=new Set([g.id]);const ext=(nodeId,from)=>{let cur=from,nid=nodeId;const out=[];for(let k=0;k<80;k++){const nd=net.nodes.get(nid);if(!nd||nd.segs.size!==2)break;const nx=net.segs.get([...nd.segs].find(id=>id!==cur.id));if(!nx||seen.has(nx.id)||nx.type!==g.type)break;seen.add(nx.id);out.push(nx);cur=nx;nid=nx.a===nid?nx.b:nx.a}return out};
+ const back=ext(g.a,g),fwd=ext(g.b,g);const order=[...back.reverse(),g,...fwd];
+ // 依次排好方向，得到从一头到另一头的节点序列
+ let start;{const f=order[0];if(order.length===1)start=g.a;else{const s2=order[1];start=(f.a===s2.a||f.a===s2.b)?f.b:f.a}}const nodes=[start];let cur=start;for(const sg of order){cur=sg.a===cur?sg.b:sg.a;nodes.push(cur)}return{segs:order,nodes}}
+function pnEditSeg(g){pnClear();const C=pnChain(g);PN.edit=g.id;rtype=g.type;dualHw=false;skyW=false;
+ const pts=[],poly=[];C.segs.forEach((sg,i)=>{const P=sg.a===C.nodes[i]?sg.poly:sg.poly.slice().reverse();for(let k=i?1:0;k<P.length;k++)poly.push({x:P[k].x,z:P[k].z,sg,sv:sg.a===C.nodes[i]?k/(P.length-1)*sg.len:(1-k/(P.length-1))*sg.len})});
+ const d=[0];for(let k=1;k<poly.length;k++)d.push(d[k-1]+Math.hypot(poly[k].x-poly[k-1].x,poly[k].z-poly[k-1].z));const T=d[d.length-1]||1,nIn=clamp(Math.round(T/45),1,6),hAt=q=>q.sg.lv>0?segY(q.sg,q.sv):0;
+ const A=net.nodes.get(C.nodes[0]),B=net.nodes.get(C.nodes[C.nodes.length-1]);pts.push({x:A.x,z:A.z,h:net.nodeLv(A.id)>0||C.segs[0].lv>0?nodeY(A.id):0,s:{node:A.id,x:A.x,z:A.z},lock:1});
+ for(let k=1;k<=nIn;k++){const target=T*k/(nIn+1);let m=1;while(m<poly.length-1&&d[m]<target)m++;const q=poly[m];pts.push({x:q.x,z:q.z,h:Math.round(hAt(q)*10)/10,hm:1})}
+ pts.push({x:B.x,z:B.z,h:net.nodeLv(B.id)>0||C.segs[C.segs.length-1].lv>0?nodeY(B.id):0,s:{node:B.id,x:B.x,z:B.z},lock:1});
+ if(pts.every(q=>!(q.h>0.3)))pts.forEach(q=>{q.h=0});PN.pts=pts;PN.sel=Math.floor(pts.length/2);
+ pushUndo();PN.removed=C.segs.map(sg=>({id:sg.id,a:sg.a,b:sg.b,cx:sg.cx,cz:sg.cz,type:sg.type,lv:sg.lv,vmax:sg.vmax,toll:sg.toll,par:sg.par,nm:sg.nm}));PN.rmH=C.nodes.map(id=>[id,net.nodes.get(id).h]);for(const sg of C.segs)net.removeSeg(sg.id,true);pnUpd();
+ chip(C.segs.length>1?`这条路整条拿出来改了（原来 ${C.segs.length} 段）：拖点改形状，▲▼ 改高度`:'拖点改形状，▲▼ 改高度',false,true)}
+function pnCancel(){if(PN.removed){for(const r of PN.removed){const g=net.addSeg(r.a,r.b,{x:r.cx,z:r.cz},r.type,false,r.lv);if(r.vmax)g.vmax=r.vmax;if(r.toll)g.toll=1;if(r.par)g.par=r.par;if(r.nm!=null)g.nm=r.nm}for(const[id,h]of PN.rmH||[]){const nd=net.nodes.get(id);if(nd){if(h==null)delete nd.h;else nd.h=h}}PN.removed=null;undoStack.pop();updUndo();afterChange(false,true)}pnClear();chip(null);$('#dc').style.display='none';rdUI()}
 function pnBuild(){const pl=PN.plan||pnPlan();if(!pl||!pl.ok){toast(pl?pl.reason:'至少要两个点',true);return}if(pl.cost>city.money){toast('资金不足',true);return}
  const wasEdit=PN.removed;if(!wasEdit)pushUndo();const H=pl.hits;if(H){for(const v of H.svc)city.removeSvc(v.id);for(const b of H.bldL||[])city.bld.delete(b.id)}
  PN._ids0=new Set(net.segs.keys());if(pl.pieces){const er=pnBuildPieces(pl);if(er){undo();toast('没修成：'+er,true);return}}else net.applyPlan(pl);city.money-=pl.cost;
@@ -1205,7 +1216,7 @@ function pnBuild(){const pl=PN.plan||pnPlan();if(!pl||!pl.ok){toast(pl?pl.reason
  if(pl.lv>0){const P=PN.pts,cs=pl.curves;const pos=[0];let acc=0;const anchors=[];P.forEach((q,i)=>{let bd=Infinity,bi=0,run=0;cs.forEach((c,k)=>{for(const e of[0,1]){const pt=e?c[2]:c[0],d=Math.hypot(pt.x-q.x,pt.z-q.z);if(d<bd){bd=d;bi=run+(e?Bz.len(c):0)}}run+=Bz.len(c)});anchors.push([bi,q.h||0])});anchors.sort((a,b)=>a[0]-b[0]);
   let run=0;const hAt=s=>{for(let i=1;i<anchors.length;i++)if(s<=anchors[i][0]){const[a0,h0]=anchors[i-1],[a1,h1]=anchors[i];return h0+(h1-h0)*clamp((s-a0)/((a1-a0)||1),0,1)}return anchors[anchors.length-1][1]};
   cs.forEach((c,k)=>{for(const e of k===0?[0,1]:[1]){const pt=e?c[2]:c[0],sn=net.snap(pt,1.2);if(sn.node&&net.nodeLv(sn.node)>0){const nd=net.nodes.get(sn.node),h=hAt(run+(e?Bz.len(c):0));if(!(PN.pts[0].s&&k===0&&e===0&&nd.h==null&&PN.pts[0].h===0))nd.h=Math.max(0.5,h)}}run+=Bz.len(c)})}
- if(wasEdit){for(const b of city.bld.values())if(b.seg===wasEdit.id){const s2=net.pick(b,40);if(s2)b.seg=s2.id}PN.removed=null}
+ if(wasEdit){const ids=new Set(wasEdit.map(r=>r.id));for(const b of city.bld.values())if(ids.has(b.seg)){const s2=net.pick(b,40);if(s2)b.seg=s2.id}PN.removed=null;delDirty=1}
  let banned=false;if(PN.ramp){/* 贴着主路的匝道段做标记，画的时候把中间铺满 */{const rw2=RT[rtype].w/2;for(const g of net.segs.values()){if(g.type!==rtype||PN._ids0.has(g.id))continue;const m=g.poly[g.poly.length>>1];for(const h of net.segs.values()){if(h===g||(h.type===rtype&&!PN._ids0.has(h.id)))continue;const W=RT[h.type].w/2+rw2;if(m.x<h.bb.x0-W-3||m.x>h.bb.x1+W+3||m.z<h.bb.z0-W-3||m.z>h.bb.z1+W+3)continue;if(distPoly(m,h.poly).d<W+1.6){g.par=(g.par||0)|4;break}}}}/* 第一段和最后一段匝道：标记它自己已经挪到主路边 */const P0=PN.pts[0],P1=PN.pts[PN.pts.length-1];if(PN.pts[1]&&PN.pts[1].par)for(const g of net.segs.values()){if(g.type!==rtype||PN._ids0.has(g.id))continue;const A2=net.nodes.get(g.a),B2=net.nodes.get(g.b);if(Math.hypot(A2.x-P0.x,A2.z-P0.z)<1.5)g.par=(g.par||0)|1;if(Math.hypot(B2.x-P0.x,B2.z-P0.z)<1.5)g.par=(g.par||0)|2}if(PN.pts[PN.pts.length-2]&&PN.pts[PN.pts.length-2].par)for(const g of net.segs.values()){if(g.type!==rtype||PN._ids0.has(g.id))continue;const A2=net.nodes.get(g.a),B2=net.nodes.get(g.b);if(Math.hypot(B2.x-P1.x,B2.z-P1.z)<1.5)g.par=(g.par||0)|2;if(Math.hypot(A2.x-P1.x,A2.z-P1.z)<1.5)g.par=(g.par||0)|1}/* 修了转弯匝道：路口这个方向不再让转（车都走匝道），拆掉匝道会恢复 */const P=PN.pts,A=P[0],B=P[P.length-1];let J=null,bd=Infinity;for(const nd of net.nodes.values()){const k=[...nd.segs].filter(id=>{const g=net.segs.get(id);return g&&g.type!=='ramp'&&!RT[g.type].ped&&!(g.type===rtype&&!PN._ids0.has(id))}).length;if(k<3)continue;const dA=Math.hypot(nd.x-A.x,nd.z-A.z),dB=Math.hypot(nd.x-B.x,nd.z-B.z);if(dA>420||dB>420||dA<12||dB<12)continue;const ua={x:(nd.x-A.x)/dA,z:(nd.z-A.z)/dA},ub={x:(B.x-nd.x)/dB,z:(B.z-nd.z)/dB},turn=Math.abs(ua.x*ub.z-ua.z*ub.x);if(turn<0.5)continue;const sc=dA+dB;if(sc<bd){bd=sc;J={nd,ua,ub}}}
   if(J){J.nd.ban=(J.nd.ban||[]).concat([[+J.ua.x.toFixed(3),+J.ua.z.toFixed(3),+J.ub.x.toFixed(3),+J.ub.z.toFixed(3)]]);banned=true}}
  afterChange(false,true);const n=PN.ramp?(PN.ramp==='l'?'修好左转匝道':'修好右转匝道')+(banned?'，路口这个方向不再让转，车走匝道':''):PN.edit?'改好了':`修好 ${fmt(pl.len)} 米${RTX(curTypeKey()).n}${pl.tun?'（穿山修了隧道）':''}`;pnClear();chip(null);$('#dc').style.display='none';rdUI();toast(n+(H&&(H.svc.length||H.bld)?'，挡路的建筑已拆掉（能撤销）':''))}
