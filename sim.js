@@ -322,16 +322,16 @@ class Net{
   /* 三条单行路的并线/分岔：两条支路并排接到主干的左右两边，车道一条挨一条，不再挤到中线上 */
   if(o.every(g=>RT[g.type].oneway)){const d=this.outDir(sid,nid),D=o.map(g=>this.outDir(g.id,nid)),cs=D.map(e=>d.x*e.x+d.z*e.z);let pi=-1;for(let k=0;k<2;k++)if(cs[k]>0.8)pi=k;if(pi<0)return 0;const trunk=o[1-pi],dT=this.outDir(trunk.id,nid);if(d.x*dT.x+d.z*dT.z>-0.6)return 0;
    const tin=trunk.a===nid,T=tin?dT:{x:-dT.x,z:-dT.z},oth=D[pi],lat=d.x*(-T.z)+d.z*T.x,lo=oth.x*(-T.z)+oth.z*T.x,sg=lat>lo||(lat===lo&&sid>o[pi].id)?1:-1,nT=lanesDir(trunk.type),nB=lanesDir(s.type),nO=lanesDir(o[pi].type);
-   /* 主线直行 + 匝道：主线对齐不挪，匝道接在主路边外面做加速/减速车道；车道数相加的并线：两条并排 */if(nO>=nT&&nB<nT)return sg*(RT[trunk.type].w/2+Math.min(3.6,RT[s.type].w)/2);if(nB>=nT&&nO<nT)return 0;const W=Math.max(0,RT[trunk.type].w/2-RT[s.type].w/2-0.2);return sg*W}
+   /* 主线直行 + 匝道：主线对齐不挪，匝道接在主路边外面做加速/减速车道；车道数相加的并线：两条并排 */if(nO>=nT&&nB<nT)return sg*(RT[trunk.type].w/2+RT[s.type].w/2);if(nB>=nT&&nO<nT)return 0;const W=Math.max(0,RT[trunk.type].w/2-RT[s.type].w/2-0.2);return sg*W}
   if(o.some(g=>RT[g.type].oneway))return 0;
   const d=this.outDir(sid,nid),d0=this.outDir(o[0].id,nid),d1=this.outDir(o[1].id,nid);if(d0.x*d1.x+d0.z*d1.z>-0.85)return 0;if(Math.max(d.x*d0.x+d.z*d0.z,d.x*d1.x+d.z*d1.z)<0.8)return 0;
-  const tw=Math.min(RT[o[0].type].w,RT[o[1].type].w);return tw/2+Math.min(3.6,RT[s.type].w)/2}
+  const tw=Math.min(RT[o[0].type].w,RT[o[1].type].w);return tw/2+RT[s.type].w/2}
  rampOK(sid,nid){return this.rampEnd(sid,nid)!==0}
  /* 并线/分岔点：三条路，其中两条几乎同方向（夹角小于约 37°），而且不是普通双向路十字交叉——车道直接接过去，不当路口，不等 */
  mergeNode(n){const nd=this.nodes.get(n);if(!nd||nd.segs.size!==3)return false;const ids=[...nd.segs],G=ids.map(id=>this.segs.get(id));if(G.some(g=>!g||RT[g.type].ped))return false;if(ids.some(id=>this.rampEnd(id,n)!==0))return true;
   const D=ids.map(id=>this.outDir(id,n));let close=null;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.8)close=[a,b];if(!close)return false;const o=3-close[0]-close[1];
   if(D[o].x*(D[close[0]].x+D[close[1]].x)+D[o].z*(D[close[0]].z+D[close[1]].z)>-1.2)return false;const ow=G.filter(g=>RT[g.type].oneway).length;return ow===3||(ow===2&&!RT[G[o].type].oneway)}
- edgeOff(s){const Wa=this.rampEnd(s.id,s.a),Wb=this.rampEnd(s.id,s.b);if(!Wa&&!Wb)return null;const L=s.len||1,Lr=Math.min(55,L*0.45),sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);return sv=>Wa*sm(1-sv/Lr)+Wb*sm(1-(L-sv)/Lr)}
+ edgeOff(s){const Wa=this.rampEnd(s.id,s.a),Wb=this.rampEnd(s.id,s.b);if(!Wa&&!Wb)return null;const L=s.len||1,Lr=Math.min(55,L*0.45),La=s.par&1?L:Lr,Lb=s.par&2?L:Lr,sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);/* par：这段匝道自己已经往外挪到主路边上了，偏移按整段渐变，两者加起来正好贴着主路边 */return sv=>Wa*sm(1-sv/La)+Wb*sm(1-(L-sv)/Lb)}
  /* 拆路后清理：删掉孤立的路口点和很短的断头路；一个点只连着两段同样的路、又差不多在一条直线上，就合成一段（房子和车站跟着换到新路上） */
  joinAt(nid,city,force){const nd=this.nodes.get(nid);if(!nd||nd.segs.size!==2||nd.light||nd.stop||nd.prio||nd.h!=null&&!force)return null;const[i1,i2]=[...nd.segs],g1=this.segs.get(i1),g2=this.segs.get(i2);if(!g1||!g2||g1.type!==g2.type||(g1.lv||0)!==(g2.lv||0)||g1.locked||g2.locked||g1.toll||g2.toll)return null;
   const T=RT[g1.type];if(T.oneway&&!((g1.b===nid&&g2.a===nid)||(g2.b===nid&&g1.a===nid)))return null;const d1=this.outDir(i1,nid),d2=this.outDir(i2,nid);if(!force&&d1.x*d2.x+d1.z*d2.z>-0.94)return null;
@@ -342,7 +342,7 @@ class Net{
   const keep={vmax:g1.vmax,nm:Math.min(g1.nm??g1.id,g2.nm??g2.id)};this.removeSeg(i1,true);this.removeSeg(i2,true);this.nodes.delete(nid);const ng=this.addSeg(A,Bn,c,g1.type,false,g1.lv);if(keep.vmax)ng.vmax=keep.vmax;ng.nm=keep.nm;
   if(city){for(const b of city.bld.values())if(b.seg===i1||b.seg===i2)b.seg=ng.id;for(const o of city.stops.values())if(o.seg===i1||o.seg===i2)o.seg=ng.id;for(const v of city.svc.values())if(v.seg===i1||v.seg===i2)v.seg=ng.id}return ng}
  /* 路口旁边的短路段：拆桥后剩下的点（还带着桥的高度）会把路口旁切出很短的一截，路口就画不好；把它并回去 */
- fixShort(city){let n=0;/* 匝道拆掉了：路口恢复原来能转的方向 */for(const nd of this.nodes.values())if(nd.ban){let has=false;for(const g of this.segs.values())if(g.type==='ramp'&&Math.abs(g.poly[0].x-nd.x)<450&&Math.abs(g.poly[0].z-nd.z)<450){has=true;break}if(!has)delete nd.ban}for(const nd of this.nodes.values())if(nd.h!=null&&nd.segs.size&&[...nd.segs].every(id=>!(this.segs.get(id).lv>0)))delete nd.h;
+ fixShort(city){let n=0;/* 匝道拆掉了：路口恢复原来能转的方向 */for(const nd of this.nodes.values())if(nd.ban){let has=false;for(const g of this.segs.values())if((g.type==='ramp'||g.par)&&Math.abs(g.poly[0].x-nd.x)<450&&Math.abs(g.poly[0].z-nd.z)<450){has=true;break}if(!has)delete nd.ban}for(const nd of this.nodes.values())if(nd.h!=null&&nd.segs.size&&[...nd.segs].every(id=>!(this.segs.get(id).lv>0)))delete nd.h;
   for(const nd of[...this.nodes.values()]){if(!this.nodes.has(nd.id)||nd.segs.size!==2)continue;const gs=[...nd.segs].map(id=>this.segs.get(id));if(!gs.some(g=>{if(g.len>=30)return false;const o=this.nodes.get(g.a===nd.id?g.b:g.a);return o&&o.segs.size>=3}))continue;if(this.joinAt(nd.id,city))n++}return n}
  tidy(city){let n=this.fixShort(city);for(const nd of[...this.nodes.values()])if(!nd.segs.size&&!nd.ent){this.nodes.delete(nd.id);n++}
   for(const g of[...this.segs.values()]){if(g.locked||g.len>=10)continue;const fa=this.nodes.get(g.a),fb=this.nodes.get(g.b);if(!fa||!fb)continue;if((fa.segs.size===1&&!fa.ent)||(fb.segs.size===1&&!fb.ent)){if(city&&[...city.bld.values()].some(b=>b.seg===g.id))continue;this.removeSeg(g.id);n++}}
@@ -626,9 +626,9 @@ class Net{
   for(const s of[...this.segs.values()]){if(s.locked||s.lv)continue;const m=s.poly[Math.floor(s.poly.length/2)];if(Math.hypot(m.x-c.x,m.z-c.z)<r-2)this.removeSeg(s.id)}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>n.h!=null||n.noLeft||n.prio||n.stop||n.nobl||n.nocw||n.arrows||n.ban?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),n.light?1:0,n.h!=null?+n.h.toFixed(2):null,n.noLeft?1:0,n.prio?1:0,n.stop?1:0,n.nobl?1:0,n.nocw?1:0,n.arrows||0,n.ban||0]:n.light?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),1]:[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
-  segs:[...this.segs.values()].map(s=>s.vmax||s.toll||(s.nm!=null&&s.nm!==s.id)?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0,s.nm??s.id]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
+  segs:[...this.segs.values()].map(s=>s.vmax||s.toll||s.par||(s.nm!=null&&s.nm!==s.id)?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0,s.nm??s.id,s.par||0]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
  static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z,l,h,nl,pr,st,nb,nc,ar,bn]of o.nodes){const nd={id,x,z,segs:new Set(),light:l?1:0};if(h!=null)nd.h=h;if(nl)nd.noLeft=1;if(pr)nd.prio=1;if(st)nd.stop=1;if(nb)nd.nobl=1;if(nc)nd.nocw=1;if(ar)nd.arrows=ar;if(bn)nd.ban=bn;N.nodes.set(id,nd)}
-  for(const[id,a,b,cx,cz,type,lk,lv,vm,tl,nm]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0,nm:nm??id};if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
+  for(const[id,a,b,cx,cz,type,lk,lv,vm,tl,nm,pr]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0,nm:nm??id};if(pr)s.par=pr;if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
  static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);N.addEntrances();N.freeIntercity();return N}
  /* 岛外入口：西边跨海的城际公路，加上北边、南边各一条（和都市天际线一样，地图边上有好几个出入口） */
  addEntrances(){const want=[[-300,-2600,-300,-1380],[-300,2600,-300,1380]];for(const[x0,z0,x1,z1]of want){let has=false;for(const n of this.nodes.values())if(Math.hypot(n.x-x0,n.z-z0)<30)has=true;if(has)continue;const a=this.addNode(x0,z0),b=this.addNode(x1,z1);this.addSeg(a,b,{x:(x0+x1)/2,z:(z0+z1)/2},'main',true)}}
