@@ -341,7 +341,10 @@ class Net{
   if(Math.abs(den)>0.02){const rx=PB.x-PA.x,rz=PB.z-PA.z,t=(rx*eb.z-rz*eb.x)/den;if(t>0&&t<Math.hypot(rx,rz)*1.2)c={x:PA.x+ea.x*t,z:PA.z+ea.z*t}}
   const keep={vmax:g1.vmax,nm:Math.min(g1.nm??g1.id,g2.nm??g2.id)};this.removeSeg(i1,true);this.removeSeg(i2,true);this.nodes.delete(nid);const ng=this.addSeg(A,Bn,c,g1.type,false,g1.lv);if(keep.vmax)ng.vmax=keep.vmax;ng.nm=keep.nm;
   if(city){for(const b of city.bld.values())if(b.seg===i1||b.seg===i2)b.seg=ng.id;for(const o of city.stops.values())if(o.seg===i1||o.seg===i2)o.seg=ng.id;for(const v of city.svc.values())if(v.seg===i1||v.seg===i2)v.seg=ng.id}return ng}
- tidy(city){let n=0;for(const nd of[...this.nodes.values()])if(!nd.segs.size&&!nd.ent){this.nodes.delete(nd.id);n++}
+ /* 路口旁边的短路段：拆桥后剩下的点（还带着桥的高度）会把路口旁切出很短的一截，路口就画不好；把它并回去 */
+ fixShort(city){let n=0;for(const nd of this.nodes.values())if(nd.h!=null&&nd.segs.size&&[...nd.segs].every(id=>!(this.segs.get(id).lv>0)))delete nd.h;
+  for(const nd of[...this.nodes.values()]){if(!this.nodes.has(nd.id)||nd.segs.size!==2)continue;const gs=[...nd.segs].map(id=>this.segs.get(id));if(!gs.some(g=>{if(g.len>=30)return false;const o=this.nodes.get(g.a===nd.id?g.b:g.a);return o&&o.segs.size>=3}))continue;if(this.joinAt(nd.id,city))n++}return n}
+ tidy(city){let n=this.fixShort(city);for(const nd of[...this.nodes.values()])if(!nd.segs.size&&!nd.ent){this.nodes.delete(nd.id);n++}
   for(const g of[...this.segs.values()]){if(g.locked||g.len>=10)continue;const fa=this.nodes.get(g.a),fb=this.nodes.get(g.b);if(!fa||!fb)continue;if((fa.segs.size===1&&!fa.ent)||(fb.segs.size===1&&!fb.ent)){if(city&&[...city.bld.values()].some(b=>b.seg===g.id))continue;this.removeSeg(g.id);n++}}
   for(const nd of[...this.nodes.values()])if(nd.segs.size===2&&this.joinAt(nd.id,city))n++;return n}
  /* 拉直：路口只连两段路时，挪到两头连成的直线上，两段都拉直 */
