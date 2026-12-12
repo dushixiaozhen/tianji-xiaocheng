@@ -160,7 +160,7 @@ body.mini #tip.calm{display:none}
 
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-<script src="sim.js?v=121211055"></script>
+<script src="sim.js?v=121211112"></script>
 <script>
 {
 function main(){
@@ -244,7 +244,7 @@ const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)
 const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90)+0.3*Math.sin(x/37-z/53);
 {
  const g=new THREE.PlaneGeometry(6400,6400,520,520).rotateX(-Math.PI/2);const pos=g.attributes.position,cols=new Float32Array(pos.count*3),base=new Float32Array(pos.count*3);
- const rockC=new THREE.Color('#7d776c'),rock2=new THREE.Color('#5f5a52'),snowC=new THREE.Color('#f4f7fa'),grassA=new THREE.Color('#4e863c'),grassB=new THREE.Color('#77a24f'),dryC=new THREE.Color('#9aa05c'),sand=new THREE.Color('#d8c99a'),alp=new THREE.Color('#6f7f4e'),shal=new THREE.Color('#5fb8b0'),deep=new THREE.Color('#1d4f73'),c=new THREE.Color();
+ const rockC=new THREE.Color('#7d776c'),rock2=new THREE.Color('#5f5a52'),snowC=new THREE.Color('#f4f7fa'),grassA=new THREE.Color('#457f37'),grassB=new THREE.Color('#6a9846'),dryC=new THREE.Color('#9aa05c'),sand=new THREE.Color('#d8c99a'),alp=new THREE.Color('#6f7f4e'),shal=new THREE.Color('#5fb8b0'),deep=new THREE.Color('#1d4f73'),c=new THREE.Color();
  /* 地面颜色：草地有深浅；山坡陡的地方露出岩石，高处是高山草甸，再高积雪；岸边是沙滩；水下越深越暗 */
  const gcol=(x,z,h)=>{c.copy(grassA).lerp(grassB,clamp(noise(x,z)*0.35+0.5,0,1)).lerp(dryC,clamp(noise(x*2.7+311,z*2.7-97)*0.9-0.25,0,0.3));
   if(h>1.5){const sl=Math.hypot(height(x+5,z)-height(x-5,z),height(x,z+5)-height(x,z-5))/10;c.lerp(alp,clamp((h-25)/40,0,0.8));c.lerp(sl>0.9?rock2:rockC,clamp((sl-0.35)*1.6,0,1)*clamp(h/12,0,1));if(h>95)c.lerp(snowC,clamp((h-95)/18,0,1)*clamp(1.5-sl*0.6,0,1))}
@@ -254,7 +254,7 @@ const noise=(x,z)=>Math.sin(x/140+1.7)*Math.cos(z/170-0.6)+0.5*Math.sin((x+z)/90
  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
  window.__colorGround=un=>{window.__lastUn=un;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),inMap=Math.abs(x)<=2500&&Math.abs(z)<=2500,ti=Math.floor((x+1500)/1000),tj=Math.floor((z+1500)/1000),own=inMap&&un.has(ti+','+tj),k=own?1:inMap?0.8:0.72;
   cols[i*3]=base[i*3]*k;cols[i*3+1]=base[i*3+1]*k;cols[i*3+2]=base[i*3+2]*k}g.attributes.color.needsUpdate=true};
- window.__theme=t=>{const T={temp:['#4e863c','#77a24f','#9aa05c','#d8c99a'],boreal:['#3f6542','#5d7d4f','#7d8a5a','#a9a58a'],tropic:['#4f9a3c','#7fbf4a','#b3b45a','#efdca3'],winter:['#e6ecef','#d4dde3','#c9d2d6','#d8d2c2']}[t]||null;if(!T)return;grassA.set(T[0]);grassB.set(T[1]);dryC.set(T[2]);sand.set(T[3])};
+ window.__theme=t=>{const T={temp:['#457f37','#6a9846','#9aa05c','#d8c99a'],boreal:['#3f6542','#5d7d4f','#7d8a5a','#a9a58a'],tropic:['#4f9a3c','#7fbf4a','#b3b45a','#efdca3'],winter:['#e6ecef','#d4dde3','#c9d2d6','#d8d2c2']}[t]||null;if(!T)return;grassA.set(T[0]);grassB.set(T[1]);dryC.set(T[2]);sand.set(T[3])};
  window.__reground=(x0,z0,x1,z1,nrm)=>{for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);if(x<x0||x>x1||z<z0||z>z1)continue;const h=height(x,z);pos.setY(i,h);gcol(x,z,h);base[i*3]=c.r;base[i*3+1]=c.g;base[i*3+2]=c.b}pos.needsUpdate=true;if(nrm!==false)g.computeVertexNormals();if(window.__lastUn)window.__colorGround(window.__lastUn)};
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);window.__groundMat=m.material;
  /* 水面：半透明（能看到岸边浅水是青绿色、远处深蓝），有一层会动的波纹 */
@@ -738,7 +738,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121211055';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121211112';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -865,7 +865,7 @@ function fu(k,title,lines){if(!guideOff&&city&&(city.tut||0)<TUT.length)return;l
 const FUT={road:['修路',['点一下起点、再点终点，看清楚后点“确认修路”。','上面选路的种类，下面选画法。','红绿灯、环岛、立交这些：回到浏览，直接点那个路口就能设置；点一条路能改路、限速、拆一截。']],zone:['分区',['选一种分区，按住后在路两边涂抹。','建筑会自己长出来，右上角柱子是各类需求。']],svc:['设施',['选好设施，在路边点一下就建好。','先建电和水；城市大了再加消防、医院、学校、墓地。']],bull:['拆除',['点一下要拆的路、建筑或设施。','拆错了点“撤销”。']]};
 const FUM={autoar:['智能车道',['点一下路口就行，不用自己设。','游戏会看这个路口每个方向左转、直行、右转的车各有多少，自动分好车道箭头。车流变了可以再点一次。']],arrows:['车道箭头',['点一下路口，会列出每个方向的车道。','点车道按钮换箭头：全部、左转、直行、右转、左+直、直+右。车会提前并到对的车道。']],stop:['停车让行',['点一下路口，所有车进路口前都要先停一下再走。适合小路口。']],nobl:['禁止堵塞路口',['点一下路口，出口方向堵着的时候，车就在路口外等，不会卡在路口中间挡住别人。']],speed:['限速',['点一下路，换一档限速：30、40、50、60、80、100、120，再点回到默认。']],toll:['收费站',['点一下高速建收费站，每辆车收 ¥3。车会尽量绕开收费的路。']],up:['拓宽 / 改路',['先在上面选一种更宽的路（主干道四车道、大道六车道、快速路八车道）。','再点一下已有的路，就拓宽成这种。路变宽时，挡路的建筑会被拆掉。']],over:['菱形立交',['点一下路口，放下整个立交。','直行走高架，转弯走匝道到红绿灯。范围内旧路自动拆掉，出口自动接上。']],clover:['苜蓿叶立交',['点一下路口，放下整个立交。','右转走外侧匝道，左转绕“叶子”，都不用等灯。占地约 300 米见方。']],round:['环岛',['点一下路口，建一圈单行道环岛。']],noleft:['禁止左转',['点一下路口，车就不能在这里左转，会绕别的路。','路口会立一块红牌子。']],prio:['主路优先',['点一下路口，宽的那条路直接通过，小路的车要让行。','路口会立一块黄牌子。']]};
 function fuMode(k){const f=FUM[k];if(f)fu('m-'+k,f[0],f[1])}
-function chip(text,bad,cancel){const c=$('#chip');if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel||ctxMode?'':'none';c.style.display='flex'}
+function chip(text,bad,cancel){const c=$('#chip');{const tp=document.getElementById('tip');if(tp)tp.style.visibility=text?'hidden':''}if(!text){c.style.display='none';return}$('#ctext').textContent=text;c.className='pn'+(bad?' bad':'');$('#cancel').style.display=cancel||ctxMode?'':'none';c.style.display='flex'}
 const RCAT=[['普通',['small','main','big','exp','avenue','gravel']],['单行',['one','one3','one4']],['高速',['hwy','dual','hwy2','hwy4','ramp']],['特色',['busr','tramr','bike','path']]];let rcat=0;
 const RTX=k=>k==='dual'?{n:'双向高速',d:'一次修两条单向高速',price:240,hw:1,oneway:1}:RT[k];
 function renderTypes(){$('#types').innerHTML=`<div class="rcat">${RCAT.map(([n],i)=>`<button class="md${i===rcat?' on':''}" data-c="${i}">${n}</button>`).join('')}</div>`+RCAT[rcat][1].filter(k=>k==='dual'||RT[k]).map(k=>{const t=RTX(k);return`<button class="rt${(k==='dual'?dualHw:k===rtype&&!dualHw)?' on':''}" data-k="${k}"><b><i style="background:${t.hw?'#4a4d53':k==='gravel'?'#8f8370':'#3b3e44'};outline:1px solid ${!t.oneway&&!t.ped?'#efc13a':'#efefe9'}"></i>${t.n}</b></button>`}).join('')}
@@ -873,7 +873,7 @@ function renderTypes(){$('#types').innerHTML=`<div class="rcat">${RCAT.map(([n],
 const GRP={draw:[['straight','直线'],['curve','曲线'],['circle','圆形'],['free','自由'],['up','改路']],junc:[['light','红绿灯'],['autoar','智能车道'],['arrows','手动箭头'],['noleft','禁止左转'],['prio','主路优先'],['stop','停车让行'],['nobl','禁止堵塞路口'],['nocw','人行横道'],['round','环岛']],ic:[['slip','转弯匝道'],['clover','苜蓿叶立交'],['over','菱形立交'],['trumpet','喇叭形立交'],['turbine','涡轮立交'],['stack','堆叠式立交']],mg:[['speed','限速'],['toll','收费站']]};let rgrp='draw',ctxMode=false,ctxStarting=false;
 function renderModes(){$('#grp').style.display='none';if(!ctxMode&&rgrp!=='draw'){rgrp='draw';if(!GRP.draw.some(x=>x[0]===dmode))dmode='straight'}$('#grp').innerHTML=[['draw','画路'],['junc','路口'],['ic','立交'],['mg','管理']].map(([k,n])=>`<button class="md${k===rgrp?' on':''}" data-g="${k}">${n}</button>`).join('');$('#modes').innerHTML=GRP[rgrp].map(([k,n])=>`<button class="md${k===dmode?' on':''}" data-k="${k}">${n}</button>`).join('');$('#lvls').style.display=rgrp==='draw'?'':'none'}
 renderModes();$('#grp').onclick=e=>{const b=e.target.closest('.md');if(!b)return;rgrp=b.dataset.g;dmode=GRP[rgrp][0][0];renderModes();resetDraw();fuMode(dmode);lvShow()};
-$('#types').addEventListener('click',e=>{const b=e.target.closest('.rt[data-k]');if(b)setTimeout(()=>fold('sub',roadSum()),0)});
+$('#types').addEventListener('click',e=>{const b=e.target.closest('.rt[data-k]');if(b)setTimeout(()=>{if(rpick&&dpick)fold('sub',roadSum())},0)});
 $('#types').onclick=e=>{const cb=e.target.closest('[data-c]');if(cb){rcat=+cb.dataset.c;renderTypes();return}const b=e.target.closest('.rt');if(!b||!b.closest('#types'))return;const k=b.dataset.k;rpick=true;dualHw=k==='dual';rtype=dualHw?'hwy':k;$('#types').querySelectorAll('.rt').forEach(x=>x.classList.toggle('on',x===b));resetDraw();{const t=RTX(k);toast(`${t.n}：${t.d}，¥${t.price}/米`)}if(dualHw)fu('dual','双向高速',['画一条线，会在两边各修一条单向高速，中间留隔离带，方向自动摆好（靠右行驶）。','修好后还是两条单向高速，可以各自接匝道、建立交。'])};
 let pfsc=1;const lvShow=()=>{const e=$('#pfsize');if(!e)return;const on=isPF(dmode);e.style.display=on?'flex':'none';if(on)e.innerHTML=[[0.65,'小'],[0.8,'较小'],[1,'中'],[1.15,'较大'],[1.3,'大']].map(([v,n])=>`<button class="md${v===pfsc?' on':''}" data-sc="${v}">${n}</button>`).join('')};
 $('#pfsize').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;pfsc=+b.dataset.sc;lvShow();toast(pfsc<1?'小号立交：占地少，适合小路口，匝道弯一些':pfsc>1?'大号立交：占地多，匝道更平缓，车速更快':'中号立交')};
@@ -912,7 +912,7 @@ for(const id of FOLDP){const p=document.getElementById(id);if(!p)continue;const 
 function fold(id,txt){if(window.__nofold)return;const p=document.getElementById(id);if(!p)return;if(txt)p.querySelector('.fbar b').textContent=txt;else if(!p.querySelector('.fbar b').textContent)p.querySelector('.fbar b').textContent='点这里展开选项';p.classList.add('fold')}
 /* 道路面板：选了任何一种修法（直线、曲线、圆形、红绿灯、立交、大小、高架……）都会收起来，只留一行说明；只有切换“画路/路口/立交/管理”这一排不收 */
 function roadSum(){const m=[...Object.values(GRP)].flat().find(x=>x[0]===dmode),lv={0:'',1:' · 高架一层',2:' · 高架二层','-1':' · 隧道'}[rlv]||'',pf=isPF(dmode)&&pfsc!==1?' · '+({0.65:'小',0.8:'较小',1.15:'较大',1.3:'大'}[pfsc])+'号':'';return'已选：'+(m?m[1]:'')+(['straight','curve','circle','free','up'].includes(dmode)?' · '+RT[rtype].n:'')+lv+pf}
-['modes','lvls','pfsize'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>fold('sub',roadSum()),0)})});
+['modes','lvls','pfsize'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>{if(rpick&&dpick)fold('sub',roadSum())},0)})});
 ['zmodes'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{const b=e.target.closest('.zb');if(b)setTimeout(()=>fold('zsub','已选：'+b.textContent.trim()+(zsel?' · '+(ZT[zsel]?ZT[zsel].n:'片区'):'')),0)})});
 ['terr'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{const b=e.target.closest('.zb');if(b)setTimeout(()=>fold('usub','已选：地形 · '+b.textContent.trim()),0)})});
 ['bmode','bfil'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{const b=e.target.closest('.zb');if(b)setTimeout(()=>{const m=document.querySelector('#bmode .on'),f=document.querySelector('#bfil .on');fold('bsub','已选：'+(m?m.textContent.trim():'')+(f&&f.dataset.k!=='all'?' · '+f.textContent.trim():''))},0)})});
@@ -1484,6 +1484,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  #railBtn small{font-size:10px;font-weight:600;color:var(--acc,#f6c445)}
  body.railOff #tools{display:none!important}
  body:not(.railOff) #railBtn{display:none}
+ body:not(.railOff) #guide,body:not(.railOff) #chalB{left:calc(env(safe-area-inset-left) + 96px)!important;max-width:280px}
  body.railOff #hud{left:max(10px,calc(env(safe-area-inset-left) + 4px))!important}
  body.railOff #bottom{padding-left:max(66px,calc(env(safe-area-inset-left) + 62px))!important}
  #sub,.sub{width:300px!important;gap:5px!important;padding:6px!important}
