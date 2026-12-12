@@ -1195,7 +1195,7 @@ class Traffic{
    if(B.node&&n===B.node){goal={n};gc=c;break}
    if(gs){if(n===gs.a){const cc=c+cost(gs.id,1,B.s);if(cc<gc){gc=cc;goal={n,last:{seg:gs.id,dir:1,from:gs.a,to:gs.b,s0:0,end:B.s}}}}
     if(n===gs.b&&!RT[gs.type].oneway){const cc=c+cost(gs.id,-1,gs.len-B.s);if(cc<gc){gc=cc;goal={n,last:{seg:gs.id,dir:-1,from:gs.b,to:gs.a,s0:0,end:gs.len-B.s}}}}}
-   for(const e of this.adj.get(n)||[]){if(hin){const d=net.outDir(e.seg,n),rt=d.x*-hin.z+d.z*hin.x;if(d.x*hin.x+d.z*hin.z<-0.9)continue;if(nn.noLeft&&rt<-0.45)continue;if(nn.ban&&nn.ban.some(b=>hin.x*b[0]+hin.z*b[1]>0.85&&d.x*b[2]+d.z*b[3]>0.85))continue;if(arw){const t=rt>0.4?'R':rt<-0.4?'L':'S';if(!arw.includes(t))continue}}const s=net.segs.get(e.seg),tn=net.nodes.get(e.to),jp=tn&&tn.segs.size>=3?(tn.light?4:2):0;start(e.to,c+cost(e.seg,e.dir,s.len)+jp,{seg:e.seg,dir:e.dir,from:n,to:e.to,s0:0})}}
+   for(const e of this.adj.get(n)||[]){if(!net.segs.has(e.seg))continue;if(hin){const d=net.outDir(e.seg,n),rt=d.x*-hin.z+d.z*hin.x;if(d.x*hin.x+d.z*hin.z<-0.9)continue;if(nn.noLeft&&rt<-0.45)continue;if(nn.ban&&nn.ban.some(b=>hin.x*b[0]+hin.z*b[1]>0.85&&d.x*b[2]+d.z*b[3]>0.85))continue;if(arw){const t=rt>0.4?'R':rt<-0.4?'L':'S';if(!arw.includes(t))continue}}const s=net.segs.get(e.seg);if(!s)continue;const tn=net.nodes.get(e.to),jp=tn&&tn.segs.size>=3?(tn.light?4:2):0;start(e.to,c+cost(e.seg,e.dir,s.len)+jp,{seg:e.seg,dir:e.dir,from:n,to:e.to,s0:0})}}
   if(!goal)return null;const path=[];if(goal.last)path.push(goal.last);let n=goal.n;
   for(let g=0;g<5000;g++){const st=prev.get(n);if(!st)break;path.push(st);if(st.first)break;n=st.from}
   path.reverse();if(!path.length)return null;const last=path[path.length-1];if(last.end===undefined)last.end=this.arc.get(last.seg).len;return path}
