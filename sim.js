@@ -95,6 +95,8 @@ const TERR=new Map();const tk=(i,j)=>i+','+j;
 function terrD(x,z){if(!TERR.size)return 0;const fx=x/10,fz=z/10,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>TERR.get(tk(a,b))||0;return g(i,j)*(1-u)*(1-v)+g(i+1,j)*u*(1-v)+g(i,j+1)*(1-u)*v+g(i+1,j+1)*u*v}
 /* 路下面铲平过的格子：四个角直接按格点高度插值，地面跟路面严丝合缝（不会从路中间冒出来） */
 const FLAT=new Set();
+/* 太陡的地方不能划分区、盖房子（坡度超过 25%） */
+const steepAt=(x,z)=>{const a=height(x+4,z),b=height(x-4,z),c=height(x,z+4),d=height(x,z-4);return Math.hypot(a-b,c-d)/8>0.25}
 function height(x,z){if(FLAT.size){const i=Math.floor(x/10),j=Math.floor(z/10);if(FLAT.has(tk(i,j))||FLAT.has(tk(i+1,j))||FLAT.has(tk(i,j+1))||FLAT.has(tk(i+1,j+1))){const u=x/10-i,v=z/10-j,c=(a,b)=>baseH(a*10,b*10)+(TERR.get(tk(a,b))||0);return c(i,j)*(1-u)*(1-v)+c(i+1,j)*u*(1-v)+c(i,j+1)*(1-u)*v+c(i+1,j+1)*u*v}}return baseH(x,z)+terrD(x,z)}
 function baseH(x,z){let h=0;
  const dr=Math.abs(x-riverX(z));if(dr<50)h=Math.min(h,-4*sm01((50-dr)/14));for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);if(d<L.r)h=Math.min(h,-4.5*sm01((L.r-d)/40))}
@@ -831,7 +833,7 @@ class City{
  roadClear(p,m){for(const s of this.net.segs.values()){if(s.lv===-1)continue;const h=segHalf(s)+m;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;if(distPoly(p,s.poly).d<h)return false}return true}
  nearSeg(p,r,noHwy){let best=null,bd=r;for(const s of this.net.segs.values()){if((noHwy&&RT[s.type].hw)||s.lv||RT[s.type].ped)continue;const h=segHalf(s)+bd;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;const q=distPoly(p,s.poly),d=q.d-segHalf(s);if(d<bd){bd=d;best={s,q,d}}}return best}
  inSvc(p,m){for(const b of this.svc.values())if(inRect(p,b,m||0))return b;return null}
- footOK(b){const pp=rectPts(b);for(let k=0;k<pp.length;k++){const p=pp[k];if(!this.net.inBounds(p)||(!needWater(SV[b.type]||{})&&height(p.x,p.z)<-0.2)||height(p.x,p.z)>1||!this.roadClear(p,-0.8))return false}
+ footOK(b){const pp=rectPts(b);for(let k=0;k<pp.length;k++){const p=pp[k];if(!this.net.inBounds(p)||(!needWater(SV[b.type]||{})&&height(p.x,p.z)<-0.2)||(b.y==null&&steepAt(p.x,p.z))||!this.roadClear(p,-0.8))return false}
   const c=Math.cos(b.ang),s=Math.sin(b.ang),f={x:b.x-0.5*b.D*s,z:b.z-0.5*b.D*c},ns=this.nearSeg(f,4,true);if(!ns)return false;b.seg=ns.s.id;return true}
  connect(){const net=this.net,ents=net.entNodes(),conn=new Set();this.entComp=new Map();
   for(const e of ents){if([...this.entComp.values()].some(S=>S.has([...e.segs][0])))continue;const seen=new Set([e.id]),st=[e.id],comp=new Set();while(st.length){const id=st.pop();for(const sid of net.nodes.get(id).segs){if(RT[net.segs.get(sid).type].ped)continue;comp.add(sid);conn.add(sid);const g=net.segs.get(sid),o=g.a===id?g.b:g.a;if(!seen.has(o)){seen.add(o);st.push(o)}}}this.entComp.set(e.id,comp)}
@@ -849,7 +851,7 @@ class City{
    const t0=(na.segs.size>=3?this.trimOf(na):0)+4,t1=s.len-(nb.segs.size>=3?this.trimOf(nb):0)-4;let i=0;
    for(let st=t0;st<=t1;st+=8,i++){const q=at(st),nx=-q.tz,nz=q.tx;
     for(const side of[1,-1])for(let d=1;d<=4;d++){const off=T.w/2+T.side+4+8*(d-1),x=q.x+nx*side*off,z=q.z+nz*side*off,P={x,z};
-     if(!net.inBounds(P)||height(x,z)<-0.2||height(x,z)>1||height(x+nx*side*3.5,z+nz*side*3.5)<-0.2||near(x,z)||!this.roadClear(P,3.6)||this.inSvc(P,1))break;
+     if(!net.inBounds(P)||height(x,z)<-0.2||steepAt(x,z)||height(x+nx*side*3.5,z+nz*side*3.5)<-0.2||near(x,z)||!this.roadClear(P,3.6)||this.inSvc(P,1)||WAT.on&&WAT.depth(x,z)>0.3)break;
      const cell={x,z,ang:Math.atan2(nx*side,nz*side),seg:s.id,side,i,d,zone:0,b:0},o=findOld(x,z);if(o)cell.zone=o.zone;
      cells.push(cell);cmap.set(ck(s.id,side,i,d),cell);const k=gk(x,z);(grid.get(k)||grid.set(k,[]).get(k)).push(cell)}}}
   this.cells=cells;this.cmap=cmap;this.cgrid=grid;this.occupy();this.connect();this.fixStops();if(this.traffic)this.traffic.rebuild()}
@@ -898,7 +900,12 @@ class City{
   const cs=[];for(let j=0;j<w;j++)for(let d=1;d<=dep;d++)cs.push(this.cmap.get(ck(c.seg,c.side,c.i+j,d)));
   let x=0,zz=0;for(const q of cs){x+=q.x;zz+=q.z}x/=cs.length;zz/=cs.length;
   const b={id:this.bid++,zn:c.zone,lv:1,x,z:zz,ang:c.ang,W:w*8,D:dep*8,v:Math.floor(Math.random()*4),seg:c.seg,bad:0,ab:0,conn:1,pw:0,wt:0};if(c.zone==='i'){const sp=this.dspec(b,'I');if(sp){b.sp=sp;b.res=resAt(x,zz)===sp?1:0}}
-  this.bld.set(b.id,b);for(const q of cs)q.b=b.id;return b}
+  this.seat(b);this.bld.set(b.id,b);for(const q of cs)q.b=b.id;return b}
+ /* 跟天际线一样：坡上的房子，按门口（靠路那边）的高度铲平地基；平地上什么都不变 */
+ seat(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),fx=b.x-s*b.D/2,fz=b.z-c*b.D/2,y=Math.max(0,height(fx,fz));let mn=1e9,mx=-1e9;for(const p of rectPts(b)){const h=height(p.x,p.z);mn=Math.min(mn,h);mx=Math.max(mx,h)}mn=Math.min(mn,height(b.x,b.z));mx=Math.max(mx,height(b.x,b.z));
+  if(mx<0.3&&y<0.3){b.y=0;return}b.y=+y.toFixed(2);const r=Math.hypot(b.W,b.D)/2+4,i0=Math.floor((b.x-r)/10),i1=Math.ceil((b.x+r)/10),j0=Math.floor((b.z-r)/10),j1=Math.ceil((b.z+r)/10);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10,lx=(x-b.x)*c-(z-b.z)*s,lz=(x-b.x)*s+(z-b.z)*c,dx=Math.max(0,Math.abs(lx)-b.W/2),dz=Math.max(0,Math.abs(lz)-b.D/2),d=Math.hypot(dx,dz);if(d>10)continue;const k=tk(i,j),bh=baseH(x,z),cur=TERR.get(k)||0,now=bh+cur,w=d<=0.01?1:1-d/10,want=now+(y-0.12-now)*w;if(d<=0.01&&!FLAT.has(k))FLAT.add(k);TERR.set(k,want-bh)}
+  (this.terrDirty||(this.terrDirty=[])).push([b.x-r-12,b.z-r-12,b.x+r+12,b.z+r+12])}
  alloc(){let ps=0,ws=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=svv(s,'power');ws+=svv(s,'water')}
   let pu=0,wu=0;const ids=[...this.bld.keys()].sort((a,b)=>a-b);
   for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn||b.flood){b.pw=b.wt=0;continue}/* 被水淹了：停水停电 */
@@ -1190,11 +1197,11 @@ class City{
   for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>this.stopPos(x));if(L.stops.length<2)this.lines.delete(L.id)}}
  serialize(){return{fest:this.fest||null,daily:this.daily||null,ts:Date.now(),mile:this.mile||0,ch:(this.chirps||[]).slice(0,20),ua:this.unlockAll?1:0,pr:this.props.map(q=>[q.t,Math.round(q.x*10)/10,Math.round(q.z*10)/10,Math.round(q.a*100)/100]),tf:[...FLAT],tr:[...TERR.entries()].filter(e=>Math.abs(e[1])>0.05).map(([k,v])=>[k,Math.round(v*100)/100]),pol:this.pol,tax:this.tax,bud:this.bud,loans:this.loans,peak:this.peak||0,net:this.net.serialize(),stops:[...this.stops.values()].map(o=>[o.id,+o.x.toFixed(1),+o.z.toFixed(1),o.side,+o.ang.toFixed(3)]),lines:[...this.lines.values()].map(L=>[L.id,L.kind,L.stops,L.color,L.no,L.rm,L.nv||0,L.fare??1,L.via||0,L.sub||0]),day:this.day,money:Math.round(this.money),ln:this.lastNet,bid:this.bid,
   z:this.cells.filter(c=>c.zone).map(c=>[+c.x.toFixed(1),+c.z.toFixed(1),c.zone]),
-  b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150,Math.round(b.trash||0),b.dead||0,b.ruin?1:0,b.pm!=null?Math.round(b.pm*1000)/1000:null,b.lossM||0,b.bk||0]),price:this.price||null,ach:this.ach,tut:this.tut,map:MAPC.id==='island'&&MAPC.theme==='temp'&&!MAPC.custom?null:MAPC,hist:this.hist||[],seg0:this.seg0||0,chal:this.chal||null,dm:this.disMul||0,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
+  b:[...this.bld.values()].map(b=>[b.id,b.zn,b.lv,+b.x.toFixed(2),+b.z.toFixed(2),+b.ang.toFixed(4),b.W,b.D,b.v,b.bad,b.ab,b.goods??120,b.sp||0,b.raw??150,Math.round(b.trash||0),b.dead||0,b.ruin?1:0,b.pm!=null?Math.round(b.pm*1000)/1000:null,b.lossM||0,b.bk||0,b.y||0]),price:this.price||null,ach:this.ach,tut:this.tut,map:MAPC.id==='island'&&MAPC.theme==='temp'&&!MAPC.custom?null:MAPC,hist:this.hist||[],seg0:this.seg0||0,chal:this.chal||null,dm:this.disMul||0,rounds:this.rounds,dis:this.dis,dists:[...this.dists.values()],dgrid:[...this.dgrid.entries()],
   s:[...this.svc.values()].map(s=>[s.id,s.type,+s.x.toFixed(2),+s.z.toFixed(2),+s.ang.toFixed(4),s.W,s.D,s.lv||1,Math.round(s.used||0),s.extra||0,Math.round(s.fill||0),Math.round(s.pat||0),Math.round(s.pris||0),s.empty||0])}}
  static load(o){setMap(o.map);const C=new City(Net.load(o.net));C.net.addEntrances();C.net.freeIntercity();C.peak=o.peak||0;if(o.tax)C.tax=o.tax;C.bud=o.bud||{};BUD=C.bud;C.fest=o.fest||null;C.daily=o.daily||null;C.mile=o.mile??mileOf(o.peak||0);C.chirps=o.ch||[];C.unlockAll=!!o.ua;C.props=(o.pr||[]).map(([t,x,z,a])=>({t,x,z,a}));TERR.clear();for(const[k,v]of o.tr||[])TERR.set(k,v);FLAT.clear();for(const k of o.tf||[])FLAT.add(k);C.pol=o.pol||{};C.loans=o.loans||[];C.day=o.day;C.money=o.money;C.lastNet=o.ln||0;C.bid=o.bid;
   C.cells=(o.z||[]).map(([x,z,zone])=>({x,z,zone}));
-  if(o.price)C.price=o.price;for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab,goods,sp,raw,trash,dead,ruin,pm,lossM,bk]of o.b||[]){const b={id,zn,lv,x,z,ang,W,D,v,bad,ab,goods:goods??120,short:(goods??120)<=0?1:0,conn:1,pw:1,wt:1};if(pm!=null){b.pm=pm;b.rf=clamp(1+pm*1.5,0.3,1.6)}if(lossM)b.lossM=lossM;if(bk)b.bk=1;if(ruin){b.ruin=1;b.abD=o.day-60}if(trash)b.trash=trash;if(dead)b.dead=dead;if(sp)b.sp=sp;if(zn==='i'&&!sp)b.raw=raw??150;C.bld.set(id,b)}C.ach=o.ach||[];C.tut=o.tut||0;C.hist=o.hist||[];C.seg0=o.seg0||0;C.chal=o.chal||null;if(o.dm)C.disMul=o.dm;C.rounds=o.rounds||0;C.dis=o.dis??1;for(const d of o.dists||[])C.dists.set(d.id,d);C.dgrid=new Map(o.dgrid||[]);
+  if(o.price)C.price=o.price;for(const[id,zn,lv,x,z,ang,W,D,v,bad,ab,goods,sp,raw,trash,dead,ruin,pm,lossM,bk,by]of o.b||[]){const b={id,zn,lv,x,z,ang,W,D,v,bad,ab,goods:goods??120,short:(goods??120)<=0?1:0,conn:1,pw:1,wt:1,y:by||0};if(pm!=null){b.pm=pm;b.rf=clamp(1+pm*1.5,0.3,1.6)}if(lossM)b.lossM=lossM;if(bk)b.bk=1;if(ruin){b.ruin=1;b.abD=o.day-60}if(trash)b.trash=trash;if(dead)b.dead=dead;if(sp)b.sp=sp;if(zn==='i'&&!sp)b.raw=raw??150;C.bld.set(id,b)}C.ach=o.ach||[];C.tut=o.tut||0;C.hist=o.hist||[];C.seg0=o.seg0||0;C.chal=o.chal||null;if(o.dm)C.disMul=o.dm;C.rounds=o.rounds||0;C.dis=o.dis??1;for(const d of o.dists||[])C.dists.set(d.id,d);C.dgrid=new Map(o.dgrid||[]);
   for(const[id,type,x,z,ang,W,D,lv,used,extra,fill,pat,pris,empty]of o.s||[])C.svc.set(id,{id,type,x,z,ang,W,D,lv:lv||1,used:used||0,extra:extra||0,fill:fill||0,pat:pat||0,pris:pris||0,empty:empty||0});
   for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare,via,sub]of o.lines||[]){const L={id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1};if(via)L.via=via;if(sub)L.sub=sub;C.lines.set(id,L)}
   C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);return C}
