@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121314381"></script>
+<script src="sim.js?v=121315343"></script>
 <script>
 {
 function main(){
@@ -928,7 +928,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121314381';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121315343';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1969,8 +1969,8 @@ const had=load();if(!had)fresh();if(SIM.MAPC.id!=='island'||SIM.MAPC.theme!=='te
    第一块：选路面板、四种画法（直线 / 曲线 / 自由曲线 / 升级）、吸附（路口、路面、角度、长度、辅助线）。
    只用这一套，不和旧的修路代码混在一起。 */
 const RD=(()=>{
-const CATS=[['小路',['small','smallT','smallG','gravel','one','oneT','bike']],['中型路',['main','mainT','mainG','mainBike','busr','one3','avenue']],['大型路',['big','bigT','bigG','bigBus','exp','one4','tramr']],['高速',['hwy2','hwy','hwy4','ramp']],['步行',['path','gpath','bpath']],['零件',['kit:arc90','kit:arc180','kit:arc270','kit:scurve','kit:spiral','pf:ring']],['立交环岛',['pf:diamond','pf:clover','pf:trumpet','pf:turbine','pf:stack','pf:overpass','pf:round_s','pf:round_m','pf:round_l','pf:round_h']]];
-const KITI={'kit:arc90':['90° 弯','一段转 90 度的弯道'],'kit:arc180':['半圆','掉头用的半圆'],'kit:arc270':['环形匝道','转 270 度，像苜蓿叶的一圈'],'kit:scurve':['S 形弯','往旁边挪一条路的距离'],'kit:spiral':['螺旋上升','像蚊香一圈圈绕着升高']};
+const CATS=[['小路',['small','smallT','smallG','gravel','one','oneT','bike']],['中型路',['main','mainT','mainG','mainBike','busr','one3','avenue']],['大型路',['big','bigT','bigG','bigBus','exp','one4','tramr']],['高速',['hwy2','hwy','hwy4','ramp']],['步行',['path','gpath','bpath']],['零件',['kit:arc180','kit:arc90','kit:arc270','kit:scurve','pf:ring']],['立交环岛',['pf:diamond','pf:clover','pf:trumpet','pf:turbine','pf:stack','pf:overpass','pf:round_s','pf:round_m','pf:round_l','pf:round_h']]];
+const KITI={'kit:arc90':['90° 弯','一段转 90 度的弯道'],'kit:arc180':['半圆','拖终点改大小'],'kit:arc270':['环形匝道','转 270 度，像苜蓿叶的一圈'],'kit:scurve':['S 形弯','往旁边挪一条路的距离']};
 const PFI={'pf:ring':['圆环','一整圈的环形路'],'pf:diamond':['菱形立交','十字路口变立交，匝道最少'],'pf:clover':['苜蓿叶立交','四个方向都不停车'],'pf:trumpet':['喇叭形立交','丁字路口用'],'pf:turbine':['涡轮立交','大流量高速交叉'],'pf:stack':['堆叠式立交','最省地的高速枢纽'],'pf:overpass':['分离式立交','只跨过去，不互通'],'pf:round_s':['小环岛','小路口，车逆时针绕'],'pf:round_m':['中环岛','中等路口'],'pf:round_h':['高速环岛','高速公路上的大环岛'],'pf:round_l':['大环岛','大路口、三车道']};
 const MODES=[['straight','直线','<path d="M4 20 20 4"/>'],['curve','曲线','<path d="M4 20Q4 4 20 4"/>'],['free','自由','<path d="M3 18c4 0 5-12 9-12s5 12 9 12"/>'],['up','升级','<path d="M12 20V5M6 11l6-6 6 6"/>'],['junc','路口','<circle cx="12" cy="12" r="3.2"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>'],['move','改路','<circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7 17Q8 8 17 7"/><circle cx="10.5" cy="10.5" r="2.2" fill="currentColor"/>']];
 const S={type:'small',mode:'straight',snap:true,cat:0,A:null,C:null,B:null,dir:null,plan:null,drag:null,hover:null,guides:[],ang:null,dirty:0,t:0,h:0,cx:null,cy:null,quick:true,hs:3};
@@ -2042,6 +2042,10 @@ function arc(A,t,B){const dx=B.x-A.x,dz=B.z-A.z,n={x:-t.z,z:t.x},s=dx*n.x+dz*n.z
 S.kit=null;S.kR=40;S.kRot=0;S.kSide=1;S.kTurns=2;
 function arcQ(c,r0,a0,sw,dr){/* 从角度 a0 转 sw（弧度），半径从 r0 慢慢变到 r0+dr（螺旋），每段不超过 45° */const k=Math.max(1,Math.ceil(Math.abs(sw)/(Math.PI/4))),h=sw/k,o=[],R=t=>r0+dr*t,P=t=>{const a=a0+sw*t;return{x:c.x+R(t)*Math.cos(a),z:c.z+R(t)*Math.sin(a)}},D=t=>{const a=a0+sw*t,r=R(t),da=sw,drr=dr;return{x:drr*Math.cos(a)-r*da*Math.sin(a),z:drr*Math.sin(a)+r*da*Math.cos(a)}};
  for(let i=0;i<k;i++){const t0=i/k,t1=(i+1)/k,p0=P(t0),p1=P(t1),d0=D(t0),d1=D(t1),den=d0.x*d1.z-d0.z*d1.x;let C;if(Math.abs(den)<1e-9)C={x:(p0.x+p1.x)/2,z:(p0.z+p1.z)/2};else{const u=((p1.x-p0.x)*d1.z-(p1.z-p0.z)*d1.x)/den;C={x:p0.x+d0.x*u,z:p0.z+d0.z*u}}o.push([p0,C,p1])}return o}
+/* 拖零件的终点：往外拖变大，往里拖变小，拖到另一边就往另一边拐 */
+function kitResize(p){const A=S.A;if(!A)return;const t=kitDir(),dx=p.x-A.x,dz=p.z-A.z,lat=dx*(-t.z)+dz*t.x,along=dx*t.x+dz*t.z,k=S.kit.slice(4);S.kSide=lat>=0?1:-1;let r;
+ if(k==='scurve'){const off=T().w+T().side*2+2;r=Math.max(off,along*along/(4*off))}else{const sw=k==='arc90'?Math.PI/2:k==='arc270'?1.5*Math.PI:Math.PI;r=Math.abs(lat)/(1-Math.cos(sw))}
+ S.kR=Math.round(clamp(r,Math.max(8,T().minR),300))}
 function kitDir(){const A=S.A;let t=null;if(A){t=endDir(A);if(!t){t=midTan(A);if(t){const an=6*D2R*S.kSide,c=Math.cos(an),s2=Math.sin(an);t={x:t.x*c-t.z*s2,z:t.x*s2+t.z*c}}}}if(!t)t={x:Math.cos(S.kRot),z:Math.sin(S.kRot)};else if(S.kRot){const c=Math.cos(S.kRot),s2=Math.sin(S.kRot);t={x:t.x*c-t.z*s2,z:t.x*s2+t.z*c}}return t}
 function kitCurves(){const A=S.A;if(!A)return null;const t=kitDir(),sd=S.kSide,n={x:-t.z*sd,z:t.x*sd},r=S.kR,P0={x:A.x,z:A.z},k=S.kit.slice(4);let cs;
  const arcFrom=(p,dir,side,rad,sw,dr)=>{const nn={x:-dir.z*side,z:dir.x*side},c={x:p.x+nn.x*rad,z:p.z+nn.z*rad},a0=Math.atan2(p.z-c.z,p.x-c.x);return arcQ(c,rad,a0,sw*side,dr||0)};
@@ -2049,7 +2053,7 @@ function kitCurves(){const A=S.A;if(!A)return null;const t=kitDir(),sd=S.kSide,n
  else if(k==='scurve'){const a=Math.acos(clamp(1-(T().w+T().side*2+2)/(2*r),-1,1)),c1=arcFrom(P0,t,sd,r,a),e=c1[c1.length-1][2],last=c1[c1.length-1],d={x:e.x-last[1].x,z:e.z-last[1].z},dl=Math.hypot(d.x,d.z)||1;cs=c1.concat(arcFrom(e,{x:d.x/dl,z:d.z/dl},-sd,r,a))}
  else if(k==='spiral'){const gap=T().w+T().side*2+4,sw=2*Math.PI*S.kTurns,dr=gap*S.kTurns;cs=arcFrom(P0,t,sd,r,sw,0);const c={x:P0.x+n.x*r,z:P0.z+n.z*r},a0=Math.atan2(P0.z-c.z,P0.x-c.x);cs=arcQ(c,r,a0,sw*sd,dr)}
  if(!cs||!cs.length)return null;cs[0][0]={x:P0.x,z:P0.z};const e=cs[cs.length-1][2];S.B={x:e.x,z:e.z};return cs}
-const kitEl=document.createElement('div');kitEl.id='rdkit';kitEl.innerHTML='<button class="pn" data-kt="rot">⟲ 转</button><button class="pn" data-kt="side">⇋ 翻</button><button class="pn" data-kt="-">− 小</button><button class="pn" data-kt="+">＋ 大</button><button class="pn" data-kt="t-">圈−</button><button class="pn" data-kt="t+">圈＋</button>';document.body.appendChild(kitEl);
+const kitEl=document.createElement('div');kitEl.id='rdkit';kitEl.innerHTML='<button class="pn" data-kt="rot">⟲ 转</button><button class="pn" data-kt="side">⇋ 翻</button><button class="pn" data-kt="-">− 小</button><button class="pn" data-kt="+">＋ 大</button>';document.body.appendChild(kitEl);
 kitEl.addEventListener('click',e=>{const b=e.target.closest('[data-kt]');if(!b)return;const k=b.dataset.kt;if(k==='rot')S.kRot=(S.kRot+Math.PI/12)%(2*Math.PI);if(k==='side')S.kSide=-S.kSide;if(k==='-')S.kR=Math.max(12,Math.round(S.kR*0.8));if(k==='+')S.kR=Math.min(220,Math.round(S.kR*1.25));if(k==='t-')S.kTurns=Math.max(1,S.kTurns-0.5);if(k==='t+')S.kTurns=Math.min(5,S.kTurns+0.5);if(S.A)upd();toast(k==='t-'||k==='t+'?`螺旋 ${S.kTurns} 圈`:k==='-'||k==='+'?`半径 ${S.kR} 米`:k==='side'?(S.kSide>0?'往左拐':'往右拐'):'转了 15°')});
 /* 从路中间接出去时（比如从高速边上分出匝道），自由曲线顺着那条路的方向出去 */
 function midTan(A){if(A.seg){const g=net.segs.get(A.seg);if(g)return Bz.tan(net.curveOf(g),A.t)}if(A.node){const nd=net.nodes.get(A.node);if(nd&&nd.segs.size===2){const o=net.outDir([...nd.segs][0],A.node);return{x:-o.x,z:-o.z}}}return null}
@@ -2151,7 +2155,7 @@ addEventListener('keydown',e=>{if(tool!=='road')return;if(e.key==='PageUp'){step
 const act=document.createElement('div');act.id='rdact';act.innerHTML='<button id="rdX" class="pn">✕ 取消</button><button id="rdOK" class="pn">✓ 修建</button>';document.body.appendChild(act);
 function topTip(){const lab=$('#rdlab'),t=$('#tip');if(!t)return;const h=lab&&lab.style.display!=='none'&&lab.innerHTML?lab.innerHTML:null;if(h){if(t.innerHTML!==h)t.innerHTML=h}else{const x=tip();if(t.textContent!==x)t.textContent=x}if(S.A||h||S.mv||S.pfR)t.classList.remove('hide')}
 function frame(){try{frame0()}finally{if(tool==='road')topTip()}}
-function frame0(){const on=tool==='road';box.style.display=on?'':'none';if(!on)zEl.style.display='none';act.style.display=on&&((S.A&&S.mode!=='up'&&!S.pf)||(S.pf&&S.pfR))?'flex':'none';kitEl.style.display=on&&S.kit?'flex':'none';kitEl.querySelectorAll('[data-kt^=t]').forEach(x=>x.style.display=S.kit==='kit:spiral'?'':'none');pfEl.style.display=on&&S.pf&&S.pfR&&!/^pf:round/.test(S.pf)?'flex':on&&S.pf&&S.pfR?'flex':'none';if(!on)return;if(S.pf){zEl.style.display='none';for(const el of box.querySelectorAll('i'))el.style.display='none';pfLab();$('#rdOK').disabled=!(S.pfR&&S.pfR.ok&&S.pfR.cost<=city.money);return}
+function frame0(){const on=tool==='road';box.style.display=on?'':'none';if(!on)zEl.style.display='none';act.style.display=on&&((S.A&&S.mode!=='up'&&!S.pf)||(S.pf&&S.pfR))?'flex':'none';kitEl.style.display=on&&S.kit?'flex':'none';pfEl.style.display=on&&S.pf&&S.pfR&&!/^pf:round/.test(S.pf)?'flex':on&&S.pf&&S.pfR?'flex':'none';if(!on)return;if(S.pf){zEl.style.display='none';for(const el of box.querySelectorAll('i'))el.style.display='none';pfLab();$('#rdOK').disabled=!(S.pfR&&S.pfR.ok&&S.pfR.cost<=city.money);return}
  for(const k of['A','C','B']){const el=box.querySelector(`[data-h=${k}]`),q=S[k];if(!q){el.style.display='none';continue}const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.hover||S.A))/2:hOf(q))+0.5,q.z);el.style.display=s.ok?'':'none';el.style.left=s.x+'px';el.style.top=s.y+'px'}
  mvFrame();zEl.style.display=S.mode!=='up'&&S.mode!=='move'&&S.mode!=='junc'?'flex':'none';$('#rdzv').innerHTML=(S.h===0?'地面':S.h>0?`+${S.h} 米 桥`:`${S.h} 米 隧道`)+`<small style="display:block;font-size:10px;line-height:10px;opacity:.7;margin-top:-9px">每次 ${S.hs} 米</small>`;ugView();
  const lab=$('#rdlab'),R=S.plan,E=S.B||S.hover;if(!R||!E){lab.style.display='none'}else{const s=scr(E.x,vy(hOf(E))+0.5,E.z);lab.style.display=s.ok?'':'none';lab.style.left=s.x+'px';lab.style.top=s.y+'px';
@@ -2182,7 +2186,7 @@ function bind(){const P=$('#rsub');if(!P||P._b)return;P._b=1;
  $('#rdX').onclick=()=>{if(S.pf){pfClear();frame();tipUpd();return}reset();tipUpd()};$('#rdOK').onclick=()=>{if(S.pf)pfBuild();else build()}}
 
 /* ---------- 点、拖、修 ---------- */
-function hit(cx,cy){if(tool!=='road')return null;if(S.pf)return null;if(S.kit){const q=S.A;if(!q)return null;const s2=scr(q.x,vy(hOf(q))+0.5,q.z);return s2.ok&&Math.hypot(s2.x-cx,s2.y-cy)<30?'A':null}if(S.mode==='up'){const p=groundAt(cx,cy);if(p){S.cx=cx;S.cy=cy;const sn=roadSnap(p,pxm(p));if(sn&&sn.seg){S.upSet=new Set([sn.seg]);return'UP'}if(sn&&sn.node){S.upSet=new Set();return'UP'}}return null}if(S.mode==='move')return mvHit(cx,cy);let best=null,bd=30;for(const k of['B','C','A']){const q=S[k];if(!q)continue;const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.A))/2:hOf(q))+0.5,q.z);if(!s.ok)continue;const d=Math.hypot(s.x-cx,s.y-cy);if(d<bd){bd=d;best=k}}return best}
+function hit(cx,cy){if(tool!=='road')return null;if(S.pf)return null;if(S.kit){let best=null,bd=32;for(const k of['B','A']){const q=S[k];if(!q)continue;const s2=scr(q.x,vy(hOf(q))+0.5,q.z);const d=Math.hypot(s2.x-cx,s2.y-cy);if(s2.ok&&d<bd){bd=d;best=k}}return best?'K'+best:null}if(S.mode==='up'){const p=groundAt(cx,cy);if(p){S.cx=cx;S.cy=cy;const sn=roadSnap(p,pxm(p));if(sn&&sn.seg){S.upSet=new Set([sn.seg]);return'UP'}if(sn&&sn.node){S.upSet=new Set();return'UP'}}return null}if(S.mode==='move')return mvHit(cx,cy);let best=null,bd=30;for(const k of['B','C','A']){const q=S[k];if(!q)continue;const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.A))/2:hOf(q))+0.5,q.z);if(!s.ok)continue;const d=Math.hypot(s.x-cx,s.y-cy);if(d<bd){bd=d;best=k}}return best}
 function grab(k){S.drag=k;S.dmv=0}
 function placeFor(k,p){const r=placeFor0(k,p);if(k==='A'&&!r.node&&!r.seg)r.h=S.h;return r}
 function placeFor0(k,p){/* 起点：只吸附路；方向点：从起点量角度；终点：从起点（曲线模式从方向点）量角度 */
@@ -2190,8 +2194,8 @@ function placeFor0(k,p){/* 起点：只吸附路；方向点：从起点量角�
  if(k==='C'){S.guides=[];S.ang=null;if(!S.snap)return{x:p.x,z:p.z};const a=angSnap(S.A,p,refDir(),pxm(p),midStart());if(a&&a.ang!=null)S.guides=[[S.A,a]];return a?{x:a.x,z:a.z}:{x:p.x,z:p.z}}
  const from=S.mode==='curve'&&S.C?S.C:S.A,ref=S.mode==='curve'&&S.C?{x:(S.C.x-S.A.x)/(Math.hypot(S.C.x-S.A.x,S.C.z-S.A.z)||1),z:(S.C.z-S.A.z)/(Math.hypot(S.C.x-S.A.x,S.C.z-S.A.z)||1)}:refDir();
  return snapPt(p,S.mode==='free'&&S.dir?null:from,ref)}
-function drag(e){const k=S.drag;if(!k)return;const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;if(k==='UP'){upDrag(p);return}if(S.mode==='move'){mvDrag(p);return}S.dmv=1;S[k]=placeFor(k,p);if(k==='A'&&!S._chain)S.dir=endDir(S.A);const now=performance.now();if(now-S.t>60){S.t=now;upd()}else{render()}}
-function drop(){if(!S.drag)return;if(S.drag==='UP'){S.drag=null;upDrop();return}if(S.mode==='move'){mvDrop();return}S.drag=null;S.guides=[];upd()}
+function drag(e){const k=S.drag;if(!k)return;const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;if(k==='KA'){S.A=placeFor('A',p);const now=performance.now();if(now-S.t>60){S.t=now;upd()}return}if(k==='KB'){kitResize(p);const now=performance.now();if(now-S.t>40){S.t=now;upd()}return}if(k==='UP'){upDrag(p);return}if(S.mode==='move'){mvDrag(p);return}S.dmv=1;S[k]=placeFor(k,p);if(k==='A'&&!S._chain)S.dir=endDir(S.A);const now=performance.now();if(now-S.t>60){S.t=now;upd()}else{render()}}
+function drop(){if(!S.drag)return;if(S.drag==='KA'||S.drag==='KB'){S.drag=null;upd();return}if(S.drag==='UP'){S.drag=null;upDrop();return}if(S.mode==='move'){mvDrop();return}S.drag=null;S.guides=[];upd()}
 function tap(e){const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;
  if(S.pf){pfAt(p);return}
  if(S.kit){S.A=placeFor('A',p);S.B=null;S._chain=false;S.dir=null;S.hover=null;upd();return}
@@ -2224,7 +2228,7 @@ function upDrop(){const L=[...(S.upSet||[])].map(id=>net.segs.get(id)).filter(g=
  const keepT=rtype;rtype=S.type;let n=0;try{for(const g of todo){if(!net.segs.has(g.id))continue;const P=Bz.pt(net.curveOf(g),0.5);upgradeAt(P);n++}}finally{rtype=keepT}S.upSet=null;S.dmv=0;toast(`换好了 ${n} 段`)}
 function upgrade(p){const g=net.pick(p,4);if(!g||!ground(g)){toast('点在一条路上',true);return}const keepT=rtype;rtype=S.type;try{upgradeAt(p)}finally{rtype=keepT}}
 function reset(){mvClear();pfClear();S.A=S.B=S.C=S.hover=null;S.dir=null;S.plan=null;S.drag=null;S.guides=[];S._chain=false;clearGhost();gmesh.visible=gpil.visible=false;drawGuides();frame()}
-function tip(){const n=T().n;if(S.kit){const N=KITI[S.kit][0];return S.A?`${N}（${n}）：可以转、翻、调大小，▲▼ 调最后升到多高；满意了点「✓ 修建」，点别处换位置`:`${N}（${n}）：点一下放的位置；点在路上会顺着那条路接出去`}if(S.mode==='junc')return'路口设置：点一个路口，设红绿灯、停车让行、禁止左转、车道箭头、人行横道';if(S.pf){const N=PFI[S.pf][0];return S.pfR?(S.pfR.ok?`${N}：可以转方向、调大小，满意了点「✓ 修建」；点别处换位置`:'红色不能修：'+(S.pfR.reason||'')):`${N}：点一个路口（或者想放的位置）`}if(S.mode==='move')return S.mv?'拖中间的蓝点改弯度，拖两头的圆点移动路口；点别的路换一条，点空地取消':'改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
+function tip(){const n=T().n;if(S.kit){const N=KITI[S.kit][0];return S.A?`${N}（${n}）：拖黄色的终点改大小（拖到另一边就往另一边拐），▲▼ 调高度；满意了点「✓ 修建」`:`${N}（${n}）：点一下放的位置；点在路上会顺着那条路接出去`}if(S.mode==='junc')return'路口设置：点一个路口，设红绿灯、停车让行、禁止左转、车道箭头、人行横道';if(S.pf){const N=PFI[S.pf][0];return S.pfR?(S.pfR.ok?`${N}：可以转方向、调大小，满意了点「✓ 修建」；点别处换位置`:'红色不能修：'+(S.pfR.reason||'')):`${N}：点一个路口（或者想放的位置）`}if(S.mode==='move')return S.mv?'拖中间的蓝点改弯度，拖两头的圆点移动路口；点别的路换一条，点空地取消':'改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
  if(!S.A)return`点一下${n}的起点（靠近路会自动接上）${S.h?`，现在高度 ${S.h>0?'+':''}${S.h} 米`:''}`;
  if(S.mode==='curve'&&!S.C)return'点一下弯要往哪边拐（方向点）';
  if(!S.B&&S.h>0&&S.mode!=='up')return`高度 +${S.h} 米：点到下面的路上也不会接上，会从上面跨过去；要接地面的路先按 ▼ 降回地面`;
