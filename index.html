@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121312172"></script>
+<script src="sim.js?v=121312274"></script>
 <script>
 {
 function main(){
@@ -928,7 +928,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121312172';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121312274';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -2047,17 +2047,23 @@ function curves(){const A=S.A,B=S.B||S.hover;if(!A||!B)return null;if(Math.hypot
 /* ---------- 规划和预览 ---------- */
 const fr=q=>q.node?{node:q.node,x:q.x,z:q.z}:q.seg?{seg:q.seg,t:q.t,x:q.x,z:q.z}:{x:q.x,z:q.z};
 /* 按高度把路分成几段：地面 / 桥 / 隧道，两头之间匀速上坡下坡 */
-function pieces(cs){const L=cs.reduce((a,c)=>a+Bz.len(c),0),hA=hOf(S.A),hB=hOf(S.B||S.hover),H=s=>hA+(hB-hA)*clamp(s/L,0,1);let P;
- if(Math.abs(hA)<0.3&&Math.abs(hB)<0.3)P=[{curves:cs,lv:0,s0:0,s1:L}];
- else if(hA>=-0.3&&hB>=-0.3)P=[{curves:cs,lv:1,s0:0,s1:L}];
- else if(hA<=0.3&&hB<=0.3)P=[{curves:cs,lv:-1,s0:0,s1:L}];
- else{const s0=L*hA/(hA-hB),R=cutCurves(cs,[s0]);P=[{curves:R[0],lv:hA>0?1:-1,s0:0,s1:s0},{curves:R[1],lv:hB>0?1:-1,s0,s1:L}]}
+function pieces(cs){const L=cs.reduce((a,c)=>a+Bz.len(c),0),Bq=S.B||S.hover,hA=hOf(S.A),hB=hOf(Bq),fixB=!!(Bq&&(Bq.node||Bq.seg)),G=0.10;
+ /* 两头都接在路上时，▲▼ 调的是中间的高度：先爬上去、中间保持、再降下来 */
+ let hm=null;if(fixB){if(S.h>Math.max(hA,hB)+0.5)hm=S.h;else if(S.h<Math.min(hA,hB)-0.5)hm=S.h}
+ const H=hm==null?(s=>hA+(hB-hA)*clamp(s/L,0,1)):hm>0?(s=>Math.min(hm,hA+G*s,hB+G*(L-s))):(s=>Math.max(hm,hA-G*s,hB-G*(L-s)));
+ const N=Math.max(16,Math.ceil(L/2)),cls=[];let mx=0;for(let i=0;i<=N;i++){const h=H(L*i/N);mx=Math.max(mx,Math.abs(h));cls.push(h>1?1:h<-1?-1:0)}
+ let P;
+ if(mx<1)P=[{curves:cs,lv:0,s0:0,s1:L}];
+ else{for(let i=1;i<=N;i++)if(!cls[i])cls[i]=cls[i-1];for(let i=N-1;i>=0;i--)if(!cls[i])cls[i]=cls[i+1];
+  const bnd=[];for(let i=1;i<=N;i++)if(cls[i]!==cls[i-1])bnd.push(L*(i-0.5)/N);const zc=bnd.slice();
+  if(hm!=null)for(let x=35;x<L-10;x+=35)if(zc.every(z=>Math.abs(z-x)>8))bnd.push(x);bnd.sort((a,b)=>a-b);
+  const R=bnd.length?cutCurves(cs,bnd):[cs];P=[];let acc=0;for(const grp of R){const l=grp.reduce((a,c)=>a+Bz.len(c),0),lv=cls[clamp(Math.round((acc+l/2)/L*N),0,N)];const last=P[P.length-1];if(last&&last.lv===lv){last.curves=last.curves.concat(grp);last.s1=acc+l}else P.push({curves:grp.slice(),lv,s0:acc,s1:acc+l});acc+=l}}
  /* 隧道从空地开始/结束时，洞口前留一小段地面路，才有隧道口 */
  const free=q=>q&&!q.node&&!q.seg,STB=16;
- if(P[0].lv===-1&&Math.abs(hA)<0.3&&free(S.A)&&P[0].s1>STB*2.5){const R=cutCurves(P[0].curves,[STB]);P.splice(0,1,{curves:R[0],lv:0,s0:0,s1:STB},{curves:R[1],lv:-1,s0:STB,s1:P[0].s1})}
- const Z=P[P.length-1];if(Z.lv===-1&&Math.abs(hB)<0.3&&free(S.B||S.hover)&&Z.s1-Z.s0>STB*2.5){const R=cutCurves(Z.curves,[Z.s1-Z.s0-STB]);P.splice(P.length-1,1,{curves:R[0],lv:-1,s0:Z.s0,s1:Z.s1-STB},{curves:R[1],lv:0,s0:Z.s1-STB,s1:Z.s1})}
+ if(P[0].lv===-1&&Math.abs(hA)<1&&free(S.A)&&P[0].s1>STB*2.5){const R=cutCurves(P[0].curves,[STB]);P.splice(0,1,{curves:R[0],lv:0,s0:0,s1:STB},{curves:R[1],lv:-1,s0:STB,s1:P[0].s1})}
+ const Z=P[P.length-1];if(Z.lv===-1&&Math.abs(hB)<1&&free(S.B||S.hover)&&Z.s1-Z.s0>STB*2.5){const R=cutCurves(Z.curves,[Z.s1-Z.s0-STB]);P.splice(P.length-1,1,{curves:R[0],lv:-1,s0:Z.s0,s1:Z.s1-STB},{curves:R[1],lv:0,s0:Z.s1-STB,s1:Z.s1})}
  const smp=[];let acc=0;for(const pc of P)for(const c of pc.curves){const l=Bz.len(c),n=clamp(Math.ceil(l/4),4,200),pts=Bz.poly(c,n);for(let i=0;i<=n;i++)smp.push({x:pts[i].x,z:pts[i].z,s:acc+l*i/n,lv:pc.lv});acc+=l}
- return{P,L,hA,hB,H,smp}}
+ return{P,L,hA,hB,H,smp,hm}}
 /* 和别的路交叉的地方：同一层就变路口，不同层要差 6 米以上 */
 function clash(pr){const A=S.A,B=S.B||S.hover,sm=pr.smp,bb={x0:1e9,x1:-1e9,z0:1e9,z1:-1e9};for(const q of sm){bb.x0=Math.min(bb.x0,q.x);bb.x1=Math.max(bb.x1,q.x);bb.z0=Math.min(bb.z0,q.z);bb.z1=Math.max(bb.z1,q.z)}
  const hw=T().w/2+T().side;
@@ -2067,11 +2073,11 @@ function clash(pr){const A=S.A,B=S.B||S.hover,sm=pr.smp,bb={x0:1e9,x1:-1e9,z0:1e
     const X={x:a.x+ux*u,z:a.z+uz*u};if(Math.hypot(X.x-A.x,X.z-A.z)<hw+gw+4||Math.hypot(X.x-B.x,X.z-B.z)<hw+gw+4)continue;
     const ours=pr.H(a.s+(b.s-a.s)*u),lv=a.lv,gh=segH(g,(j-1+v)/k);
     if(gl===lv){if(lv!==0&&Math.abs(ours-gh)>2)return lv>0?'和另一座桥高度不一样：调成一样高就接成路口，或者再高出 6 米从上面过':'和另一条隧道深度不一样，接不上'}
-    else if(Math.abs(ours-gh)<CLEAR)return ours>gh?(lv>0?'桥太低，会撞上下面的路：再升高一点':'这里会撞上隧道'):(lv<0?'隧道太浅，会撞上上面的路：再往下一点':'会撞上上面的桥：桥太低，或者把这条路降成隧道')}}}
+    else if(Math.abs(ours-gh)<CLEAR)return ours>gh?(lv>0?'桥太低，会撞上下面的路：按 ▲ 再升高一点':'这里会撞上隧道'):(lv<0?'隧道太浅，会撞上上面的路：再往下一点':'会撞上上面的桥：桥太低，或者把这条路降成隧道')}}}
  return null}
 function plan(){const cs=curves();if(!cs){S.plan=cs===null&&S.A&&(S.B||S.hover)&&S.mode==='free'?{ok:false,reason:'弯不过来：终点放到前面一点',curves:[],len:0,cost:0}:null;return}
  const pr=pieces(cs),R={ok:true,reason:'',curves:cs,prof:pr,pieces:pr.P,cost:0,len:0,hits:null};
- if(Math.abs(pr.hB-pr.hA)/Math.max(1,pr.L)>0.12){R.ok=false;R.reason='坡太陡了：把路拉长一点，或者高度差小一点'}
+ if(pr.hm==null&&Math.abs(pr.hB-pr.hA)/Math.max(1,pr.L)>0.12){R.ok=false;R.reason='坡太陡了：把路拉长一点，或者高度差小一点'}
  for(let i=0;R.ok&&i<pr.P.length;i++){const pc=pr.P[i],e=pc.curves[pc.curves.length-1][2],s0=pc.curves[0][0],a=i===0?fr(S.A):{x:s0.x,z:s0.z},b=i===pr.P.length-1?fr(S.B||S.hover):{x:e.x,z:e.z};
   const q=net.planBuild(pc.curves,S.type,a,b,pc.lv);pc.q=q;if(!q.ok){R.ok=false;R.reason=q.reason;if(pr.P.length>1)R.reason=(pc.lv>0?'桥那段：':pc.lv<0?'隧道那段：':'')+R.reason}else{R.cost+=q.cost;R.len+=q.len}}
  if(!R.ok&&!/坡太陡/.test(R.reason)){const a=S.A,b=S.B||S.hover,on=q=>q.seg?[q.seg]:q.node?[...(net.nodes.get(q.node)||{segs:[]}).segs]:[],sa=on(a);if(sa.length&&on(b).some(id=>sa.includes(id)&&!(a.node&&b.node)))R.reason='起点和终点在同一条路上';else if(/夹角太小|方向几乎重合/.test(R.reason))R.reason='和旁边的路角度太小，把方向拉开一点';else if(/交叉的角度太小/.test(R.reason))R.reason='和别的路交叉的角度太小，拉开一点'}
@@ -2110,7 +2116,7 @@ function frame(){const on=tool==='road';box.style.display=on?'':'none';if(!on)zE
  for(const k of['A','C','B']){const el=box.querySelector(`[data-h=${k}]`),q=S[k];if(!q){el.style.display='none';continue}const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.hover||S.A))/2:hOf(q))+0.5,q.z);el.style.display=s.ok?'':'none';el.style.left=s.x+'px';el.style.top=s.y+'px'}
  mvFrame();zEl.style.display=S.mode!=='up'&&S.mode!=='move'&&S.mode!=='junc'?'flex':'none';$('#rdzv').innerHTML=(S.h===0?'地面':S.h>0?`+${S.h} 米 桥`:`${S.h} 米 隧道`)+`<small style="display:block;font-size:10px;line-height:10px;opacity:.7;margin-top:-9px">每次 ${S.hs} 米</small>`;ugView();
  const lab=$('#rdlab'),R=S.plan,E=S.B||S.hover;if(!R||!E){lab.style.display='none'}else{const s=scr(E.x,vy(hOf(E))+0.5,E.z);lab.style.display=s.ok?'':'none';lab.style.left=s.x+'px';lab.style.top=s.y+'px';
-  if(!R.ok)lab.innerHTML=`<b class="bad">${R.reason||'不能修'}</b>`;else{const rel=angTo();const hb=Math.round(hOf(E)),ha=Math.round(hOf(S.A));lab.innerHTML=`<b>${fmt(R.len)} 米</b>${rel!=null?` · ${rel}°`:''} · ¥${fmt(R.cost)}${ha||hb?`<br>高度 ${ha} → ${hb} 米${R.pieces&&R.pieces.some(p=>p.lv>0)?'（桥）':R.pieces&&R.pieces.some(p=>p.lv<0)?'（隧道）':''}`:''}${R.hits&&R.hits.bld?`<br><small>会拆掉 ${R.hits.bld} 栋房子</small>`:''}`}}
+  if(!R.ok)lab.innerHTML=`<b class="bad">${R.reason||'不能修'}</b>`;else{const rel=angTo();const hb=Math.round(hOf(E)),ha=Math.round(hOf(S.A));const hmx=R.prof&&R.prof.hm!=null?Math.round(Math.max(...R.prof.smp.map(q=>R.prof.H(q.s)))):null;lab.innerHTML=`<b>${fmt(R.len)} 米</b>${rel!=null?` · ${rel}°`:''} · ¥${fmt(R.cost)}${ha||hb||hmx?`<br>高度 ${ha} → ${hmx!=null?hmx+' → ':''}${hb} 米${R.pieces&&R.pieces.some(p=>p.lv>0)?'（桥）':R.pieces&&R.pieces.some(p=>p.lv<0)?'（隧道）':''}`:''}${R.hits&&R.hits.bld?`<br><small>会拆掉 ${R.hits.bld} 栋房子</small>`:''}`}}
  $('#rdOK').disabled=!(R&&R.ok);$('#rdOK').style.display=S.quick&&!S.B?'none':'';$('#rdX').textContent=S.quick&&!S.B?'✕ 结束':'✕ 取消'}
 /* 新路和基准方向的夹角（像天际线那样显示角度） */
 function angTo(){const R=S.plan;if(!R||!R.curves||!R.curves.length)return null;const ref=refDir();if(!ref)return null;const t=Bz.tan(R.curves[0],0);return Math.round(Math.acos(clamp(ref.x*t.x+ref.z*t.z,-1,1))/D2R)}
