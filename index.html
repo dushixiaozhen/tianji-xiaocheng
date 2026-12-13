@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121302531"></script>
+<script src="sim.js?v=121310030"></script>
 <script>
 {
 function main(){
@@ -927,7 +927,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121302531';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121310030';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1998,7 +1998,15 @@ function guideSnap(p,pm){const tol=10/pm,hits=[];for(const g of guideLines(p)){c
  for(const k of hits.slice(1)){const a=h.g,b=k.g,den=a.d.x*b.d.z-a.d.z*b.d.x;if(Math.abs(den)<0.2)continue;const t=((b.o.x-a.o.x)*b.d.z-(b.o.z-a.o.z)*b.d.x)/den,X={x:a.o.x+a.d.x*t,z:a.o.z+a.d.z*t};if(Math.hypot(X.x-p.x,X.z-p.z)<tol*1.5)return{x:X.x,z:X.z,G:[[a.o,X],[b.o,X]]}}
  const P={x:h.g.o.x+h.g.d.x*h.al,z:h.g.o.z+h.g.d.z*h.al};return{x:P.x,z:P.z,G:[[h.g.o,P]]}}
 /* 一个点最后落在哪：路口 > 路面 > 辅助线 > 角度和长度 */
-function snapPt(p,from,ref){const pm=pxm(p);S.guides=[];S.ang=null;const r=Math.max(3,22/pm);const sn=net.snap(p,r,ground);if(sn.node||sn.seg)return sn;
+/* 吸到路上：整条路的宽度（含人行道）再往外一点都算，路口附近直接吸到路口 */
+function roadSnap(p,pm){const half=g=>RT[g.type].w/2+RT[g.type].side;let bn=null,bd=Infinity;
+ for(const n of net.nodes.values()){let rad=0;for(const id of n.segs){const g=net.segs.get(id);if(g&&ground(g))rad=Math.max(rad,half(g))}if(!rad)continue;rad=Math.max(rad,26/pm,4);const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<rad&&d<bd){bd=d;bn={node:n.id,x:n.x,z:n.z}}}
+ if(bn)return bn;let bs=null;bd=Infinity;
+ for(const g of net.segs.values()){if(!ground(g)||!g.poly)continue;const lim=half(g)+Math.max(5,24/pm),bb=g.bb;if(p.x<bb.x0-lim||p.x>bb.x1+lim||p.z<bb.z0-lim||p.z>bb.z1+lim)continue;const P=g.poly,m=P.length-1;
+  for(let i=0;i<m;i++){const a=P[i],b=P[i+1],vx=b.x-a.x,vz=b.z-a.z,f=clamp(((p.x-a.x)*vx+(p.z-a.z)*vz)/(vx*vx+vz*vz||1),0,1),d=Math.hypot(a.x+vx*f-p.x,a.z+vz*f-p.z);if(d<lim&&d<bd){bd=d;bs={g,t:(i+f)/m}}}}
+ if(!bs)return null;const P=Bz.pt(net.curveOf(bs.g),bs.t);for(const n of[bs.g.a,bs.g.b]){const nd=net.nodes.get(n);if(Math.hypot(nd.x-P.x,nd.z-P.z)<Math.max(8,half(bs.g)))return{node:n,x:nd.x,z:nd.z}}
+ return{seg:bs.g.id,t:bs.t,x:P.x,z:P.z}}
+function snapPt(p,from,ref){const pm=pxm(p);S.guides=[];S.ang=null;const sn=roadSnap(p,pm);if(sn)return sn;
  if(!S.snap)return{x:p.x,z:p.z};
  const gs=guideSnap(p,pm);if(gs){S.guides=gs.G;return{x:gs.x,z:gs.z}}
  if(from){const a=angSnap(from,p,ref,pm);if(a){S.ang=a.ang;if(a.ang!=null)S.guides=[[from,a]];return{x:a.x,z:a.z}}}
