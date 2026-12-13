@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121311570"></script>
+<script src="sim.js?v=121312172"></script>
 <script>
 {
 function main(){
@@ -928,7 +928,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121311570';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121312172';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -2010,16 +2010,17 @@ function guideSnap(p,pm){const tol=10/pm,hits=[];for(const g of guideLines(p)){c
 /* 一个点最后落在哪：路口 > 路面 > 辅助线 > 角度和长度 */
 /* 吸到路上：整条路的宽度（含人行道）再往外一点都算，路口附近直接吸到路口 */
 function roadSnap(p,pm){const half=g=>RT[g.type].w/2+RT[g.type].side,vis=g=>g.lv<0?S.h<0:true;
+ /* 跟天际线一样：抬高以后不会吸到下面的路上（直接跨过去）；钻地下时不会吸到地面的路 */const tol=Math.max(3,S.hs*0.75),lvOK=h=>S.h<0?h<-0.3:S.h<=tol?h>-0.3:h>0.5;
  let cx=S.cx,cy=S.cy;if(cx==null){const q=scr(p.x,0,p.z);cx=q.x;cy=q.y}
  const sd=(x,h,z)=>{const q=scr(x,vy(h),z);return q.ok?Math.hypot(q.x-cx,q.y-cy):1e9};
  let bn=null,bd=Infinity;
- for(const n of net.nodes.values()){let rad=0;for(const id of n.segs){const g=net.segs.get(id);if(g&&vis(g))rad=Math.max(rad,half(g))}if(!rad)continue;const h=nodeH(n.id),m=rad+80+Math.abs(h)*3;if(Math.abs(n.x-p.x)>m||Math.abs(n.z-p.z)>m)continue;
+ for(const n of net.nodes.values()){let rad=0;for(const id of n.segs){const g=net.segs.get(id);if(g&&vis(g))rad=Math.max(rad,half(g))}if(!rad)continue;const h=nodeH(n.id);if(!lvOK(h))continue;const m=rad+80+Math.abs(h)*3;if(Math.abs(n.x-p.x)>m||Math.abs(n.z-p.z)>m)continue;
   const d=sd(n.x,h,n.z),lim=Math.max(rad*pm,26);if(d<lim&&d<bd){bd=d;bn={node:n.id,x:n.x,z:n.z}}}
  if(bn)return bn;let bs=null;bd=Infinity;
  for(const g of net.segs.values()){if(!vis(g)||!g.poly)continue;const hm=g.lv>0?Math.max(nodeH(g.a),nodeH(g.b)):0,m=half(g)+60+hm*3,bb=g.bb;if(p.x<bb.x0-m||p.x>bb.x1+m||p.z<bb.z0-m||p.z>bb.z1+m)continue;
   const P=g.poly,k=P.length-1,L=g.len||1,lim=half(g)*pm+24;let pr=null;
-  for(let i=0;i<=k;i++){const q=scr(P[i].x,g.lv>0?net.sY(g,L*i/k):0,P[i].z);if(pr&&q.ok&&pr.ok){const vx=q.x-pr.x,vz=q.y-pr.y,f=clamp(((cx-pr.x)*vx+(cy-pr.y)*vz)/(vx*vx+vz*vz||1),0,1),d=Math.hypot(pr.x+vx*f-cx,pr.y+vz*f-cy);if(d<lim&&d<bd){bd=d;bs={g,t:(i-1+f)/k}}}pr=q}}
- if(!bs)return null;const P=Bz.pt(net.curveOf(bs.g),bs.t);for(const n of[bs.g.a,bs.g.b]){const nd=net.nodes.get(n);if(Math.hypot(nd.x-P.x,nd.z-P.z)<Math.max(8,half(bs.g)))return{node:n,x:nd.x,z:nd.z}}
+  for(let i=0;i<=k;i++){const hh=g.lv>0?net.sY(g,L*i/k):g.lv<0?-TUN:0,q=scr(P[i].x,vy(hh),P[i].z);if(!lvOK(hh)){pr=null;continue}if(pr&&q.ok&&pr.ok){const vx=q.x-pr.x,vz=q.y-pr.y,f=clamp(((cx-pr.x)*vx+(cy-pr.y)*vz)/(vx*vx+vz*vz||1),0,1),d=Math.hypot(pr.x+vx*f-cx,pr.y+vz*f-cy);if(d<lim&&d<bd){bd=d;bs={g,t:(i-1+f)/k}}}pr=q}}
+ if(!bs)return null;const P=Bz.pt(net.curveOf(bs.g),bs.t);for(const n of[bs.g.a,bs.g.b]){const nd=net.nodes.get(n);if(Math.hypot(nd.x-P.x,nd.z-P.z)<Math.max(8,half(bs.g))&&lvOK(nodeH(n)))return{node:n,x:nd.x,z:nd.z}}
  return{seg:bs.g.id,t:bs.t,x:P.x,z:P.z}}
 function snapPt(p,from,ref){const pm=pxm(p);S.guides=[];S.ang=null;const sn=roadSnap(p,pm);if(sn)return sn;
  if(!S.snap)return{x:p.x,z:p.z};
@@ -2178,6 +2179,7 @@ function reset(){mvClear();pfClear();S.A=S.B=S.C=S.hover=null;S.dir=null;S.plan=
 function tip(){const n=T().n;if(S.mode==='junc')return'路口设置：点一个路口，设红绿灯、停车让行、禁止左转、车道箭头、人行横道';if(S.pf){const N=PFI[S.pf][0];return S.pfR?(S.pfR.ok?`${N}：可以转方向、调大小，满意了点「✓ 修建」；点别处换位置`:'红色不能修：'+(S.pfR.reason||'')):`${N}：点一个路口（或者想放的位置）`}if(S.mode==='move')return S.mv?'拖中间的蓝点改弯度，拖两头的圆点移动路口；点别的路换一条，点空地取消':'改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
  if(!S.A)return`点一下${n}的起点（靠近路会自动接上）${S.h?`，现在高度 ${S.h>0?'+':''}${S.h} 米`:''}`;
  if(S.mode==='curve'&&!S.C)return'点一下弯要往哪边拐（方向点）';
+ if(!S.B&&S.h>0&&S.mode!=='up')return`高度 +${S.h} 米：点到下面的路上也不会接上，会从上面跨过去；要接地面的路先按 ▼ 降回地面`;
  if(!S.B)return (S._chain?'接着点下一个点继续修，或者点「✕」结束':S.mode==='free'&&S.dir?'点终点，路会顺着原来的路自然地弯过去':'再点一下终点')+(S.quick?'（点了就修好）':'');
  return S.plan&&!S.plan.ok?'红色不能修：'+(S.plan.reason||''):'可以拖动圆点调整，满意了点「✓ 修建」'}
 /* ---------- 改路：拖弯度、移路口 ---------- */
