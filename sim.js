@@ -101,7 +101,46 @@ function baseH(x,z){let h=0;
  const ds=x-coastX(z);if(ds>-10)h=Math.min(h,-5*sm01((ds+10)/50));
  const e=Math.max(Math.abs(z)-(2650+40*Math.sin(x/190)),-x-(2550+40*Math.sin(z/170)));if(e>-20)h=Math.min(h,-5*sm01((e+20)/60));
  return h<0?h:mtnH(x,z)}
-const isWater=p=>height(p.x,p.z)<-1.2;
+/* ---------- 会流动的水（跟天际线一样）----------
+   20 米一格：水往低处流，挖通了河就流进来，堵住就积起来；海面高度固定（海啸时会涨）；
+   河水往下游漂，污水跟着水走；淹到房子就是洪水 */
+const WC=20,WN=320,WO=-3200,SEAL=-1.2;
+const WAT={on:false,G:new Float32Array(WN*WN),D:new Float32Array(WN*WN),P:new Float32Array(WN*WN),FX:new Float32Array(WN*WN),FZ:new Float32Array(WN*WN),VX:new Float32Array(WN*WN),VZ:new Float32Array(WN*WN),SEA:new Uint8Array(WN*WN),RIV:new Int32Array(WN*WN).fill(-1),WALL:new Uint8Array(WN*WN),surge:0,ver:0,
+ idx(x,z){const i=Math.floor((x-WO)/WC),j=Math.floor((z-WO)/WC);return i<0||j<0||i>=WN||j>=WN?-1:j*WN+i},
+ cx(i){return WO+(i+0.5)*WC},
+ seaAt(x,z){const ds=x-coastX(z),e=Math.max(Math.abs(z)-(2650+40*Math.sin(x/190)),-x-(2550+40*Math.sin(z/170)));return ds>15||e>5},
+ /* 开局：天然的河、湖、海都灌到海面高度 */
+ init(){const{G,D,P,SEA,RIV}=this;P.fill(0);RIV.fill(-1);for(let j=0;j<WN;j++)for(let i=0;i<WN;i++){const k=j*WN+i,x=this.cx(i),z=this.cx(j);G[k]=height(x,z)+(this.WALL[k]?9:0);SEA[k]=this.seaAt(x,z)?1:0;D[k]=baseH(x,z)<-1.2?Math.max(0,SEAL-G[k]):0;
+   /* 河：每格记住下游那一格，污水往下游漂 */if(RIV&&RIVOK()){const dr=Math.abs(x-riverX(z));if(dr<55&&baseH(x,z)<-1.2){const z2=z+WC,x2=riverX(z2)+(x-riverX(z)),k2=this.idx(x2,z2);if(k2>=0)RIV[k]=k2}}}
+  this.on=true;this.ver++;for(let n=0;n<40;n++)this.step(1)},
+ /* 地形改了：这几格重新量地面高度，水面不变（地面抬高了水就被挤掉） */
+ ground(x0,z0,x1,z1){if(!this.on)return;const i0=Math.max(0,Math.floor((x0-WO)/WC)),i1=Math.min(WN-1,Math.floor((x1-WO)/WC)),j0=Math.max(0,Math.floor((z0-WO)/WC)),j1=Math.min(WN-1,Math.floor((z1-WO)/WC));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*WN+i,S=this.G[k]+this.D[k],g=height(this.cx(i),this.cx(j))+(this.WALL[k]?9:0);this.G[k]=g;if(this.D[k]>0)this.D[k]=Math.max(0,S-g)}this.ver++},
+ /* 大坝挡水：坝占的格子当成一堵墙 */
+ wall(x0,z0,x1,z1,on){const i0=Math.max(0,Math.floor((x0-WO)/WC)),i1=Math.min(WN-1,Math.floor((x1-WO)/WC)),j0=Math.max(0,Math.floor((z0-WO)/WC)),j1=Math.min(WN-1,Math.floor((z1-WO)/WC));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)this.WALL[j*WN+i]=on?1:0;this.ground(x0-1,z0-1,x1+1,z1+1)},
+ /* 走一步：每格的水往比它水面低的邻居流一点 */
+ step(n){if(!this.on)return;const{G,D,P,FX,FZ,VX,VZ,SEA,RIV}=this,N=WN,lv=SEAL+this.surge;
+  for(let it=0;it<n;it++){
+   for(let j=0;j<N;j++){const r=j*N;for(let i=0;i<N;i++){const k=r+i,d=D[k],S=G[k]+d;
+     if(i<N-1){const k2=k+1,d2=D[k2];if(d>0||d2>0){const dS=S-(G[k2]+d2);FX[k]=dS>0?Math.min(dS*0.22,d*0.24):-Math.min(-dS*0.22,d2*0.24)}else FX[k]=0}else FX[k]=0;
+     if(j<N-1){const k2=k+N,d2=D[k2];if(d>0||d2>0){const dS=S-(G[k2]+d2);FZ[k]=dS>0?Math.min(dS*0.22,d*0.24):-Math.min(-dS*0.22,d2*0.24)}else FZ[k]=0}else FZ[k]=0}}
+   for(let j=0;j<N;j++){const r=j*N;for(let i=0;i<N;i++){const k=r+i;let dd=-FX[k]-FZ[k];if(i>0)dd+=FX[k-1];if(j>0)dd+=FZ[k-N];
+     D[k]=Math.max(0,D[k]+dd);if(SEA[k])D[k]=Math.max(0,lv-G[k]);VX[k]=VX[k]*0.9+FX[k]*0.1;VZ[k]=VZ[k]*0.9+FZ[k]*0.1}}
+   /* 污染：跟着水流搬到下游格子，河里额外往下游漂，慢慢变淡 */
+   for(let k=0;k<N*N;k++){const p=P[k];if(p<0.002){P[k]=0;continue}const d=D[k];if(d<0.05){P[k]*=0.9;continue}const ii=k%N;let mv=0;
+    const tr=(k2,f)=>{if(k2<0||f<=0)return;const a=p*Math.min(0.45,f/d);P[k2]+=a;mv+=a};
+    tr(ii<N-1?k+1:-1,FX[k]);tr(ii>0?k-1:-1,ii>0?-FX[k-1]:0);tr(k+N<N*N?k+N:-1,FZ[k]);tr(k-N>=0?k-N:-1,k-N>=0?-FZ[k-N]:0);
+    if(RIV[k]>=0){const a=p*0.06;P[RIV[k]]+=a;mv+=a}P[k]=Math.max(0,(p-mv)*0.999);if(SEA[k])P[k]*=0.97}}
+  this.ver++},
+ depth(x,z){const k=this.idx(x,z);return k<0?0:this.D[k]},
+ surf(x,z){const k=this.idx(x,z);return k<0?SEAL:this.G[k]+this.D[k]},
+ pol(x,z,r){if(!r){const k=this.idx(x,z);return k<0?0:this.P[k]}let m=0;for(let dz=-r;dz<=r;dz+=WC)for(let dx=-r;dx<=r;dx+=WC){const k=this.idx(x+dx,z+dz);if(k>=0&&this.D[k]>0.2)m=Math.max(m,this.P[k])}return m},
+ /* 往水里倒东西（污水口）：加水量和污染 */
+ pour(x,z,vol,pol){const k=this.idx(x,z);if(k<0)return;this.D[k]+=vol;this.P[k]=Math.min(5,this.P[k]+pol)},
+ /* 抽水（水泵）：周围最近的有水的格子 */
+ wetNear(x,z,r){let best=-1,bd=1e9;for(let dz=-r;dz<=r;dz+=WC)for(let dx=-r;dx<=r;dx+=WC){const k=this.idx(x+dx,z+dz);if(k>=0&&this.D[k]>0.5){const d=dx*dx+dz*dz;if(d<bd){bd=d;best=k}}}return best}};
+const RIVOK=()=>!!RIV;
+const isWater=p=>WAT.on?WAT.depth(p.x,p.z)>0.4:height(p.x,p.z)<-1.2;
 const TILE=1000,TILEP=[300,800,1500,3000,5000,8000,12000,18000,22000,26000,30000,34000,38000,42000,46000,50000,55000,60000,65000,70000,76000,82000,88000,94000];
 const isMtn=p=>height(p.x,p.z)>1;
 /* 自然资源：工业区建在资源上会变成专业工业 */
@@ -862,7 +901,7 @@ class City{
   this.bld.set(b.id,b);for(const q of cs)q.b=b.id;return b}
  alloc(){let ps=0,ws=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=svv(s,'power');ws+=svv(s,'water')}
   let pu=0,wu=0;const ids=[...this.bld.keys()].sort((a,b)=>a-b);
-  for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn){b.pw=b.wt=0;continue}
+  for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn||b.flood){b.pw=b.wt=0;continue}/* 被水淹了：停水停电 */
    if(pu+n.p<=ps){pu+=n.p;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0;b.wtOK=b.wt}
   let ss=0,gs=0;for(const v of this.svc.values()){if(!v.conn)continue;ss+=svv(v,'sewage');gs+=svv(v,'garbage')*(v.empty?0.3:(v.type==='dump'&&(v.fill||0)>=svv(v,'store'))?0.3:1)}
   const early=(this.peak||0)<150;let su=0,gu=0;
@@ -870,7 +909,7 @@ class City{
    if(b.wt){if(su+w<=ss){su+=w;b.sw=1}else{b.sw=0;if(!early)b.wt=0}}if(gu+g<=gs){gu+=g;b.gb=1}else b.gb=early?1:0}
   const cvs=[...this.svc.values()].filter(v=>v.conn&&SV[v.type].cv);this.monC={};for(const v of this.svc.values())if(v.conn&&SV[v.type]&&SV[v.type].mon)this.monC[v.type]=1;
   const onW=this.onWay();for(const b of this.bld.values()){const c={};for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){c[SV[v.type].cv]=1;if(v.type==='univ'||SV[v.type].uni)c.uni=1;if(SV[v.type].hs)c.hs=1}}if(this.monC){if(this.monC.collider){c.edu=1;c.hs=1;c.uni=1}if(this.monC.medcen)c.health=1}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90&&!onW.has('garb|'+b.id))b.gb=0}
-  let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll;
+  if(!WAT.on){let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll}
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
   Object.assign(this.st,{pop,jC,jI,jO});this.peak=Math.max(this.peak||0,pop);const wk=pop*0.6,cl=v=>clamp(v,-1,1);
@@ -961,7 +1000,7 @@ class City{
   /* 渔业 */let fish=0;for(const v of this.svc.values())if(v.conn&&v.type==='fishh')fish+=600*(v.lv||1)*bf(v);const mk=[...this.svc.values()].some(v=>v.conn&&v.type==='fishm');if(mk){fish*=2;let g=fish/20;for(const b of this.bld.values()){if(g<1)break;if(ZT[b.zn].k==='C'&&!b.ab&&(b.goods??120)<60){b.goods=120;b.short=0;g--}}}s.iFish=Math.round(fish);inc+=fish;
   s.parkT=parkT;s.iArea=Math.round(inc)}
  /* ---------- 人口为什么减少：记下每次搬走的原因 ---------- */
- whyBad(b){if(b.bk&&b.conn&&b.pw&&b.wt)return'bankrupt';if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return(b.trash||0)>=90?'garbage':'garbcap';if((b.deadT||0)>60)return'dead';if(b.short)return'goods';return'other'}
+ whyBad(b){if(b.flood)return'flood';if(b.bk&&b.conn&&b.pw&&b.wt)return'bankrupt';if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if(!b.gb)return(b.trash||0)>=90?'garbage':'garbcap';if((b.deadT||0)>60)return'dead';if(b.short)return'goods';return'other'}
  lose(why,b){if(b.ab)return;const n=this.cap(b);if(!n)return;const k=ZT[b.zn].k==='R'?'R':'J';const L=this.lossM||(this.lossM={R:{},J:{}});L[k][why]=(L[k][why]||0)+n}
  risk(){const r={};for(const b of this.bld.values()){if(b.ab||!b.bad||ZT[b.zn].k!=='R')continue;const w=b.why||this.whyBad(b);const o=r[w]||(r[w]={n:0,b:0,soon:0});o.n+=this.cap(b);o.b++;if(b.bad>8)o.soon++}return r}
  /* ---------- 服务呼叫：等服务车辆上门 ---------- */
@@ -995,10 +1034,16 @@ class City{
   const q={t,x:p.x,z:p.z,a:Math.random()*6.28};this.props.push(q);this.money-=P.cost;return{ok:true,q}}
  propAt(p,r){let best=-1,bd=r||4;this.props.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=i}});return best}
  /* 地形：抬高、降低、铲平；路和建筑底下不动 */
- terraform(p,r,mode,amt,target){const near=(x,z)=>{if(this.net.pick({x,z},6))return true;for(const s of this.svc.values())if(inRect({x,z},s,4))return true;for(const b of this.bld.values())if(inRect({x,z},b,3))return true;return false};let n=0;
-  const i0=Math.floor((p.x-r)/10),i1=Math.ceil((p.x+r)/10),j0=Math.floor((p.z-r)/10),j1=Math.ceil((p.z+r)/10);
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10,d=Math.hypot(x-p.x,z-p.z);if(d>r||Math.abs(x)>2500||Math.abs(z)>2500||near(x,z))continue;const f=1-d/r,k=tk(i,j),cur=TERR.get(k)||0,bh=baseH(x,z);let nv=cur;
+ /* 跟天际线一样：改地形要花钱，按挖/填的土方算（每立方米 0.3 元） */
+ terraform(p,r,mode,amt,target,sl){const near=(x,z)=>{if(this.net.pick({x,z},6))return true;for(const s of this.svc.values())if(inRect({x,z},s,4))return true;for(const b of this.bld.values())if(inRect({x,z},b,3))return true;return false};let n=0;this.tVol=0;
+  /* 斜坡：从起点到终点拉一条直直的坡，宽度是笔刷大小 */
+  let bx0=p.x-r,bx1=p.x+r,bz0=p.z-r,bz1=p.z+r;if(mode==='slope'&&sl){bx0=Math.min(sl.a.x,sl.b.x)-r;bx1=Math.max(sl.a.x,sl.b.x)+r;bz0=Math.min(sl.a.z,sl.b.z)-r;bz1=Math.max(sl.a.z,sl.b.z)+r}
+  const i0=Math.floor(bx0/10),i1=Math.ceil(bx1/10),j0=Math.floor(bz0/10),j1=Math.ceil(bz1/10);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10;let d=Math.hypot(x-p.x,z-p.z),st=0;if(mode==='slope'&&sl){const ux=sl.b.x-sl.a.x,uz=sl.b.z-sl.a.z,L2=ux*ux+uz*uz||1;st=clamp(((x-sl.a.x)*ux+(z-sl.a.z)*uz)/L2,0,1);d=Math.hypot(x-(sl.a.x+ux*st),z-(sl.a.z+uz*st))}if(d>r||Math.abs(x)>2500||Math.abs(z)>2500||near(x,z))continue;const f=1-d/r,k=tk(i,j),cur=TERR.get(k)||0,bh=baseH(x,z);let nv=cur;
    if(mode==='up')nv=Math.min(60-bh,cur+amt*f);else if(mode==='down')nv=Math.max(-8-bh,cur-amt*f);else if(mode==='flat')nv=cur+((target-bh)-cur)*Math.min(1,f*0.6);else if(mode==='reset')nv=cur*(1-Math.min(1,f*0.6));
+   else if(mode==='soft'){/* 抹平：往四周的平均高度靠，尖的地方变圆 */const av=(height(x-10,z)+height(x+10,z)+height(x,z-10)+height(x,z+10))/4;nv=cur+(av-(bh+cur))*Math.min(1,f*0.5*amt)}
+   else if(mode==='slope'&&sl){const want=sl.ha+(sl.hb-sl.ha)*st,w=d<=r*0.6?1:1-(d-r*0.6)/(r*0.4);nv=cur+((want-bh)-cur)*clamp(w,0,1)}
+   nv=clamp(nv,-8-bh-30,60-bh);this.tVol+=Math.abs(nv-cur)*100;
    if(Math.abs(nv)<0.02)TERR.delete(k);else TERR.set(k,nv);if(nv!==cur)n++}return n}
  happyOf(b){const c=b.cv||{};let v=((c.fire?1:0)+(c.police?1:0)+(c.health?1:0)+(c.edu?1:0)+(c.death?1:0))/5*0.4+(1-this.pollAt(b))*0.2+(1-this.noiseAt(b))*0.15+clamp(this.landValue(b)/100,0,1)*0.25;if(b.crime||(b.crimeH||0)>1)v-=0.1;if(!b.pw||!b.wt)v-=0.3;if((b.trash||0)>60)v-=0.1;if((b.mail||0)>60)v-=0.06;if(c.child)v+=0.03;if(c.elder)v+=0.03;if(this.monC&&this.monC.eden)v+=0.08;if(b.dead)v-=0.1;return clamp(v,0,1)}
  chirp(t,who){(this.chirps||(this.chirps=[])).unshift({d:this.day,w:who||cname(Math.floor(Math.random()*1e6)+1),t});if(this.chirps.length>40)this.chirps.length=40;this.newChirp=this.chirps[0]}
@@ -1055,17 +1100,30 @@ class City{
  treeF(b){if(!this.props||!this.props.length)return 1;let n=0;for(const q of this.props)if(q.t==='tree'&&Math.abs(q.x-b.x)<50&&Math.abs(q.z-b.z)<50)n++;return Math.max(0.5,1-n*0.05)}
  noiseAt(b){let v=0;const evk=this.pol&&this.pol.ev?0.6:1;{const d=this.distOf(b);if(d&&d.area==='ped'&&d.lvl)v-=1.5}const h=this.nearSeg(b,70,false);if(h){const t=h.s.type;v+=evk*(RT[t].hw?4*(1-h.d/70):t==='avenue'?1.2*(1-h.d/40):RT[t].lanes>=4?2*(1-h.d/40):0.5*(1-h.d/20))}
   for(const o of this.bld.values()){if(o===b)continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<50&&(ZT[o.zn].k==='C'||o.zn==='i'))v+=0.6*(1-d/50)*(this.dspec(o,'C')==='leisure'?2:1)}for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='stadium'&&d<220)v+=3;if(s.type==='airport'&&d<500)v+=5*(1-d/500)}return clamp(v/6*this.treeF(b),0,1)}
+ /* 水每秒跟城市打一次交道：污水口往水里排污水、水泵看抽上来的水干不干净、房子被水淹、海啸和洪水的水位 */
+ waterTick(dt){const W=WAT;if(!W.on||dt<=0)return;this._wt=(this._wt||0)+dt;
+  /* 海啸：海面先涨到 8 米再退回去，水自己冲上岸 */
+  if(this.tsu){const T=this.tsu;T.t+=dt;const u=T.t/T.len;W.surge=u<0.3?T.peak*Math.sin(u/0.3*Math.PI/2):u<1?T.peak*(1-(u-0.3)/0.7):0;if(u>=1){W.surge=0;this.tsu=null}}
+  /* 洪水（暴雨）：河里不停加水，大坝挡得住 */
+  if(this.fld){const F=this.fld;F.t+=dt;if(F.t<F.len)for(let k=0;k<W.RIV.length;k++)if(W.RIV[k]>=0&&!W.SEA[k])W.D[k]+=0.012*dt;else if(F.t>=F.len)this.fld=null}
+  if(this._wt<1)return;const sec=this._wt;this._wt=0;
+  /* 污水排放口：排出的污水跟着水流往下游漂；净水厂排的是干净水 */
+  for(const v of this.svc.values()){if(!v.conn)continue;if(v.type==='sewer'||v.type==='wtreat'){const k=W.wetNear(v.x,v.z,60);if(k<0){v.dry=1;continue}v.dry=0;const u=Math.min(1,(this.st.swU||0)/Math.max(1,this.st.swS||1));W.D[k]+=0.01*sec;if(v.type==='sewer')W.P[k]=Math.min(5,W.P[k]+0.25*u*sec)}}
+  /* 水泵：抽上来的水被污染了，全城的水都脏（会有人生病） */
+  let poll=false;for(const v of this.svc.values())if((v.type==='pump'||(SV[v.type]&&SV[v.type].water&&!SV[v.type].inland))&&v.conn){const k=W.wetNear(v.x,v.z,60);v.dry=k<0?1:0;if(k>=0&&W.pol(W.cx(k%WN),W.cx(Math.floor(k/WN)),40)>0.12){poll=true;v.dirty=1}else v.dirty=0}this.wpoll=poll;
+  /* 被水淹的房子：不能住人上班；淹太久（30 天）就废弃。海啸冲到 1.5 米以上直接冲毁 */
+  for(const b of this.bld.values()){const d=W.depth(b.x,b.z);if(d>0.35){if(!b.flood){b.flood=1;b.floodD=this.day;this.chirp&&Math.random()<0.2&&this.chirp('家里进水了，一楼全泡了……')}if(this.tsu&&d>1.5&&!b.ab){this.lose('disaster',b);b.ab=1;b.ruin=1;b.fire=0;b.abD=this.day-45}else if(this.day-b.floodD>30&&!b.ab){this.lose('disaster',b);b.ab=1;b.bad=60}}else if(b.flood){b.flood=0}}}
  /* 灾害：地震、龙卷风、洪水 */
  disaster(kind,at){const R=[...this.bld.values()];if(!R.length)return null;let c=at||R[Math.floor(Math.random()*R.length)];let hit=0,saved=0;const warn=['quake','tsunami','meteor','tornado','sinkhole'].includes(kind)&&this.hasSvc('warn'),dru=this.hasSvc('dru');
   const kill=b=>{if(warn&&b.cv&&b.cv.shelter)saved+=this.cap(b);else this.lose('disaster',b);b.ab=1;b.ruin=1;b.fire=0;b.abD=this.day-(dru?95:45);hit++};
   if(kind==='quake'){for(const b of R)if(Math.hypot(b.x-c.x,b.z-c.z)<260&&Math.random()<0.22)kill(b);for(const g of this.net.segs.values())if(!g.locked&&Math.hypot(g.poly[0].x-c.x,g.poly[0].z-c.z)<260)g.cond=Math.min(g.cond??100,30)}
   else if(kind==='tornado'){const an=Math.random()*Math.PI*2,dx=Math.cos(an),dz=Math.sin(an);for(const b of R){const u=(b.x-c.x)*dx+(b.z-c.z)*dz,v=Math.abs(-(b.x-c.x)*dz+(b.z-c.z)*dx);if(Math.abs(u)<350&&v<22)kill(b)}}
-  else if(kind==='tsunami'){c={x:coastX(0)-60,z:(Math.random()-0.5)*1600};for(const b of R){const d=coastX(b.z)-b.x;if(d<260&&d>-20&&Math.random()<0.6*(1-d/260)+0.2)kill(b)}}
+  else if(kind==='tsunami'){c={x:coastX(0)-60,z:(Math.random()-0.5)*1600};/* 跟天际线一样：海面真的涨起来，水冲上岸，淹到哪算哪 */this.tsu={t:0,len:90,peak:8};WAT.surge=0}
   else if(kind==='meteor'){for(const b of R)if(Math.hypot(b.x-c.x,b.z-c.z)<90)kill(b);for(const g of[...this.net.segs.values()])if(!g.locked&&g.poly.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<55))this.net.removeSeg(g.id)}
   else if(kind==='sinkhole'){for(const b of R)if(Math.hypot(b.x-c.x,b.z-c.z)<35)kill(b);for(const g of[...this.net.segs.values()])if(!g.locked&&g.poly.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<22))this.net.removeSeg(g.id)}
   else if(kind==='forest'){const F=R.filter(b=>resAt(b.x,b.z)==='forest'||height(b.x,b.z)>1.5);c=F.length?F[Math.floor(Math.random()*F.length)]:c;for(const b of R)if(Math.hypot(b.x-c.x,b.z-c.z)<120&&Math.random()<0.5&&!b.fire){b.fire=70;this.call('fire',b);hit++}}
   else if(kind==='lightning'){for(let k=0;k<3;k++){const b=R[Math.floor(Math.random()*R.length)];if(b&&!b.fire){b.fire=70;this.call('fire',b);hit++}}}
-  else{const dam=[...this.svc.values()].some(v=>v.type==='dam'&&v.conn);if(dam)this.chirp('大坝挡住了大部分洪水，河边只淹了一点');for(const b of R){const d=Math.abs(b.x-riverX(b.z));if(d<120&&Math.random()<(dam?0.12:0.5)){this.lose('disaster',b);b.ab=1;b.bad=60;hit++}}}
+  else{/* 洪水：河里的水真的涨上来漫过河岸；地势低的地方先淹，大坝能挡住 */this.fld={t:0,len:60}}
   if(kind==='meteor'||kind==='sinkhole')this.regen();else if(hit)this.occupy();this.event={kind,x:c.x,z:c.z,hit,saved,warn,dru};if(warn&&saved)this.chirp(`预警响了，我们坐撤离大巴躲进了避难所，全家都没事`);return this.event}
  /* 公共设施：贴着最近的道路放 */
  planSvc(type,p){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost};{const lk=this.unlockOK(type);if(lk){R.reason=lk;return R}}const ns=this.nearSeg(p,50,true);if(!ns){R.reason='要建在道路旁边';return R}
@@ -1330,5 +1388,5 @@ class Traffic{
  segInfo(id){let n=0,vs=0,vm=1;for(const d of[1,-1]){const g=this.segSt.get(id+'|'+d);if(g){n+=g.n;vs+=g.vs;vm=g.vm}}return{n,kmh:n?Math.round(vs/n/SIMSPD*3.6):null,ratio:n?vs/n/vm:1}}
 }
 
-G.SIM={MAPS,setMap,mapCfg:()=>({id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,FLAT,height,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
+G.SIM={MAPS,setMap,mapCfg:()=>({id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,FLAT,WAT,height,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
 })(typeof window!=='undefined'?window:globalThis);
