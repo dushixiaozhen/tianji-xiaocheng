@@ -175,7 +175,7 @@ class Net{
    let arr=splits.get(s.id);if(!arr)splits.set(s.id,arr=[]);for(const e of arr)if(Math.hypot(e.x-x,e.z-z)<6)return{split:e.key};
    const key='k'+(kc++),P=Bz.pt(this.curveOf(s),t);arr.push({t,key,x:P.x,z:P.z});return{split:key}};
   const refOf=sn=>sn.node?{node:sn.node}:sn.seg?splitRef(this.segs.get(sn.seg),sn.t,sn.x,sn.z):{free:{x:sn.x,z:sn.z}};
-  const ramp=T.oneway||lv!==0,MSG=ramp?'和已有道路方向几乎重合（至少要分开 2°），把方向稍微拉开一点':'和已有道路夹角太小（至少 15°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=2*Math.PI/180;
+  const ramp=T.oneway||lv!==0||!!opt.branch,MSG=ramp?'和已有道路方向几乎重合（至少要分开 2°），把方向稍微拉开一点':'和已有道路夹角太小（至少 15°）：把方向拉开一点；做立交匝道请用单行道、高速或高架',angOK=(d,dirs,mn)=>dirs.every(e=>Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1))>=(mn||MINANG));const MRAMP=2*Math.PI/180;
   const A=curves[0][0],B=curves[n-1][2];
   if(!opt.noAng)for(const[sn,c,end]of[[sA,curves[0],false],[sB,curves[n-1],true]]){
    const t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;
@@ -204,8 +204,9 @@ class Net{
     if(i<n-1&&!joints[i+1]&&V.d(c,curves[i][2])<5){joints[i+1]=c.ref;continue}
     keep.push(c)}cuts[i]=keep}
   const nearEnd=q=>((sA.node||sA.seg)&&V.d(q,A)<Math.max(30,T.w*2.5))||((sB.node||sB.seg)&&V.d(q,B)<Math.max(30,T.w*2.5)),tight=T.oneway||T.hw;
+  const adj=new Set();if(opt.branch)for(const sn of[sA,sB]){if(sn.seg)adj.add(sn.seg);if(sn.node){const nd=this.nodes.get(sn.node);if(nd)for(const id of nd.segs)adj.add(id)}}
   for(const p of polys)for(const q of p){if(skips.some(k=>V.d(k,q)<k.r)||nearEnd(q))continue;
-   for(const s of this.segs.values()){if((s.lv||0)!==lv)continue;const hw=opt.free?(T.w+RT[s.type].w)*0.22:(T.w+RT[s.type].w)/2+((tight||RT[s.type].oneway)?-0.6:0.5);if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
+   for(const s of this.segs.values()){if((s.lv||0)!==lv||adj.has(s.id))continue;const hw=opt.free?(T.w+RT[s.type].w)*0.22:(T.w+RT[s.type].w)/2+((tight||RT[s.type].oneway)?-0.6:0.5);if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
     if(distPoly(q,s.poly).d<hw){R.reason='离已有道路太近';return R}}}
   R.ok=true;R.splits=splits;R.cuts=cuts;R.joints=joints;return R}
 
@@ -329,7 +330,8 @@ class Net{
  freeIntercity(){for(const g of[...this.segs.values()]){if(!g.locked)continue;const c=this.curveOf(g),inM=q=>Math.abs(q.x)<=2500&&Math.abs(q.z)<=2500,A=inM(c[0]),B=inM(c[2]);if(A&&B){g.locked=false;continue}if(!A&&!B)continue;let lo=0,hi=1;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(inM(Bz.pt(c,m))===A)lo=m;else hi=m}const t=(lo+hi)/2;if(t<0.01||t>0.99){if(A)g.locked=false;continue}
    const id=this.splitSeg(g.id,t);for(const sid of this.nodes.get(id).segs){const h=this.segs.get(sid),o=this.nodes.get(h.a===id?h.b:h.a);h.locked=!inM(o)}}}
  /* 匝道（单行道）接在双向路中间时，从双向路最右侧车道的边上分出去/并进来，不从路中线出来 */
- rampEnd(sid,nid){const s=this.segs.get(sid),nd=this.nodes.get(nid);if(!s||!nd||!RT[s.type].oneway||RT[s.type].ped||nd.segs.size!==3)return 0;const o=[...nd.segs].filter(id=>id!==sid).map(id=>this.segs.get(id));if(o.length!==2||o.some(g=>!g||RT[g.type].ped))return 0;
+ rampEnd(sid,nid){const s=this.segs.get(sid),nd=this.nodes.get(nid);if(!s||!nd||RT[s.type].ped||nd.segs.size!==3)return 0;const o=[...nd.segs].filter(id=>id!==sid).map(id=>this.segs.get(id));if(o.length!==2||o.some(g=>!g||RT[g.type].ped))return 0;
+  /* 双向路斜着分出去/并进来：也贴着主路的边接，不从中线长出来 */if(!RT[s.type].oneway){if(o.some(g=>RT[g.type].oneway)||(s.lv||0)!==(o[0].lv||0)||(o[0].lv||0)!==(o[1].lv||0))return 0;const d=this.outDir(sid,nid),d0=this.outDir(o[0].id,nid),d1=this.outDir(o[1].id,nid),p01=d0.x*d1.x+d0.z*d1.z;if(p01>-0.85)return 0;const c0=d.x*d0.x+d.z*d0.z,c1=d.x*d1.x+d.z*d1.z;if(Math.max(c0,c1)<0.8)return 0;/* 主路是最对得上的那两段，剩下那段才是分出去的路 */if(p01>Math.min(c0,c1)-1e-4&&!(Math.abs(p01-Math.min(c0,c1))<1e-3&&o[0].type===o[1].type&&o[0].type!==s.type))return 0;const dk=c0>c1?d0:d1,dd=d.x*dk.x+d.z*dk.z;let vx=d.x-dk.x*dd,vz=d.z-dk.z*dd;const vl=Math.hypot(vx,vz);if(vl<1e-6){vx=-dk.z;vz=dk.x}else{vx/=vl;vz/=vl}const t=s.a===nid?d:{x:-d.x,z:-d.z},sg=(vx*(-t.z)+vz*t.x)>=0?1:-1;return sg*(Math.min(RT[o[0].type].w,RT[o[1].type].w)/2+RT[s.type].w/2)}
   /* 三条单行路的并线/分岔：两条支路并排接到主干的左右两边，车道一条挨一条，不再挤到中线上 */
   if(o.every(g=>RT[g.type].oneway)){const d=this.outDir(sid,nid),D=o.map(g=>this.outDir(g.id,nid)),cs=D.map(e=>d.x*e.x+d.z*e.z);let pi=-1;for(let k=0;k<2;k++)if(cs[k]>0.8)pi=k;if(pi<0)return 0;const trunk=o[1-pi],dT=this.outDir(trunk.id,nid);if(d.x*dT.x+d.z*dT.z>-0.6)return 0;
    const tin=trunk.a===nid,T=tin?dT:{x:-dT.x,z:-dT.z},oth=D[pi],lat=d.x*(-T.z)+d.z*T.x,lo=oth.x*(-T.z)+oth.z*T.x,sg=lat>lo||(lat===lo&&sid>o[pi].id)?1:-1,nT=lanesDir(trunk.type),nB=lanesDir(s.type),nO=lanesDir(o[pi].type);
@@ -343,7 +345,11 @@ class Net{
  mergeNode(n){const nd=this.nodes.get(n);if(!nd||nd.segs.size!==3)return false;const ids=[...nd.segs],G=ids.map(id=>this.segs.get(id));if(G.some(g=>!g||RT[g.type].ped))return false;if(ids.some(id=>this.rampEnd(id,n)!==0))return true;
   const D=ids.map(id=>this.outDir(id,n));let close=null;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.8)close=[a,b];if(!close)return false;const o=3-close[0]-close[1];
   if(D[o].x*(D[close[0]].x+D[close[1]].x)+D[o].z*(D[close[0]].z+D[close[1]].z)>-1.2)return false;const ow=G.filter(g=>RT[g.type].oneway).length;return ow===3||(ow===2&&!RT[G[o].type].oneway)}
- edgeOff(s){const Wa=this.rampEnd(s.id,s.a),Wb=this.rampEnd(s.id,s.b);if(!Wa&&!Wb)return null;const L=s.len||1,Lr=Math.min(55,L*0.45),La=s.par&1?L:Lr,Lb=s.par&2?L:Lr,sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);/* par：这段匝道自己已经往外挪到主路边上了，偏移按整段渐变，两者加起来正好贴着主路边 */return sv=>Wa*sm(1-sv/La)+Wb*sm(1-(L-sv)/Lb)}
+ /* 分出去的路贴着主路的边走，直到自己离开主路为止（不是固定 55 米就收回中线），不会压在主路上 */
+ hugOff(s,nid,W){const nd=this.nodes.get(nid),d=this.outDir(s.id,nid);let dk=null,bc=0.5;for(const id of nd.segs){if(id===s.id)continue;const o=this.outDir(id,nid),c=o.x*d.x+o.z*d.z;if(c>bc){bc=c;dk=o}}if(!dk)return null;const c=this.curveOf(s),L=s.len||1,aw=Math.abs(W),sg=W>0?1:-1,fromA=s.a===nid,sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  return sv=>{const t=clamp((fromA?sv:L-sv)/L,0,1),u=fromA?t:1-t,P=Bz.pt(c,u),lat=Math.abs((P.x-nd.x)*dk.z-(P.z-nd.z)*dk.x),along=(P.x-nd.x)*dk.x+(P.z-nd.z)*dk.z;if(along<-2)return 0;return sg*aw*sm(1-lat/aw)}}
+ edgeOff(s){const Wa=this.rampEnd(s.id,s.a),Wb=this.rampEnd(s.id,s.b);if(!Wa&&!Wb)return null;
+  if(!(s.par&3)){const fa=Wa?this.hugOff(s,s.a,Wa):null,fb=Wb?this.hugOff(s,s.b,Wb):null;if(fa||fb)return sv=>(fa?fa(sv):0)+(fb?fb(sv):0)}const L=s.len||1,Lr=Math.min(55,L*0.45),La=s.par&1?L:Lr,Lb=s.par&2?L:Lr,sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);/* par：这段匝道自己已经往外挪到主路边上了，偏移按整段渐变，两者加起来正好贴着主路边 */return sv=>Wa*sm(1-sv/La)+Wb*sm(1-(L-sv)/Lb)}
  /* 拆路后清理：删掉孤立的路口点和很短的断头路；一个点只连着两段同样的路、又差不多在一条直线上，就合成一段（房子和车站跟着换到新路上） */
  joinAt(nid,city,force){const nd=this.nodes.get(nid);if(!nd||nd.segs.size!==2||nd.light||nd.stop||nd.prio||nd.h!=null&&!force)return null;const[i1,i2]=[...nd.segs],g1=this.segs.get(i1),g2=this.segs.get(i2);if(!g1||!g2||g1.type!==g2.type||(g1.lv||0)!==(g2.lv||0)||g1.locked||g2.locked||g1.toll||g2.toll)return null;
   const T=RT[g1.type];if(T.oneway&&!((g1.b===nid&&g2.a===nid)||(g2.b===nid&&g1.a===nid)))return null;const d1=this.outDir(i1,nid),d2=this.outDir(i2,nid);if(!force&&d1.x*d2.x+d1.z*d2.z>-0.94)return null;
