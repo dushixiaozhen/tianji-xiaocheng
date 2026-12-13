@@ -31,6 +31,7 @@ const RT={
  bigT:{n:'树荫大道',d:'双向六车道，两边种满树',w:22,side:4,lanes:6,oneway:false,price:112,minR:20,speed:70,tree:1},
  bigG:{n:'草坪大道',d:'双向六车道，人行道带草坪',w:22,side:4,lanes:6,oneway:false,price:108,minR:20,speed:70,grass:1},
  bigBus:{n:'大道+公交道',d:'六车道，最外侧公交专用',w:22,side:3.5,lanes:6,oneway:false,price:110,minR:20,speed:70,bus:1},
+ bpath:{n:'自行车道',d:'只给自行车和行人走',w:4,side:0,lanes:2,oneway:false,price:10,minR:5,speed:15,ped:1,bike:1},
  gpath:{n:'碎石步道',d:'只给行人走，便宜',w:3,side:0,lanes:2,oneway:false,price:4,minR:4,speed:5,ped:1,gravelP:1}
 };
 const MINANG=15*Math.PI/180,PKEY=q=>String(Math.round(q[0]*10)/10)+','+String(Math.round(q[1]*10)/10);
