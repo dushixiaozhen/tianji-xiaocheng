@@ -28,7 +28,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 <style>/*修路功能已拿掉，等重新设计*/html body #rleft,html body #rbar,html body #rmore,html body #jmenu,html body #sub,html body #xb,html body #flab,html body #undoPt,html body #offerEd,html body #delEd,html body #flipR{display:none!important}</style><style>
 #rsub .rtb{flex-direction:column;gap:2px;align-items:flex-start;padding:0 10px}#rsub .rtb span{display:flex;align-items:center;gap:7px}#rsub .rtb small{font-size:11px;font-weight:400;color:#9fb0bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-html body #rsub #rcats{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body #rsub #rcats .zb{font-size:11px!important;padding:0 2px!important}#rdpf{position:fixed;right:70px;bottom:142px;display:none;gap:6px;z-index:9}#rdpf button{height:38px;padding:0 12px;border-radius:19px;font-size:13px;font-weight:700}@media (orientation:portrait){html body #rdpf{right:12px;bottom:calc(env(safe-area-inset-bottom) + 192px)}}html body #rsub #rtypes{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #rsub #rmodes{grid-template-columns:repeat(5,minmax(0,1fr))!important}html body #rsub #rmodes .zb{flex-direction:column;height:46px!important;gap:2px!important}#rdh i[data-h=M]{background:#7fd3ff;width:26px;height:26px;margin:-13px 0 0 -13px}#rdh i[data-h=NA],#rdh i[data-h=NB]{background:#ffd166}html body #rsub #ropts{grid-template-columns:1fr!important}html body #rsub .zb{height:36px!important;font-size:12px!important;padding:0 4px!important}html body #rsub .rtb{height:50px!important;padding:0 8px!important}html body #rsub #rmodes .zb{gap:3px;white-space:nowrap;font-size:11.5px!important}html body #rsub #rmodes svg{flex:none;width:15px;height:15px}
+html body #rsub #rcats{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body #rsub #rcats .zb{font-size:11px!important;padding:0 2px!important}@media (max-height:520px){html body div#rsub.pn #rtypes{grid-template-columns:repeat(3,minmax(0,1fr))!important}html body div#rsub.pn .rtb{height:34px!important}html body div#rsub.pn .rtb small{display:none}html body div#rsub.pn .rtb span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}html body div#rsub.pn .rtb span i{display:none}html body div#rsub.pn #rmodes .zb{height:40px!important}html body div#rsub.pn #rcats .zb{height:30px!important}}#rdpf{position:fixed;right:70px;bottom:142px;display:none;gap:6px;z-index:9}#rdpf button{height:38px;padding:0 12px;border-radius:19px;font-size:13px;font-weight:700}@media (orientation:portrait){html body #rdpf{right:12px;bottom:calc(env(safe-area-inset-bottom) + 192px)}}html body #rsub #rtypes{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #rsub #rmodes{grid-template-columns:repeat(5,minmax(0,1fr))!important}html body #rsub #rmodes .zb{flex-direction:column;height:46px!important;gap:2px!important}#rdh i[data-h=M]{background:#7fd3ff;width:26px;height:26px;margin:-13px 0 0 -13px}#rdh i[data-h=NA],#rdh i[data-h=NB]{background:#ffd166}html body #rsub #ropts{grid-template-columns:1fr!important}html body #rsub .zb{height:36px!important;font-size:12px!important;padding:0 4px!important}html body #rsub .rtb{height:50px!important;padding:0 8px!important}html body #rsub #rmodes .zb{gap:3px;white-space:nowrap;font-size:11.5px!important}html body #rsub #rmodes svg{flex:none;width:15px;height:15px}
 #rdh i{position:fixed;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none;z-index:8}
 #rdh i[data-h=A]{background:#5ef08a}#rdh i[data-h=C]{background:#7fd3ff}#rdh i[data-h=B]{background:#ffd166}
 #rdlab{position:fixed;transform:translate(18px,-120%);background:rgba(20,28,38,.9);color:#fff;padding:5px 9px;border-radius:9px;font-size:13px;line-height:1.35;pointer-events:none;white-space:nowrap;z-index:8}#rdlab .bad{color:#ff8a8a}#rdlab small{color:#ffcf7a}
@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121311222"></script>
+<script src="sim.js?v=121311260"></script>
 <script>
 {
 function main(){
@@ -394,7 +394,7 @@ function buildRoads(){nCap=0;nPier=0;
    for(const[a0,a1,pt,bk]of rg){if(T.side)strip(B.side,S,a0,a1,0,T.w+2*T.side,Y.side);strip(B.asph,S,a0,a1,0,T.w,Y.asph);if(pt>0&&pt<L){vquad(B.dark,S.at(pt),hw+T.side*0.5,0,5.6);vquad(B.conc,S.at(bk),hw+T.side+1.4,0,7.2);const q=S.at((pt+bk)/2);strip(B.conc,S,Math.min(pt,bk)-0.6,Math.max(pt,bk)+0.6,0,T.w+2*T.side+2.8,7.2)}}
    continue}
   if(T.side){const ma=net.mergeNode(s.a)?Math.min(L*0.45,30):0,mb=net.mergeNode(s.b)?Math.min(L*0.45,30):0;strip(B.side,S,s0+ma,s1-mb,0,T.w+2*T.side,yf(Y.side))}
-  strip(T.ped?B.side:T.hw?B.hasph:s.type==='gravel'?B.grav:B.asph,S,s0,s1,0,T.w,yf(T.ped?Y.side+0.04:Y.asph));
+  strip(T.ped?(T.gravelP?B.grav:B.side):T.hw?B.hasph:s.type==='gravel'?B.grav:B.asph,S,s0,s1,0,T.w,yf(T.ped?Y.side+0.04:Y.asph));
   if(!T.ped){const cw=T.side?4.5:0,m0=s0+(ra?cw:0),m1=s1-(rb?cw:0),y=yf(Y.mark),md=T.med||0,n2=T.lanes/2;
    if(s.type==='gravel'){}
    else if(!T.oneway){
@@ -404,6 +404,7 @@ function buildRoads(){nCap=0;nPier=0;
     if(T.lanes>=4){for(let k=1;k<n2;k++){dashed(B.white,S,m0,m1,k*3.6+md,0.15,4,6,y);dashed(B.white,S,m0,m1,-k*3.6-md,0.15,4,6,y)}strip(B.white,S,m0,m1,hw-0.5,0.15,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.15,y,3)}
     if(T.bus){const o=(n2-0.5)*3.6+md;strip(B.red,S,m0,m1,o,3.2,yf(Y.mark-0.01),3);strip(B.red,S,m0,m1,-o,3.2,yf(Y.mark-0.01),3)}
     if(T.bike){strip(B.bikeg,S,m0,m1,hw-0.9,1.6,y,3);strip(B.bikeg,S,m0,m1,-hw+0.9,1.6,y,3)}}
+   /* 草坪路：人行道中间一条草 */if(T.grass&&T.side&&!(lv>0))for(const sg of[1,-1])strip(B.green,S,m0,m1,sg*(hw+T.side*0.4),T.side*0.42,yf(Y.side+0.02),3);
    else{const n=T.lanes;for(let k=1;k<n;k++)dashed(B.white,S,m0,m1,(k-n/2)*3.6,0.15,4,6,y);if(T.hw||n>=3){strip(B.white,S,m0,m1,hw-0.5,0.2,y,3);strip(B.white,S,m0,m1,-hw+0.5,0.2,y,3)}
     for(let d=m0+12;d<m1-8;d+=s.len<90?18:45)for(let l=0;l<n;l++){const q=S.at(d);q.sv=d;arrow(B.white,q,(l+0.5-n/2)*3.6,y)}}
    if(T.side){for(const[on,a,b,nid]of[[ra,s0+0.8,s0+3.8,s.a],[rb,s1-3.8,s1-0.8,s.b]]){if(!on||noCW(nid))continue;for(let o=-hw+0.9;o<=hw-0.9;o+=1.4)strip(B.white,S,a,b,o,0.7,y,3)}}
@@ -820,7 +821,7 @@ function drawProps(){const PL=[],skip=new Set();for(const q of city.props){const
  for(const t in propGeo){const L=city.props.filter(q=>q.t===t&&!skip.has(q));for(let k=0;k<2;k++){const m=pool('prop'+t+k,propGeo[t][k],vehMat,Math.max(1,L.length));let n=0;for(const q of L)putI(m,n++,q.x,Math.max(0,height(q.x,q.z)),q.z,q.a,1,1,1,propCol[t][k]);doneI(m,n)}}}
 /* 行道树和路灯：沿着普通道路两边的人行道自动种树、立路灯（高速、匝道、高架不种） */
 let streetOn=true;try{streetOn=localStorage.getItem('tianji-street')!=='0'}catch(e){}
-function drawStreet(){const tr=[],lp=[];if(streetOn)for(const g of net.segs.values()){const T=RT[g.type];if(T.hw||g.type==='ramp'||g.lv||g.locked||!T.side||g.len<24)continue;const c=net.curveOf(g),n=Math.floor((g.len-16)/18);for(let i=0;i<=n;i++){const sd=8+i*18,t=sd/g.len;if(t>=1)break;const ea=net.nodes.get(g.a),eb=net.nodes.get(g.b),na=ea&&ea.segs.size>2?20:0,nb2=eb&&eb.segs.size>2?20:0;if(sd<na||g.len-sd<nb2)continue;const P=Bz.pt(c,t),tg=Bz.tan(c,t),nx=-tg.z,nz=tg.x,o=T.w/2+T.side*0.55;for(const sg of[1,-1]){const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(i%2===0)tr.push([x,z,(g.id*7+i)%5]);else if(i%4===1)lp.push([x,z,Math.atan2(nx*sg,nz*sg)])}}}
+function drawStreet(){const tr=[],lp=[];if(streetOn)for(const g of net.segs.values()){const T=RT[g.type];if(T.hw||g.type==='ramp'||g.lv||g.locked||!T.side||g.len<24)continue;const c=net.curveOf(g),stp=T.tree?11:18,n=Math.floor((g.len-16)/stp);for(let i=0;i<=n;i++){const sd=8+i*stp,t=sd/g.len;if(t>=1)break;const ea=net.nodes.get(g.a),eb=net.nodes.get(g.b),na=ea&&ea.segs.size>2?20:0,nb2=eb&&eb.segs.size>2?20:0;if(sd<na||g.len-sd<nb2)continue;const P=Bz.pt(c,t),tg=Bz.tan(c,t),nx=-tg.z,nz=tg.x,o=T.w/2+T.side*0.55;for(const sg of[1,-1]){const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(T.tree?i%4!==1:i%2===0)tr.push([x,z,(g.id*7+i)%5]);else if(i%4===1)lp.push([x,z,Math.atan2(nx*sg,nz*sg)])}}}
  const TC=['#4f8f3f','#5a9a45','#457f38','#62a04a','#3f7a34'],SL=[],STN=['tree_simple','tree_fat','tree_tall','tree_simple','tree_fat'];const tr2=[],lp2=[];
  for(const q of tr){const n='nat/'+STN[q[2]],M=km(n);if(M){const sc=6.2*(0.8+q[2]*0.06)/Math.max(0.8,M.h);SL.push([n,q[0],Math.max(0,height(q[0],q[1])),q[1],q[2]*1.3,sc])}else tr2.push(q)}
  const LM=km('road/light-curved');for(const q of lp){if(LM){SL.push(['road/light-curved',q[0],Math.max(0,height(q[0],q[1])),q[1],q[2]+LAMP_ROT,10.5])}else lp2.push(q)}
@@ -927,7 +928,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121311222';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121311260';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1966,7 +1967,7 @@ const had=load();if(!had)fresh();if(SIM.MAPC.id!=='island'||SIM.MAPC.theme!=='te
    第一块：选路面板、四种画法（直线 / 曲线 / 自由曲线 / 升级）、吸附（路口、路面、角度、长度、辅助线）。
    只用这一套，不和旧的修路代码混在一起。 */
 const RD=(()=>{
-const CATS=[['小路',['small','gravel','one','bike']],['中型路',['main','one3','busr','avenue']],['大型路',['big','exp','one4','tramr']],['高速',['hwy2','hwy','hwy4','ramp']],['步行',['path']],['立交环岛',['pf:diamond','pf:clover','pf:trumpet','pf:turbine','pf:stack','pf:overpass','pf:round_s','pf:round_l']]];
+const CATS=[['小路',['small','smallT','smallG','gravel','one','oneT','bike']],['中型路',['main','mainT','mainG','mainBike','busr','one3','avenue']],['大型路',['big','bigT','bigG','bigBus','exp','one4','tramr']],['高速',['hwy2','hwy','hwy4','ramp']],['步行',['path','gpath']],['立交环岛',['pf:diamond','pf:clover','pf:trumpet','pf:turbine','pf:stack','pf:overpass','pf:round_s','pf:round_l']]];
 const PFI={'pf:diamond':['菱形立交','十字路口变立交，匝道最少'],'pf:clover':['苜蓿叶立交','四个方向都不停车'],'pf:trumpet':['喇叭形立交','丁字路口用'],'pf:turbine':['涡轮立交','大流量高速交叉'],'pf:stack':['堆叠式立交','最省地的高速枢纽'],'pf:overpass':['分离式立交','只跨过去，不互通'],'pf:round_s':['小环岛','小路口，车逆时针绕'],'pf:round_l':['大环岛','大路口、三车道']};
 const MODES=[['straight','直线','<path d="M4 20 20 4"/>'],['curve','曲线','<path d="M4 20Q4 4 20 4"/>'],['free','自由','<path d="M3 18c4 0 5-12 9-12s5 12 9 12"/>'],['up','升级','<path d="M12 20V5M6 11l6-6 6 6"/>'],['move','改路','<circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7 17Q8 8 17 7"/><circle cx="10.5" cy="10.5" r="2.2" fill="currentColor"/>']];
 const S={type:'small',mode:'straight',snap:true,cat:0,A:null,C:null,B:null,dir:null,plan:null,drag:null,hover:null,guides:[],ang:null,dirty:0,t:0,h:0,cx:null,cy:null};
@@ -2112,7 +2113,7 @@ function frame(){const on=tool==='road';box.style.display=on?'':'none';if(!on)zE
 function angTo(){const R=S.plan;if(!R||!R.curves||!R.curves.length)return null;const ref=refDir();if(!ref)return null;const t=Bz.tan(R.curves[0],0);return Math.round(Math.acos(clamp(ref.x*t.x+ref.z*t.z,-1,1))/D2R)}
 
 /* ---------- 面板（像分区面板那样） ---------- */
-function swatch(k){const t=RT[k];const c=t.hw?'#6aa8ff':t.ped?'#c9b38a':k==='gravel'?'#a08d6e':t.oneway?'#ffb86b':'#d9dee4';return`<i style="background:${c};width:${Math.round(6+t.w/2)}px;height:12px;border-radius:2px"></i>`}
+function swatch(k){const t=RT[k];const c=t.hw?'#6aa8ff':t.ped?'#c9b38a':k==='gravel'||t.gravelP?'#a08d6e':t.tree?'#5a9a45':t.grass?'#8fc46a':t.oneway?'#ffb86b':'#d9dee4';return`<i style="background:${c};width:${Math.round(6+t.w/2)}px;height:12px;border-radius:2px"></i>`}
 function panel(){const P=$('#rsub');if(!P)return;
  $('#rcats').innerHTML=CATS.map(([n],i)=>`<button class="zb${i===S.cat?' on':''}" data-c="${i}">${n}</button>`).join('');
  $('#rtypes').innerHTML=CATS[S.cat][1].map(k=>{if(PFI[k])return`<button class="zb rtb${k===S.pf?' on':''}" data-k="${k}"><span>${PFI[k][0]}</span><small>${PFI[k][1]}</small></button>`;const t=RT[k];return`<button class="zb rtb${k===S.type&&!S.pf?' on':''}" data-k="${k}"><span>${swatch(k)}${t.n}</span><small>${t.d} · ¥${t.price}/米</small></button>`}).join('');

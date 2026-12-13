@@ -21,7 +21,17 @@ const RT={
  bike:{n:'自行车道路',d:'两车道 + 自行车道',w:11,side:2.5,lanes:2,oneway:false,price:35,minR:8,speed:40,bike:1},
  avenue:{n:'林荫大道',d:'四车道，中间绿化带',w:19,side:3,lanes:4,oneway:false,price:90,minR:16,speed:60,med:2},
  gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:6,speed:30},
- path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1}
+ path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1},
+ smallT:{n:'树荫小路',d:'双向两车道，两边种满树',w:8,side:3,lanes:2,oneway:false,price:32,minR:8,speed:40,tree:1},
+ smallG:{n:'草坪小路',d:'双向两车道，人行道带草坪',w:8,side:3,lanes:2,oneway:false,price:30,minR:8,speed:40,grass:1},
+ oneT:{n:'树荫单行道',d:'单向两车道，两边种满树',w:8,side:3,lanes:2,oneway:true,price:36,minR:8,speed:50,tree:1},
+ mainT:{n:'树荫主干道',d:'双向四车道，两边种满树',w:15,side:3.5,lanes:4,oneway:false,price:70,minR:14,speed:60,tree:1},
+ mainG:{n:'草坪主干道',d:'双向四车道，人行道带草坪',w:15,side:3.5,lanes:4,oneway:false,price:66,minR:14,speed:60,grass:1},
+ mainBike:{n:'主干道+自行车',d:'四车道 + 两边自行车道',w:18,side:3,lanes:4,oneway:false,price:70,minR:14,speed:60,bike:1},
+ bigT:{n:'树荫大道',d:'双向六车道，两边种满树',w:22,side:4,lanes:6,oneway:false,price:112,minR:20,speed:70,tree:1},
+ bigG:{n:'草坪大道',d:'双向六车道，人行道带草坪',w:22,side:4,lanes:6,oneway:false,price:108,minR:20,speed:70,grass:1},
+ bigBus:{n:'大道+公交道',d:'六车道，最外侧公交专用',w:22,side:3.5,lanes:6,oneway:false,price:110,minR:20,speed:70,bus:1},
+ gpath:{n:'碎石步道',d:'只给行人走，便宜',w:3,side:0,lanes:2,oneway:false,price:4,minR:4,speed:5,ped:1,gravelP:1}
 };
 const MINANG=15*Math.PI/180,PKEY=q=>String(Math.round(q[0]*10)/10)+','+String(Math.round(q[1]*10)/10);
 
