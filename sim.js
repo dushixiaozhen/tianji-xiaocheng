@@ -325,6 +325,7 @@ class Net{
    /* 主线直行 + 匝道：主线对齐不挪，匝道接在主路边外面做加速/减速车道；车道数相加的并线：两条并排 */if(nO>=nT&&nB<nT)return sg*(RT[trunk.type].w/2+RT[s.type].w/2);if(nB>=nT&&nO<nT)return 0;const W=Math.max(0,RT[trunk.type].w/2-RT[s.type].w/2-0.2);return sg*W}
   if(o.some(g=>RT[g.type].oneway))return 0;
   const d=this.outDir(sid,nid),d0=this.outDir(o[0].id,nid),d1=this.outDir(o[1].id,nid);if(d0.x*d1.x+d0.z*d1.z>-0.85)return 0;if(Math.max(d.x*d0.x+d.z*d0.z,d.x*d1.x+d.z*d1.z)<0.8)return 0;
+  /* 右侧通行：匝道要从主路行车方向的右边并进来/分出去；从左边接的当普通路口，不然会插到对向车道里 */{const dk=(d.x*d0.x+d.z*d0.z)<(d.x*d1.x+d.z*d1.z)?d0:d1,tr=s.b===nid?dk:{x:-dk.x,z:-dk.z};if(d.x*(-tr.z)+d.z*tr.x<=0)return 0}
   const tw=Math.min(RT[o[0].type].w,RT[o[1].type].w);return tw/2+RT[s.type].w/2}
  rampOK(sid,nid){return this.rampEnd(sid,nid)!==0}
  /* 并线/分岔点：三条路，其中两条几乎同方向（夹角小于约 37°），而且不是普通双向路十字交叉——车道直接接过去，不当路口，不等 */

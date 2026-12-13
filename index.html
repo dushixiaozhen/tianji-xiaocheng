@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121310555"></script>
+<script src="sim.js?v=121311155"></script>
 <script>
 {
 function main(){
@@ -927,7 +927,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121310555';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121311155';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -2199,7 +2199,7 @@ return{S,step,hit,grab,drag,drop,tap,hover,enter,leave,frame,tip,busy,reset,buil
 window.__RD=RD;
 
 /*RD-END*/
-updCam();afterChange(true);updUndo();setTool('view');window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__t={cam:camera,openMenu:k=>openMenu(k),get pools(){return pools},legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
+updCam();afterChange(true);updUndo();setTool('view');window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__scene=scene;window.__t={cam:camera,openMenu:k=>openMenu(k),get pools(){return pools},legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
 titleUI(had);
 /* 离开后城市继续发展：按离开的时间补算（每离开 1 分钟算半天，最多 180 天），补算时只算城市、不算路上的车 */
 let offOn=true;try{offOn=localStorage.getItem('tianji-offline')!=='0'}catch(e){}
