@@ -359,8 +359,11 @@ function wall2(gb,a,b,off,ta,tb,ba,bb){const na={x:-a.tz,z:a.tx},nb={x:-b.tz,z:b
 function vquad(gb,q,hw,y0,y1){const nx=-q.tz,nz=q.tx,p=[gb.vert(q.x+nx*hw,y0,q.z+nz*hw,q.tx,0,q.tz),gb.vert(q.x-nx*hw,y0,q.z-nz*hw,q.tx,0,q.tz),gb.vert(q.x+nx*hw,y1,q.z+nz*hw,q.tx,0,q.tz),gb.vert(q.x-nx*hw,y1,q.z-nz*hw,q.tx,0,q.tz)];gb.tri(p[0],p[1],p[2]);gb.tri(p[1],p[3],p[2])}
 /* 高架和隧道的高度 */
 const LVH=8,TUN=12;
-function nodeY(id){const nd=net.nodes.get(id);if(nd&&nd.h!=null)return nd.h;const l=net.nodeLv(id);return l>0?LVH*l:0}
-function segY(s,sv){if(!(s.lv>0))return 0;const na=net.nodes.get(s.a),nb=net.nodes.get(s.b);if((na&&na.h!=null)||(nb&&nb.h!=null)){const ya=nodeY(s.a),yb=nodeY(s.b);return ya+(yb-ya)*clamp(sv/(s.len||1),0,1)}const L=s.len||1,R=Math.min(RT[s.type].ped?14:60,L/2.2),f=d=>{const t=clamp(d/R,0,1);return t*t*(3-2*t)};const H=LVH*s.lv,ya=Math.min(H,nodeY(s.a)),yb=Math.min(H,nodeY(s.b));return Math.min(ya+(H-ya)*f(sv),yb+(H-yb)*f(L-sv))}
+function nodeY(id){const nd=net.nodes.get(id);const l=net.nodeLv(id);if(l===0)return nd&&nd.gy?nd.gy:0;if(nd&&nd.h!=null)return nd.h;return l>0?LVH*l:0}
+/* 地面的路也有高度：顺着山坡修的路，两头路口的地面高度之间连起来（平地上还是 0） */
+function hasG(s){if(s.lv)return false;const a=net.nodes.get(s.a),b=net.nodes.get(s.b);return!!((a&&a.gy)||(b&&b.gy))}
+function gY(s,sv){const a=net.nodes.get(s.a),b=net.nodes.get(s.b),ga=a&&a.gy||0,gb=b&&b.gy||0;if(!ga&&!gb)return 0;return ga+(gb-ga)*clamp(sv/(s.len||1),0,1)}
+function segY(s,sv){if(!(s.lv>0))return s.lv<0?0:gY(s,sv);const na=net.nodes.get(s.a),nb=net.nodes.get(s.b);if((na&&na.h!=null)||(nb&&nb.h!=null)){const ya=nodeY(s.a),yb=nodeY(s.b);return ya+(yb-ya)*clamp(sv/(s.len||1),0,1)}const L=s.len||1,R=Math.min(RT[s.type].ped?14:60,L/2.2),f=d=>{const t=clamp(d/R,0,1);return t*t*(3-2*t)};const H=LVH*s.lv,ya=Math.min(H,nodeY(s.a)),yb=Math.min(H,nodeY(s.b));return Math.min(ya+(H-ya)*f(sv),yb+(H-yb)*f(L-sv))}
 function hiddenAt(s,sv){if(s.lv!==-1)return false;const ga=net.nodeLv(s.a)!==-1,gb=net.nodeLv(s.b)!==-1;return!((ga&&sv<TUN)||(gb&&s.len-sv<TUN))}
 function arrow(gb,q,off,y){if(typeof y==='function')y=y(q.sv||0);const nx=-q.tz,nz=q.tx,cx=q.x+nx*off,cz=q.z+nz*off;
  const v=[[0,2.6],[-0.9,0.6],[-0.3,0.6],[-0.3,-2],[0.3,-2],[0.3,0.6],[0.9,0.6]].map(([l,f])=>gb.vert(cx+q.tx*f+nx*l,y,cz+q.tz*f+nz*l,0,1,0));
@@ -385,11 +388,18 @@ function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;
  /* 斜交路口不要做成一大片空地：半径最多是路宽的 1.4 倍左右，尖角那边用路沿圆弧收 */return Math.min(r,32,mh*1.4+3)}
 /* 跟天际线一样：桥墩不立在下面的路上，挪到路旁边再立 */
 function pierBlocked(q,s,spread){const my=s.lv||0;for(const g of net.segs.values()){if(g===s||(g.lv||0)>=my||g.lv<0)continue;const m=RT[g.type].w/2+RT[g.type].side+spread+1;if(q.x<g.bb.x0-m||q.x>g.bb.x1+m||q.z<g.bb.z0-m||q.z>g.bb.z1+m)continue;if(SIM.distPoly(q,g.poly).d<m)return true}return false}
+/* 修在山坡上的路：把路下面和两边的地铲平或填平到路的高度，跟天际线一样 */
+function flattenRoad(G){const cells=new Map();let hw=0;for(const g of(Array.isArray(G)?G:[G])){if(g.lv)continue;const T0=RT[g.type],c=net.curveOf(g),n=Math.max(4,Math.ceil(g.len/4));hw=Math.max(hw,T0.w/2+T0.side+2);const hw1=T0.w/2+T0.side+2;
+ for(let k=0;k<=n;k++){const hw=hw1;const t=k/n,P=SIM.Bz.pt(c,t),y=gY(g,g.len*t),i0=Math.floor((P.x-hw-14)/10),i1=Math.ceil((P.x+hw+14)/10),j0=Math.floor((P.z-hw-14)/10),j1=Math.ceil((P.z+hw+14)/10);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10,d=Math.hypot(x-P.x,z-P.z);if(d>hw+12)continue;const k2=i+','+j,o=cells.get(k2);if(!o)cells.set(k2,{x,z,y,d,lo:d<=hw+8?y:1e9});else{if(d<o.d){o.y=y;o.d=d}if(d<=hw+8)o.lo=Math.min(o.lo,y)}}}}
+ let ch=0,bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;for(const[k,o]of cells){const bh=SIM.baseH(o.x,o.z),cur=SIM.TERR.get(k)||0,now=bh+cur;if(bh<-1.2&&o.y<0.5)continue;
+  /* 路面那几格完全铲平；再往外慢慢过渡回原来的地形 */const inner=o.d<=hw+4,w=o.d<=hw?1:Math.max(0,1-(o.d-hw)/12),want=inner?Math.min(o.y,SIM.FLAT.has(k)?now+0.12:1e9)-0.15:now+(o.y-0.2-now)*w,nv=want-bh;if(inner&&!SIM.FLAT.has(k)){SIM.FLAT.add(k);ch++;bx0=Math.min(bx0,o.x);bx1=Math.max(bx1,o.x);bz0=Math.min(bz0,o.z);bz1=Math.max(bz1,o.z)}if(Math.abs(nv-cur)<0.05)continue;if(Math.abs(nv)<0.02)SIM.TERR.delete(k);else SIM.TERR.set(k,nv);ch++;bx0=Math.min(bx0,o.x);bx1=Math.max(bx1,o.x);bz0=Math.min(bz0,o.z);bz1=Math.max(bz1,o.z)}
+ if(ch)window.__reground(bx0-20,bz0-20,bx1+20,bz1+20,false);return ch}
 function buildRoads(){nCap=0;nPier=0;
  const B={};for(const k in mats)B[k]=new GB();let pc=0;const rad=new Map(),corn=new Map();const addC=(id,q,dx,dz,hw,sd)=>{const n={x:-dz,z:dx};let c=corn.get(id);if(!c)corn.set(id,c={a:[],s:[],arms:[]});c.arms.push({x:q.x,z:q.z,dx,dz,hw,sd});c.a.push([q.x+n.x*hw,q.z+n.z*hw],[q.x-n.x*hw,q.z-n.z*hw]);c.s.push([q.x+n.x*(hw+sd),q.z+n.z*(hw+sd)],[q.x-n.x*(hw+sd),q.z-n.z*(hw+sd)])};
  for(const nd of net.nodes.values())rad.set(nd.id,nodeRadius(nd));
  for(const s of net.segs.values()){const T=RT[s.type],S=offS(sampler(net.curveOf(s),s.len),s),L=S.L,ra=rad.get(s.a),rb=rad.get(s.b);
-  const s0=Math.min(ra,L*0.45),s1=L-Math.min(rb,L*0.45),hw=T.w/2,lv=s.lv||0,yf=lv>0?(b=>sv=>segY(s,sv)+b):(b=>b);
+  const s0=Math.min(ra,L*0.45),s1=L-Math.min(rb,L*0.45),hw=T.w/2,lv=s.lv||0,yf=lv>0||hasG(s)?(b=>sv=>segY(s,sv)+b):(b=>b);
   if(ra){const q=S.at(s0);addC(s.a,q,q.tx,q.tz,hw,T.side)}if(rb){const q=S.at(s1);addC(s.b,q,-q.tx,-q.tz,hw,T.side)}
   /* 匝道贴着主路的那段：中间铺满路面，不露出草地和人行道 */if((s.par&7)&&!(lv>0)){const fw=5.2;strip(B.asph,S,0,L,-(hw+fw/2-0.4),fw,Y.side+0.035)}
   if(lv===-1){const ga=net.nodeLv(s.a)!==-1,gb=net.nodeLv(s.b)!==-1,rg=[];if(ga)rg.push([s0,Math.min(s1,TUN),TUN,TUN+0.6]);if(gb)rg.push([Math.max(s0,L-TUN),s1,L-TUN,L-TUN-0.6]);
@@ -437,13 +447,13 @@ function buildRoads(){nCap=0;nPier=0;
  for(const nd of net.nodes.values()){if(nd.segs.size!==3)continue;for(const rid of nd.segs){const R=net.segs.get(rid);if(!R||RT[R.type].ped)continue;const W=net.rampEnd(rid,nd.id);if(!W)continue;{let tw=0;for(const id of nd.segs)if(id!==rid)tw=Math.max(tw,RT[net.segs.get(id).type].w);if(Math.abs(W)<tw/2-0.01)continue}const merge=R.b===nd.id,dR=net.outDir(rid,nd.id);
    let T=null,best=0.6;for(const id of nd.segs){if(id===rid)continue;const d=net.outDir(id,nd.id),c=-(d.x*dR.x+d.z*dR.z);if(c>best){best=c;T=net.segs.get(id)}}if(!T)continue;const TT=RT[T.type],S=offS(sampler(net.curveOf(T),T.len),T),L=S.L,fromA=T.a===nd.id;
    /* 方向：沿主路行驶方向的右边为正；匝道在哪边由 rampEnd 的正负决定 */const travelPlus=merge?fromA:!fromA,q0=S.at(fromA?0:L),sg=RT[R.type].oneway?(W>0?1:-1)*(travelPlus?1:-1):((-q0.tz)*dR.x+q0.tx*dR.z>=0?1:-1),lw=RT[R.type].oneway?Math.min(3.6,RT[R.type].w):RT[R.type].w,far=net.nodes.get(fromA?T.b:T.a),farJ=far&&[...far.segs].filter(id=>{const g=net.segs.get(id);return g&&g.type!=='ramp'}).length>=3;let La=Math.min(L*0.9,TT.hw?150:65);if(farJ)La=Math.min(La,L-28);if(La<12)continue;const tp=0.45,hw=TT.w/2,sd=TT.side;
-   const f=sv=>{const d=fromA?sv:L-sv;if(d<0||d>La)return 0;const u=d/La;return u<1-tp?1:1-sm((u-(1-tp))/tp)};const yAt=T.lv>0?(b=>sv=>segY(T,sv)+b):(b=>b),a0=fromA?0:L-La,a1=fromA?La:L;
+   const f=sv=>{const d=fromA?sv:L-sv;if(d<0||d>La)return 0;const u=d/La;return u<1-tp?1:1-sm((u-(1-tp))/tp)};const yAt=T.lv>0||hasG(T)?(b=>sv=>segY(T,sv)+b):(b=>b),a0=fromA?0:L-La,a1=fromA?La:L;
    vband(B.asph,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw-0.3,hw+lw*k]:[-hw-lw*k,-hw+0.3]},yAt(Y.asph+0.01),2);
    if(sd)vband(B.side,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw+lw*k,hw+lw*k+sd]:[-hw-lw*k-sd,-hw-lw*k]},yAt(Y.side+0.01),2);
    /* 车道分隔虚线（只在平行段），分岔处一小段实线 */const par0=fromA?4:L-La*(1-tp),par1=fromA?La*(1-tp):L-4;dashed(B.white,S,par0,par1,sg*(hw),0.15,3,4,yAt(Y.mark+0.01));if(RT[R.type].oneway)strip(B.white,S,fromA?0:L-6,fromA?6:L,sg*(hw+lw*0.5),0.12,yAt(Y.mark+0.01),3)}}
  /* 车道数变化：两段不同宽的路顺着接上时，在窄的那段上做一段平滑渐变，不再一下子宽一下子窄 */
  for(const nd of net.nodes.values()){if(nd.segs.size!==2)continue;const[i1,i2]=[...nd.segs],g1=net.segs.get(i1),g2=net.segs.get(i2);if(!g1||!g2||g1.lv===-1||g2.lv===-1)continue;const d1=net.outDir(i1,nd.id),d2=net.outDir(i2,nd.id);if(d1.x*d2.x+d1.z*d2.z>-0.82)continue;const w1=RT[g1.type].w,w2=RT[g2.type].w;if(Math.abs(w1-w2)<0.5)continue;
-  const nar=w1<w2?g1:g2,wid=nar===g1?g2:g1,Tn=RT[nar.type],Tw=RT[wid.type],S=offS(sampler(net.curveOf(nar),nar.len),nar),L=S.L,fromA=nar.a===nd.id,Lt=Math.min(L*0.6,Tn.hw||Tw.hw?60:30),dw=(Tw.w-Tn.w)/2,a0=fromA?0:L-Lt,a1=fromA?Lt:L,k=sv=>1-sm((fromA?sv:L-sv)/Lt),yAt=nar.lv>0?(b=>sv=>segY(nar,sv)+b):(b=>b),hn=Tn.w/2;
+  const nar=w1<w2?g1:g2,wid=nar===g1?g2:g1,Tn=RT[nar.type],Tw=RT[wid.type],S=offS(sampler(net.curveOf(nar),nar.len),nar),L=S.L,fromA=nar.a===nd.id,Lt=Math.min(L*0.6,Tn.hw||Tw.hw?60:30),dw=(Tw.w-Tn.w)/2,a0=fromA?0:L-Lt,a1=fromA?Lt:L,k=sv=>1-sm((fromA?sv:L-sv)/Lt),yAt=nar.lv>0||hasG(nar)?(b=>sv=>segY(nar,sv)+b):(b=>b),hn=Tn.w/2;
   for(const sg of[1,-1]){vband(B[Tw.hw?'hasph':'asph'],S,a0,a1,sv=>sg>0?[hn-0.2,hn+dw*k(sv)]:[-hn-dw*k(sv),-hn+0.2],yAt(Y.asph+0.005),2);if(Tw.side)vband(B.side,S,a0,a1,sv=>sg>0?[hn+dw*k(sv),hn+dw*k(sv)+Tw.side*k(sv)+Tn.side*(1-k(sv))]:[-hn-dw*k(sv)-Tw.side*k(sv)-Tn.side*(1-k(sv)),-hn-dw*k(sv)],yAt(Y.side+0.005),2)}}
  const fan=(gb,nd,pts,y)=>{pts.sort((p,q)=>Math.atan2(p[1]-nd.z,p[0]-nd.x)-Math.atan2(q[1]-nd.z,q[0]-nd.x));const c=gb.vert(nd.x,y,nd.z,0,1,0),f=gb.v;for(const p of pts)gb.vert(p[0],y,p[1],0,1,0);for(let k=0;k<pts.length;k++)gb.tri(c,f+k,f+(k+1)%pts.length)};
  for(const nd of net.nodes.values()){const ids=[...nd.segs];if(!ids.length)continue;let ah=0,sd=0,hwOnly=true;
@@ -455,7 +465,7 @@ function buildRoads(){nCap=0;nPier=0;
    for(let i=0;i<A.length&&A.length>=3;i++){const a=A[i],b=A[(i+1)%A.length],na={x:-a.dz,z:a.dx},nb={x:-b.dz,z:b.dx},da={x:a.dx,z:a.dz},db={x:b.dx,z:b.dz};
     const L2=[];for(const w of[0,1]){const ha=a.hw+(w?a.sd:0),hb=b.hw+(w?b.sd:0),P0={x:a.x+na.x*ha,z:a.z+na.z*ha},P1={x:b.x-nb.x*hb,z:b.z-nb.z*hb},m=arcPts(P0,da,P1,db,8);if(!w)c.a.push(...m);L2.push([[P0.x,P0.z],...m,[P1.x,P1.z]])}
      if(a.sd||b.sd){/* 拐角人行道：内外两条边按长度各取 12 个点连成一条带子，不再整块铺在路口上 */const rs=P=>{const d=[0];for(let i=1;i<P.length;i++)d.push(d[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=d[d.length-1]||1,o=[];for(let k=0;k<=12;k++){const t=T*k/12;let i=1;while(i<P.length-1&&d[i]<t)i++;const f=clamp((t-d[i-1])/((d[i]-d[i-1])||1),0,1);o.push([P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f])}return o};(c.rib=c.rib||[]).push([rs(L2[0]),rs(L2[1])])}}}
-  if(c&&rad.get(nd.id)){if(sd&&c.rib){const gb=B.side,y=Y.side+ny;for(const[I,O]of c.rib)for(let k=0;k<I.length-1;k++){const v=[I[k],O[k],O[k+1],I[k+1]].map(q=>gb.vert(q[0],y,q[1],0,1,0));gb.tri(v[0],v[1],v[2]);gb.tri(v[0],v[2],v[3]);gb.tri(v[0],v[2],v[1]);gb.tri(v[0],v[3],v[2])}}else if(sd)fan(B.side,nd,c.s,Y.side+ny);fan(hwOnly?B.hasph:B.asph,nd,c.a,Y.asph+ny);if(ny>2)fan(B.conc,nd,(sd?c.s:c.a).map(p=>p.slice()),ny-1)}
+  if(c&&rad.get(nd.id)){if(sd&&c.rib){const gb=B.side,y=Y.side+ny;for(const[I,O]of c.rib)for(let k=0;k<I.length-1;k++){const v=[I[k],O[k],O[k+1],I[k+1]].map(q=>gb.vert(q[0],y,q[1],0,1,0));gb.tri(v[0],v[1],v[2]);gb.tri(v[0],v[2],v[3]);gb.tri(v[0],v[2],v[1]);gb.tri(v[0],v[3],v[2])}}else if(sd)fan(B.side,nd,c.s,Y.side+ny);fan(hwOnly?B.hasph:B.asph,nd,c.a,Y.asph+ny);if(nl>0&&ny>2)fan(B.conc,nd,(sd?c.s:c.a).map(p=>p.slice()),ny-1)}
   else{const sp=splitOf(nd);if(sp&&sp.merge)continue;if(sp&&sp.tw){const tw=sp.tw,T0=RT[tw.type],d0=net.outDir(tw.id,nd.id),n0={x:-d0.z,z:d0.x},ed=[];for(const g of sp.ow){const S=sampler(net.curveOf(g),g.len),Ls=Math.min(28,S.L*0.9),q=S.at(g.a===nd.id?Ls:S.L-Ls),o=q.x-nd.x,oz=q.z-nd.z,sg=Math.sign(o*n0.x+oz*n0.z)||1,qn={x:-q.tz,z:q.tx},sg2=Math.sign(qn.x*n0.x+qn.z*n0.z)*sg||1,hw2=RT[g.type].w/2;ed.push({sg,p:[q.x+qn.x*hw2*sg2,q.z+qn.z*hw2*sg2],ps:[q.x+qn.x*(hw2+RT[g.type].side)*sg2,q.z+qn.z*(hw2+RT[g.type].side)*sg2]})}
     if(ed.length===2){const hw0=T0.w/2,s0=T0.side,P=ed.sort((a,b)=>a.sg-b.sg),quad=(gb,a,b,c,d,y)=>{const i=[a,b,c,d].map(p=>gb.vert(p[0],y,p[1],0,1,0));gb.tri(i[0],i[1],i[2]);gb.tri(i[0],i[2],i[3])};
      if(s0)quad(B.side,[nd.x-n0.x*(hw0+s0),nd.z-n0.z*(hw0+s0)],P[0].ps,P[1].ps,[nd.x+n0.x*(hw0+s0),nd.z+n0.z*(hw0+s0)],Y.side+ny-0.01);
@@ -874,7 +884,7 @@ function drawVehicles(){const T=city.traffic,vs=T.veh;let nc=0,nt=0;const park=[
  let nMod=0;const mdl=(n,x,y,z,a,sc,c)=>{if(!near||nMod>=140||Math.abs(x-cam.tx)>260||Math.abs(z-cam.tz)>260)return false;nMod++;const M=km('car/'+n);if(!M)return false;KL.push(['car/'+n,x,y-0.12,z,a+CAR_ROT,sc*0.78,sc*0.92,sc,c]);return true};
  for(const p of park){const big=p.k==='fire'||p.k==='garb'||p.k==='road';if(mdl(SVCM[p.k],p.x,0.22,p.z,p.a,big?1.9:1.75,SVCT[p.k]))continue;if(big)putI(tm,nt++,p.x,0.22,p.z,p.a,0.8,1,0.8,SVCC[p.k]);else putI(cm,nc++,p.x,0.22,p.z,p.a,1,1,1,SVCC[p.k])}
  const bm=pool('bus',busGeo,vehMat,vs.length),trm=pool('tram',tramGeo,vehMat,vs.length);let nb=0,ntr=0;
- for(const v of vs){const q=T.pos(v);if(!q)continue;let vy=0.22;const sg=net.segs.get(q.seg);if(sg&&sg.lv){const sv=q.u*sg.len;if(hiddenAt(sg,sv))continue;vy+=segY(sg,sv)}
+ for(const v of vs){const q=T.pos(v);if(!q)continue;let vy=0.22;const sg=net.segs.get(q.seg);if(sg&&sg.lv){const sv=q.u*sg.len;if(hiddenAt(sg,sv))continue;vy+=segY(sg,sv)}else if(sg&&hasG(sg))vy+=gY(sg,q.u*sg.len);
   if(v.type==='bus'){const L=city.lines.get(v.line);if(L&&L.kind==='tram'){const tn='train/train-tram-'+(['modern','classic','modern'][L.id%3]||'modern'),M=near&&km(tn);if(M){const dx=Math.sin(q.ang)*3.95,dz=Math.cos(q.ang)*3.95;KL.push([tn,q.x+dx,vy-0.1,q.z+dz,q.ang+TRAIN_ROT,2.6,2.8,2.9]);KL.push([tn,q.x-dx,vy-0.1,q.z-dz,q.ang+TRAIN_ROT+Math.PI,2.6,2.8,2.9])}else putI(trm,ntr++,q.x,vy,q.z,q.ang,1,1,1,L.color)}else putI(bm,nb++,q.x,vy,q.z,q.ang,1,1,1,L?L.color:'#3d7bd6');continue}
   if(v.type==='svc'){const big=v.kind==='fire'||v.kind==='garb'||v.kind==='road';if(mdl(SVCM[v.kind],q.x,vy,q.z,q.ang,big?1.9:1.75,v.emg&&(performance.now()/250|0)%2?'#ffb0b0':SVCT[v.kind]))continue;if(big)putI(tm,nt++,q.x,vy,q.z,q.ang,1,1,1,SVCC[v.kind]);else putI(cm,nc++,q.x,vy,q.z,q.ang,1,1,1,v.emg&&(performance.now()/250|0)%2?'#ffffff':SVCC[v.kind]);continue}
   if(v.type==='truck'){if(mdl(TRKM[v.col%TRKM.length],q.x,vy,q.z,q.ang,2.0))continue;putI(tm,nt++,q.x,vy,q.z,q.ang,1,1,1,v.cargo&&CARGOC[v.cargo]||TRKC[v.col%TRKC.length])}
@@ -890,7 +900,7 @@ function drawFlow(){flowMesh.visible=flowOn;if(!flowOn)return;const P=[],C=[],c=
  for(const s of net.segs.values()){const Tt=RT[s.type];if((s.locked&&s.len>1500)||s.lv===-1||Tt.ped)continue;const S=offS(sampler(net.curveOf(s),s.len),s),nb=Math.max(1,Math.ceil(S.L/BIN));
   for(let bi=0;bi<nb;bi++){const o=bins.get(s.id+'|'+bi),jf=o&&o.n>=3?o.w/o.n:0,slow=o&&o.n>=4&&o.r/o.n<0.35;if(jf>=0.5)c.copy(r);else if(jf>=0.25||slow)c.copy(y);else c.copy(g);
    const a0=bi*BIN,a1=Math.min(S.L,(bi+1)*BIN),m=Math.max(1,Math.ceil((a1-a0)/5));let pv=null;
-   for(let k=0;k<=m;k++){const q=S.at(a0+(a1-a0)*k/m),nx=-q.tz,nz=q.tx,w=Tt.w/2;const fy=0.65+(s.lv>0?segY(s,a0+(a1-a0)*k/m):0),A=[q.x+nx*w,fy,q.z+nz*w],Bq=[q.x-nx*w,fy,q.z-nz*w];
+   for(let k=0;k<=m;k++){const q=S.at(a0+(a1-a0)*k/m),nx=-q.tz,nz=q.tx,w=Tt.w/2;const fy=0.65+(s.lv>=0?segY(s,a0+(a1-a0)*k/m):0),A=[q.x+nx*w,fy,q.z+nz*w],Bq=[q.x-nx*w,fy,q.z-nz*w];
     if(pv){P.push(...pv[0],...pv[1],...A,...pv[1],...Bq,...A);for(let i=0;i<6;i++)C.push(c.r,c.g,c.b)}pv=[A,Bq]}}}
  const worst=[...city.traffic.nodeQ.entries()].filter(e=>e[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,4);
  for(const[id,q]of worst){const nd=net.nodes.get(id);if(!nd)continue;const R0=14+q*1.5,R1=R0+4,n=32;for(let k=0;k<n;k++){const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2,p=(r,a)=>[nd.x+Math.cos(a)*r,0.9,nd.z+Math.sin(a)*r];P.push(...p(R0,a0),...p(R1,a0),...p(R1,a1),...p(R0,a0),...p(R1,a1),...p(R0,a1));for(let i=0;i<6;i++)C.push(0.9,0.13,0.15)}}
@@ -1124,7 +1134,7 @@ function pnSnapAt(cx,cy,p){const pxm=(()=>{const a=pnScr(p.x,0,p.z),b=pnScr(p.x+
   if(hb&&hd<RT[hb.g.type].w/2*pxm+12){const{g,i,n}=hb,P=g.poly,t=i/n;if(t<0.1||t>0.9){const id=t<0.5?g.a:g.b,nd=net.nodes.get(id);return{node:id,x:nd.x,z:nd.z}}return{seg:g.id,t,x:P[i].x,z:P[i].z}}}
  let bn=null,bd=Infinity;for(const n of net.nodes.values()){if(!n.segs.size)continue;const d=Math.hypot(n.x-p.x,n.z-p.z)*pxm;let w=0;for(const id of n.segs){const g=net.segs.get(id);if(g)w=Math.max(w,RT[g.type].w/2)}if(d<Math.max(14,w*pxm)&&d<bd){bd=d;bn=n}}if(bn)return{node:bn.id,x:bn.x,z:bn.z};
  const s=snapD(p,0.5);if(s.seg){const g=net.segs.get(s.seg);if(Math.hypot(s.x-p.x,s.z-p.z)<=RT[g.type].w/2+RT[g.type].side+10/pxm)return s}return null}
-function pnLvOf(sn){if(!sn)return 0;if(sn.node)return Math.max(0,net.nodeLv(sn.node))?nodeY(sn.node):0;const g=net.segs.get(sn.seg);if(g&&g.lv>0){return segY(g,sn.t*g.len)}return 0}
+function pnLvOf(sn){if(!sn)return 0;if(sn.node)return net.nodeLv(sn.node)>=0?nodeY(sn.node):0;const g=net.segs.get(sn.seg);if(g&&g.lv>=0){return segY(g,sn.t*g.len)}return 0}
 function pnTap(e){const p=gp(e);if(!p)return;const sn=pnSnapAt(e.clientX,e.clientY,p);
  if(PN.ramp){const P=PN.pts;let sn2=sn;/* 匝道两头：离路口还有几米就接在路上，不要吸到路口中心 */if(sn&&sn.node){const nd=net.nodes.get(sn.node),d=Math.hypot(p.x-nd.x,p.z-nd.z);if(nd&&d>4){let bg=null,bd=1e9;for(const id of nd.segs){const g=net.segs.get(id);if(!g||g.type==='ramp')continue;const h=distPoly(p,g.poly);if(h.d<bd){bd=h.d;bg={g,h}}}if(bg&&bd<RT[bg.g.type].w/2+RT[bg.g.type].side+6){const t=clamp((bg.h.i+bg.h.f)/bg.g.pn,0.02,0.98),q=Bz.pt(net.curveOf(bg.g),t);sn2={seg:bg.g.id,t,x:q.x,z:q.z}}}}const sn0=sn;{const sn=sn2;if(P.length<2){if(!sn){chip('点在路上：匝道从那里冒出来（桥上也行）',true,true);return}
    /* 点一下就冒出一条往右拐的弯匝道，尾巴先悬空，拖到别的路上就接上 */const H={x:sn.x,z:sn.z,h:pnLvOf(sn),s:sn,lock:1};let t={x:1,z:0};if(sn.seg){const g=net.segs.get(sn.seg);if(g)t=Bz.tan(net.curveOf(g),clamp(sn.t??0.5,0,1))}else if(sn.node){const nd=net.nodes.get(sn.node);if(nd&&nd.segs.size)t=net.outDir([...nd.segs][0],nd.id)}
@@ -1241,10 +1251,10 @@ function pnChain(g){const segs=[g],seen=new Set([g.id]);const ext=(nodeId,from)=
  let start;{const f=order[0];if(order.length===1)start=g.a;else{const s2=order[1];start=(f.a===s2.a||f.a===s2.b)?f.b:f.a}}const nodes=[start];let cur=start;for(const sg of order){cur=sg.a===cur?sg.b:sg.a;nodes.push(cur)}return{segs:order,nodes}}
 function pnEditSeg(g){pnClear();const C=pnChain(g);PN.edit=g.id;PN._prevT=rtype;rtype=g.type;dualHw=false;skyW=false;
  const pts=[],poly=[];C.segs.forEach((sg,i)=>{const P=sg.a===C.nodes[i]?sg.poly:sg.poly.slice().reverse();for(let k=i?1:0;k<P.length;k++)poly.push({x:P[k].x,z:P[k].z,sg,sv:sg.a===C.nodes[i]?k/(P.length-1)*sg.len:(1-k/(P.length-1))*sg.len})});
- const d=[0];for(let k=1;k<poly.length;k++)d.push(d[k-1]+Math.hypot(poly[k].x-poly[k-1].x,poly[k].z-poly[k-1].z));const T=d[d.length-1]||1,nIn=clamp(Math.round(T/45),1,6),hAt=q=>q.sg.lv>0?segY(q.sg,q.sv):0;
- const A=net.nodes.get(C.nodes[0]),B=net.nodes.get(C.nodes[C.nodes.length-1]);pts.push({x:A.x,z:A.z,h:net.nodeLv(A.id)>0||C.segs[0].lv>0?nodeY(A.id):0,s:{node:A.id,x:A.x,z:A.z},lock:1});
+ const d=[0];for(let k=1;k<poly.length;k++)d.push(d[k-1]+Math.hypot(poly[k].x-poly[k-1].x,poly[k].z-poly[k-1].z));const T=d[d.length-1]||1,nIn=clamp(Math.round(T/45),1,6),hAt=q=>q.sg.lv>=0?segY(q.sg,q.sv):0;
+ const A=net.nodes.get(C.nodes[0]),B=net.nodes.get(C.nodes[C.nodes.length-1]);pts.push({x:A.x,z:A.z,h:nodeY(A.id),s:{node:A.id,x:A.x,z:A.z},lock:1});
  for(let k=1;k<=nIn;k++){const target=T*k/(nIn+1);let m=1;while(m<poly.length-1&&d[m]<target)m++;const q=poly[m];pts.push({x:q.x,z:q.z,h:Math.round(hAt(q)*10)/10,hm:1})}
- pts.push({x:B.x,z:B.z,h:net.nodeLv(B.id)>0||C.segs[C.segs.length-1].lv>0?nodeY(B.id):0,s:{node:B.id,x:B.x,z:B.z},lock:1});
+ pts.push({x:B.x,z:B.z,h:nodeY(B.id),s:{node:B.id,x:B.x,z:B.z},lock:1});
  if(pts.every(q=>!(q.h>0.3)))pts.forEach(q=>{q.h=0});PN.pts=pts;PN.sel=Math.floor(pts.length/2);
  /* 单向路（匝道）：整条变成能拖的匝道（头、尾、中间、两个小方块） */
  if(RT[g.type].oneway){const att=id=>{const nd=net.nodes.get(id);const o=[...nd.segs].map(x=>net.segs.get(x)).filter(h=>h&&!C.segs.includes(h));return o.find(h=>h.type!==g.type)||o[0]},ta=att(A.id),tb=att(B.id);if(ta){pts[0].s={node:A.id,seg:ta.id,t:ta.a===A.id?0:1,x:A.x,z:A.z};if(tb)pts[pts.length-1].s={node:B.id,seg:tb.id,t:tb.a===B.id?0:1,x:B.x,z:B.z};else pts[pts.length-1].s=null;const mid=pts[Math.floor(pts.length/2)];PN.pts=pts.length>2?[pts[0],mid,pts[pts.length-1]]:pts;PN.rt0=PN._prevT;PN.ramp='r';PN.L1=PN.L2=null;rgrp='ramp';PN.sel=-1}}
@@ -1352,7 +1362,7 @@ let namesAt=0;const namesBox=document.createElement('div');namesBox.id='rnames';
 function namesTick(now){if(now-namesAt<200)return;namesAt=now;const on=cam.dist<380&&!visiting;if(!on){if(namesBox.childElementCount)namesBox.innerHTML='';return}
  const r=renderer.domElement.getBoundingClientRect(),sp=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(camera);return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height,ok:v.z<1&&v.x>-1.05&&v.x<1.05&&v.y>-1.05&&v.y<1.05}};
  const R=cam.dist*1.4,best=new Map();for(const g of net.segs.values()){if(g.locked||g.lv<0||RT[g.type].ped||g.type==='ramp'||g.len<40)continue;const c=net.curveOf(g),M=SIM.Bz.pt(c,0.5);if(Math.abs(M.x-cam.tx)>R||Math.abs(M.z-cam.tz)>R)continue;const k=net.street?net.street(g):g.id,o=best.get(k);if(!o||g.len>o.len)best.set(k,g)}
- const out=[],placed=[];for(const g of best.values()){if(out.length>=40)break;const c=net.curveOf(g),M=SIM.Bz.pt(c,0.5),d=SIM.Bz.tan(c,0.5),y=(g.lv>0?segY(g,g.len/2):0)+0.3,a=sp(M.x,y,M.z),b=sp(M.x+d.x*10,y,M.z+d.z*10);if(!a.ok||placed.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<70))continue;placed.push(a);let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;out.push(`<span style="left:${a.x|0}px;top:${a.y|0}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(1)}deg)">${SIM.rname(g,net)}</span>`)}
+ const out=[],placed=[];for(const g of best.values()){if(out.length>=40)break;const c=net.curveOf(g),M=SIM.Bz.pt(c,0.5),d=SIM.Bz.tan(c,0.5),y=(g.lv>=0?segY(g,g.len/2):0)+0.3,a=sp(M.x,y,M.z),b=sp(M.x+d.x*10,y,M.z+d.z*10);if(!a.ok||placed.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<70))continue;placed.push(a);let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;out.push(`<span style="left:${a.x|0}px;top:${a.y|0}px;transform:translate(-50%,-50%) rotate(${ang.toFixed(1)}deg)">${SIM.rname(g,net)}</span>`)}
  const h=out.join('');if(namesBox._h!==h){namesBox._h=h;namesBox.innerHTML=h}}
 /* 交通路线（跟天际线一样）：点一段路，显示现在路上每辆车从哪来、到哪去的整条路线；线越粗车越多 */
 let routesG=null;function routesHide(){if(routesG){scene.remove(routesG);routesG.traverse(o=>{if(o.geometry)o.geometry.dispose()});routesG=null}}
@@ -1360,7 +1370,7 @@ function routesShow(g){routesHide();const V=city.traffic.veh.filter(v=>v.path&&v
  const cnt=new Map(),kind=new Map();for(const v of V){const k=v.type==='truck'?'truck':v.type==='svc'?'svc':v.type==='bus'||v.type==='tram'?'pt':'car';for(const st of v.path){cnt.set(st.seg,(cnt.get(st.seg)||0)+1);const m=kind.get(st.seg)||{};m[k]=(m[k]||0)+1;kind.set(st.seg,m)}}
  const COL={car:0x4da3ff,truck:0xff9f43,svc:0xff5d5d,pt:0x5ef08a};routesG=new THREE.Group();const mats={};for(const k in COL)mats[k]=new THREE.MeshBasicMaterial({color:COL[k],transparent:true,opacity:0.8,depthTest:false});
  for(const[id,n]of cnt){const s=net.segs.get(id);if(!s)continue;const m=kind.get(id),k=Object.keys(m).sort((a,b)=>m[b]-m[a])[0],c=net.curveOf(s),w=1.5+Math.min(9,n*0.8),N=Math.max(4,Math.ceil(s.len/6)),pos=[],idx=[];
-  for(let i=0;i<=N;i++){const t=i/N,P=SIM.Bz.pt(c,t),d=SIM.Bz.tan(c,t),y=(s.lv>0?segY(s,s.len*t):0)+1.2,b=pos.length/3;pos.push(P.x-d.z*w/2,y,P.z+d.x*w/2,P.x+d.z*w/2,y,P.z-d.x*w/2);if(i<N)idx.push(b,b+1,b+2,b+1,b+3,b+2)}
+  for(let i=0;i<=N;i++){const t=i/N,P=SIM.Bz.pt(c,t),d=SIM.Bz.tan(c,t),y=(s.lv>=0?segY(s,s.len*t):0)+1.2,b=pos.length/3;pos.push(P.x-d.z*w/2,y,P.z+d.x*w/2,P.x+d.z*w/2,y,P.z-d.x*w/2);if(i<N)idx.push(b,b+1,b+2,b+1,b+3,b+2)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);const mesh=new THREE.Mesh(geo,mats[k]);mesh.material.side=THREE.DoubleSide;mesh.renderOrder=996;routesG.add(mesh)}
  scene.add(routesG);const by={car:0,truck:0,svc:0,pt:0};for(const v of V)by[v.type==='truck'?'truck':v.type==='svc'?'svc':v.type==='bus'||v.type==='tram'?'pt':'car']++;
  toast(`这段路上 ${V.length} 辆车的路线：蓝色私家车 ${by.car}、橙色货车 ${by.truck}、红色服务车 ${by.svc}${by.pt?`、绿色公交 ${by.pt}`:''}；关掉面板就消失`)}
@@ -1720,7 +1730,7 @@ function walkTick(dt,now){if(cam.dist>900){drawPersons('walk2',[],320);return}co
  const want=walkSeg.length?Math.min(lowQ?120:320,Math.round(city.st.pop/8)+10):0;while(walkers.length<want)walkers.push(newWalker());if(walkers.length>want)walkers.length=want;
  const WL2=[];let n=0;
  for(const w of walkers){const a=T.arc.get(w.seg);if(!a){Object.assign(w,newWalker());continue}w.s+=w.d*w.v*dt;if(w.s<0||w.s>a.len){Object.assign(w,newWalker());continue}
-  const q=a.at(w.s),Tt=RT[a.type],o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.55)*w.side,g=net.segs.get(w.seg),wy=g&&g.lv>0?segY(g,w.s)+0.3:0.15;w.ph=(w.ph||0)+dt*w.v*1.6;if(w.sk==null)w.sk=Math.floor(Math.random()*3);if(w.av==null)w.av=Math.floor(Math.random()*997);WL2.push({x:q.x-q.tz*o,y:wy,z:q.z+q.tx*o,a:Math.atan2(q.tx*w.d,q.tz*w.d),c:w.c,ph:Math.floor(w.ph)%2,sk:w.sk,pf:w.ph,av:w.av});n++}
+  const q=a.at(w.s),Tt=RT[a.type],o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.55)*w.side,g=net.segs.get(w.seg),wy=g&&g.lv>0?segY(g,w.s)+0.3:g&&hasG(g)?gY(g,w.s)+0.15:0.15;w.ph=(w.ph||0)+dt*w.v*1.6;if(w.sk==null)w.sk=Math.floor(Math.random()*3);if(w.av==null)w.av=Math.floor(Math.random()*997);WL2.push({x:q.x-q.tz*o,y:wy,z:q.z+q.tx*o,a:Math.atan2(q.tx*w.d,q.tz*w.d),c:w.c,ph:Math.floor(w.ph)%2,sk:w.sk,pf:w.ph,av:w.av});n++}
  drawPersons('walk2',WL2,320)}
 /* 行人和骑车的人：在镜头附近的人行道和自行车道上走（只是画面，不影响模拟） */
 const WK=[];let wkT=performance.now();const bikeGeo=archGeo([B(-0.15,0.15,0.3,1.0,-0.9,0.9),B(-0.22,0.22,1.0,1.9,-0.25,0.25)]),SHIRT=['#e8423f','#2f7de1','#f2a71b','#2bb673','#f4f4f4','#9b59d0','#ff7aa8','#3a3d42'];
@@ -2009,9 +2019,11 @@ const T=()=>RT[S.type];
 /* 每种路的最大坡度（跟天际线一样：越快越宽的路坡越缓） */const GRADE=t=>t.ped?0.2:t===RT.ramp?0.1:t.hw?0.06:t.lanes>=8?0.07:t.lanes>=6?0.08:t.lanes>=4?0.1:0.14;
 const ground=s=>!(s.lv);
 /* ---------- 高度 ---------- */
-function nodeH(id){const nd=net.nodes.get(id);if(!nd)return 0;if(nd.h!=null)return nd.h;const l=net.nodeLv(id);return l>0?LVH*l:l<0?-TUN:0}
-function segH(g,t){if(g.lv>0)return net.sY(g,t*(g.len||1));if(g.lv<0)return -TUN;return 0}
-function hOf(q){if(!q)return 0;if(q.node)return nodeH(q.node);if(q.seg){const g=net.segs.get(q.seg);return g?segH(g,q.t):0}return q.h!=null?q.h:S.h}
+function nodeH(id){const nd=net.nodes.get(id);if(!nd)return 0;const l=net.nodeLv(id);if(l===0)return nd.gy||0;if(nd.h!=null)return nd.h;return l>0?LVH*l:l<0?-TUN:0}
+/* 地面高度（水面算 0）：路顺着它走 */
+const Gn=(x,z)=>Math.max(0,height(x,z));
+function segH(g,t){if(g.lv>0)return net.sY(g,t*(g.len||1));if(g.lv<0)return -TUN;const a=net.nodes.get(g.a),b=net.nodes.get(g.b),ga=a&&a.gy||0,gb=b&&b.gy||0;return ga+(gb-ga)*clamp(t,0,1)}
+function hOf(q){if(!q)return 0;if(q.node)return nodeH(q.node);if(q.seg){const g=net.segs.get(q.seg);return g?segH(g,q.t):0}return Gn(q.x,q.z)+(q.h!=null?q.h:S.h)}/* 空地上的点：高度是离地多高 */
 const vy=h=>Math.max(0,h);
 
 /* ---------- 吸附 ---------- */
@@ -2094,16 +2106,24 @@ const fr=q=>q.node?{node:q.node,x:q.x,z:q.z}:q.seg?{seg:q.seg,t:q.t,x:q.x,z:q.z}
 /* 按高度把路分成几段：地面 / 桥 / 隧道，两头之间匀速上坡下坡 */
 function pieces(cs){const L=cs.reduce((a,c)=>a+Bz.len(c),0),Bq=S.B||S.hover,hA=hOf(S.A),hB=hOf(Bq),fixB=!!(Bq&&(Bq.node||Bq.seg)),G=GRADE(T())*0.85;
  /* 两头都接在路上时，▲▼ 调的是中间的高度：先爬上去、中间保持、再降下来 */
- let hm=null;if(fixB){if(S.h>Math.max(hA,hB)+0.5)hm=S.h;else if(S.h<Math.min(hA,hB)-0.5)hm=S.h}
+ let hm=null;if(fixB&&S.A&&Bq){const ga=Gn(S.A.x,S.A.z),gb=Gn(Bq.x,Bq.z),up=Math.max(ga,gb)+S.h,dn=Math.min(ga,gb)+S.h;if(S.h>0&&up>Math.max(hA,hB)+0.5)hm=up;else if(S.h<0&&dn<Math.min(hA,hB)-0.5)hm=dn}
  /* 斜着从地面的路分出去（或并进来）时，先贴着那条路在地面走一段，离开了再爬坡，不悬在路上面 */
- const hold=(q,end)=>{if(!q||!(q.node||q.seg)||Math.abs(hOf(q))>=1)return 0;const c=end?cs[cs.length-1]:cs[0],t=Bz.tan(c,end?1:0);let m=0;
+ const hold=(q,end)=>{if(!q||!(q.node||q.seg)||Math.abs(hOf(q)-Gn(q.x,q.z))>=1)return 0;const c=end?cs[cs.length-1]:cs[0],t=Bz.tan(c,end?1:0);let m=0;
   if(q.seg){const g=net.segs.get(q.seg);if(!g||g.lv)return 0;const u=Bz.tan(net.curveOf(g),q.t);m=Math.abs(t.x*u.x+t.z*u.z)}else{const nd=net.nodes.get(q.node);if(!nd)return 0;for(const id of nd.segs){const g=net.segs.get(id);if(!g||g.lv)continue;const o=net.outDir(id,q.node);m=Math.max(m,Math.abs(t.x*o.x+t.z*o.z))}}
   if(m<=0.82)return 0;/* 贴着走到离开那条路为止 */const P0=end?cs[cs.length-1][2]:cs[0][0],u=end?{x:-t.x,z:-t.z}:t;let dk=u;if(q.seg){const g=net.segs.get(q.seg),w=Bz.tan(net.curveOf(g),q.t);dk=(w.x*u.x+w.z*u.z)>=0?w:{x:-w.x,z:-w.z}}
   let wmax=0;if(q.seg){const g=net.segs.get(q.seg);wmax=RT[g.type].w/2+RT[g.type].side}else{const nd=net.nodes.get(q.node);for(const id of nd.segs){const g=net.segs.get(id);wmax=Math.max(wmax,RT[g.type].w/2+RT[g.type].side)}}const need=wmax+T().w/2+T().side+1;
   const N=Math.max(20,Math.ceil(L/3));let best=0,bs=0;for(let i=1;i<=N;i++){const s=L*i/N;if(s>Math.min(140,L*0.6))return bs||Math.min(140,L*0.6);let acc=0,P=null;const tt=end?L-s:s;for(const c of cs){const l=Bz.len(c);if(acc+l>=tt){P=Bz.pt(c,(tt-acc)/l);break}acc+=l}if(!P)break;const lat=Math.abs((P.x-P0.x)*dk.z-(P.z-P0.z)*dk.x);if(lat>=need)return s;if(lat>best+0.01){best=lat;bs=s}else if(lat<best-2)return bs/* 开始往回拐了：从离主路最远的地方开始爬坡 */}return bs||Math.min(140,L*0.6)};
  const dA=hold(S.A,false),dB=hold(Bq,true),a0=dA,b0=Math.max(a0+1,L-dB),L2=b0-a0;
- const H=hm==null?(s=>hA+(hB-hA)*clamp((s-a0)/L2,0,1)):hm>0?(s=>Math.min(hm,hA+G*Math.max(0,s-a0),hB+G*Math.max(0,b0-s))):(s=>Math.max(hm,hA-G*Math.max(0,s-a0),hB-G*Math.max(0,b0-s)));
- const N=Math.max(16,Math.ceil(L/2)),cls=[];let mx=0;for(let i=0;i<=N;i++){const h=H(L*i/N);mx=Math.max(mx,Math.abs(h));cls.push(h>1?1:h<-1?-1:0)}
+ const ptAt=s=>{let acc=0;for(const c of cs){const l=Bz.len(c);if(acc+l>=s-1e-6)return Bz.pt(c,clamp((s-acc)/(l||1),0,1));acc+=l}const c=cs[cs.length-1];return c[2]};
+ const NS=Math.max(8,Math.ceil(L/4)),gs=[];for(let i=0;i<=NS;i++){const P=ptAt(L*i/NS);gs.push(Gn(P.x,P.z))}
+ const P0=cs[0][0],PL=cs[cs.length-1][2],gA=Gn(P0.x,P0.z),gB=Gn(PL.x,PL.z),flatG=gs.every(g=>g<0.05)&&gA<0.05&&gB<0.05;
+ /* 跟天际线一样：地面上修路，路贴着地形走（起伏稍微抹平一点），路下面的地自动铲平或填平 */
+ const fol=!flatG&&hm==null&&Math.abs(hA-gA)<1&&Math.abs(hB-gB)<1;let Hf=null,maxG=0;
+ if(fol){const W=Math.max(1,Math.round(12/(L/NS))),sm=gs.map((_,i)=>{let a=0,n=0;for(let k=Math.max(0,i-W);k<=Math.min(NS,i+W);k++){a+=gs[k];n++}return a/n}),e0=hA-sm[0],e1=hB-sm[NS];
+  Hf=sm.map((g,i)=>g+e0*(1-i/NS)+e1*(i/NS));const st=Math.max(1,Math.round(8/(L/NS)));for(let i=st;i<=NS;i+=1){const j=Math.max(0,i-st);maxG=Math.max(maxG,Math.abs(Hf[i]-Hf[j])/((i-j)*L/NS))}}
+ const Hfol=s=>{const x=clamp(s/L,0,1)*NS,i=Math.min(NS-1,Math.floor(x)),f=x-i;return Hf[i]*(1-f)+Hf[i+1]*f};
+ const H=fol?Hfol:hm==null?(s=>hA+(hB-hA)*clamp((s-a0)/L2,0,1)):hm>0?(s=>Math.min(hm,hA+G*Math.max(0,s-a0),hB+G*Math.max(0,b0-s))):(s=>Math.max(hm,hA-G*Math.max(0,s-a0),hB-G*Math.max(0,b0-s)));
+ const N=Math.max(16,Math.ceil(L/2)),cls=[];let mx=0;for(let i=0;i<=N;i++){const s1=L*i/N,P=ptAt(s1),h=fol?0:H(s1)-Gn(P.x,P.z);mx=Math.max(mx,Math.abs(h));cls.push(h>1?1:h<-1?-1:0)}
  let P;
  if(mx<1)P=[{curves:cs,lv:0,s0:0,s1:L}];
  else{/* 很短的贴地段并到旁边；长的贴地段（比如先贴着主路走的那段）留成地面路 */for(let i=0;i<=N;){if(cls[i]){i++;continue}let j=i;while(j<=N&&!cls[j])j++;if((j-i)*L/N<14){const v=i>0?cls[i-1]:j<=N?cls[j]:0;for(let k=i;k<j;k++)cls[k]=v}i=j}
@@ -2114,8 +2134,10 @@ function pieces(cs){const L=cs.reduce((a,c)=>a+Bz.len(c),0),Bq=S.B||S.hover,hA=h
  const free=q=>q&&!q.node&&!q.seg,STB=16;
  if(P[0].lv===-1&&Math.abs(hA)<1&&free(S.A)&&P[0].s1>STB*2.5){const R=cutCurves(P[0].curves,[STB]);P.splice(0,1,{curves:R[0],lv:0,s0:0,s1:STB},{curves:R[1],lv:-1,s0:STB,s1:P[0].s1})}
  const Z=P[P.length-1];if(Z.lv===-1&&Math.abs(hB)<1&&free(S.B||S.hover)&&Z.s1-Z.s0>STB*2.5){const R=cutCurves(Z.curves,[Z.s1-Z.s0-STB]);P.splice(P.length-1,1,{curves:R[0],lv:-1,s0:Z.s0,s1:Z.s1-STB},{curves:R[1],lv:0,s0:Z.s1-STB,s1:Z.s1})}
+ if(!flatG){const Q=[];for(const pc of P){const n=pc.lv===0?Math.floor((pc.s1-pc.s0)/30):0;let lo=1e9,hi=-1e9;for(let s1=pc.s0;s1<=pc.s1;s1+=4){const h=H(s1);lo=Math.min(lo,h);hi=Math.max(hi,h)}
+  if(n>=1&&hi-lo>0.4){const d=(pc.s1-pc.s0)/(n+1),cut=[];for(let k=1;k<=n;k++)cut.push(d*k);const R=cutCurves(pc.curves,cut);let a=pc.s0;for(const grp of R){const l=grp.reduce((x,c)=>x+Bz.len(c),0);Q.push({curves:grp,lv:0,s0:a,s1:a+l});a+=l}}else Q.push(pc)}P=Q}
  const smp=[];let acc=0;P.forEach((pc,pi)=>{for(const c of pc.curves){const l=Bz.len(c),n=clamp(Math.ceil(l/4),4,200),pts=Bz.poly(c,n);for(let i=0;i<=n;i++)smp.push({x:pts[i].x,z:pts[i].z,s:acc+l*i/n,lv:pc.lv,pi});acc+=l}});
- return{P,L,hA,hB,H,smp,hm,L2}}
+ return{P,L,hA,hB,H,smp,hm,L2,fol,maxG,flatG}}
 /* 和别的路交叉的地方 */
 function crossings(pr){const A=S.A,B=S.B||S.hover,sm=pr.smp,bb={x0:1e9,x1:-1e9,z0:1e9,z1:-1e9},out=[];for(const q of sm){bb.x0=Math.min(bb.x0,q.x);bb.x1=Math.max(bb.x1,q.x);bb.z0=Math.min(bb.z0,q.z);bb.z1=Math.max(bb.z1,q.z)}
  const hw=T().w/2+T().side;
@@ -2141,12 +2163,12 @@ function clash(pr,X){for(const x of X){const lv=pr.P[x.pi].lv,d=x.ours-x.gh;
   else if(Math.abs(d)<CLEAR)return d>0?(lv>0?'桥太低，会撞上下面的路：按 ▲ 再升高一点':'这里会撞上隧道'):(lv<0?'隧道太浅，会撞上上面的路：按 ▼ 再往下一点':'会撞上上面的桥：桥太低，或者把这条路降成隧道')}
  return null}
 /* 起点/终点接着的路口或路段可能已经被合并、拆掉、撤销了：按位置重新接上 */
-function fresh(k){const q=S[k];if(!q)return;if(q.node&&net.nodes.has(q.node))return;if(q.seg&&net.segs.has(q.seg))return;if(!q.node&&!q.seg)return;const h=hOf({x:q.x,z:q.z,h:S.h});let bn=null,bd=3;for(const nd of net.nodes.values()){const d=Math.hypot(nd.x-q.x,nd.z-q.z);if(d<bd){bd=d;bn=nd}}if(bn){S[k]={node:bn.id,x:bn.x,z:bn.z};return}const g=net.pick({x:q.x,z:q.z},2);if(g){let bt=0,bdd=Infinity;const c=net.curveOf(g);for(let i=0;i<=40;i++){const P=Bz.pt(c,i/40),d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bdd){bdd=d;bt=i/40}}const P=Bz.pt(c,bt);S[k]={seg:g.id,t:bt,x:P.x,z:P.z};return}S[k]={x:q.x,z:q.z,h}}
+function fresh(k){const q=S[k];if(!q)return;if(q.node&&net.nodes.has(q.node))return;if(q.seg&&net.segs.has(q.seg))return;if(!q.node&&!q.seg)return;const h=q.h!=null?q.h:S.h;let bn=null,bd=3;for(const nd of net.nodes.values()){const d=Math.hypot(nd.x-q.x,nd.z-q.z);if(d<bd){bd=d;bn=nd}}if(bn){S[k]={node:bn.id,x:bn.x,z:bn.z};return}const g=net.pick({x:q.x,z:q.z},2);if(g){let bt=0,bdd=Infinity;const c=net.curveOf(g);for(let i=0;i<=40;i++){const P=Bz.pt(c,i/40),d=Math.hypot(P.x-q.x,P.z-q.z);if(d<bdd){bdd=d;bt=i/40}}const P=Bz.pt(c,bt);S[k]={seg:g.id,t:bt,x:P.x,z:P.z};return}S[k]={x:q.x,z:q.z,h}}
 function plan(){fresh('A');fresh('B');fresh('hover');const cs=curves();if(!cs){S.plan=cs===null&&S.A&&(S.B||S.hover)&&S.mode==='free'?{ok:false,reason:'弯不过来：终点放到前面一点',curves:[],len:0,cost:0}:null;return}
  const pr=pieces(cs),XS=crossings(pr);levels(pr,XS);const R={ok:true,reason:'',curves:cs,prof:pr,pieces:pr.P,cost:0,len:0,hits:null};
- if(pr.hm==null&&Math.abs(pr.hB-pr.hA)/Math.max(1,pr.L2)>GRADE(T())){R.ok=false;R.reason=`坡太陡了（${T().n}最多 ${Math.round(GRADE(T())*100)}%）：把路拉长一点，或者高度差小一点`}
+ if(pr.hm==null&&(pr.fol?pr.maxG>GRADE(T())*1.15:Math.abs(pr.hB-pr.hA)/Math.max(1,pr.L2)>GRADE(T()))){R.ok=false;R.reason=`坡太陡了（${T().n}最多 ${Math.round(GRADE(T())*100)}%）：把路拉长一点，或者高度差小一点`}
  for(let i=0;R.ok&&i<pr.P.length;i++){const pc=pr.P[i],e=pc.curves[pc.curves.length-1][2],s0=pc.curves[0][0],a=i===0?fr(S.A):{x:s0.x,z:s0.z},b=i===pr.P.length-1?fr(S.B||S.hover):{x:e.x,z:e.z};
-  const q=net.planBuild(pc.curves,S.type,a,b,pc.lv,{branch:true});pc.q=q;if(!q.ok){R.ok=false;R.reason=q.reason;if(pr.P.length>1)R.reason=(pc.lv>0?'桥那段：':pc.lv<0?'隧道那段：':'')+R.reason}else{R.cost+=q.cost;R.len+=q.len}}
+  const q=net.planBuild(pc.curves,S.type,a,b,pc.lv,{branch:true,terrain:true});pc.q=q;if(!q.ok){R.ok=false;R.reason=q.reason;if(pr.P.length>1)R.reason=(pc.lv>0?'桥那段：':pc.lv<0?'隧道那段：':'')+R.reason}else{R.cost+=q.cost;R.len+=q.len}}
  if(!R.ok&&!/坡太陡/.test(R.reason)){const a=S.A,b=S.B||S.hover,on=q=>q.seg?[q.seg]:q.node?[...(net.nodes.get(q.node)||{segs:[]}).segs]:[],sa=on(a);if(sa.length&&on(b).some(id=>sa.includes(id)&&!(a.node&&b.node)))R.reason='起点和终点在同一条路上';else if(/夹角太小|方向几乎重合/.test(R.reason))R.reason='和旁边的路角度太小，把方向拉开一点';else if(/交叉的角度太小/.test(R.reason))R.reason='和别的路交叉的角度太小，拉开一点'}
  if(R.ok){const c=clash(pr,XS);if(c){R.ok=false;R.reason=c}}
  if(R.ok){const g=pr.P.filter(pc=>pc.lv===0).flatMap(pc=>pc.curves);const H=g.length?city.roadHits(g,S.type,0):{svc:[],bld:0};R.hits=H;if(H&&H.svc.length){R.ok=false;R.reason='被 '+H.svc.map(v=>SV[v.type].n).join('、')+' 挡住了'}}
@@ -2239,14 +2261,15 @@ function build(){fresh('A');fresh('B');const R0=S.plan;if(R0){plan();}const R=S.
  pushUndo();clearHits(R);const before=new Set(net.nodes.keys()),pr=R.prof,P=R.pieces;let prev=null,err=null;
  if(P.length===1)net.applyPlan(P[0].q);
  else for(let i=0;i<P.length;i++){const pc=P[i],e=pc.curves[pc.curves.length-1][2],a=i===0?fr(S.A):prev?{node:prev,x:net.nodes.get(prev).x,z:net.nodes.get(prev).z}:{x:pc.curves[0][0].x,z:pc.curves[0][0].z},b=i===P.length-1?fr(S.B||S.hover):{x:e.x,z:e.z};
-  const q=net.planBuild(pc.curves,S.type,a,b,pc.lv,{branch:true});if(!q.ok){err=q.reason;break}const b0=new Set(net.nodes.keys());net.applyPlan(q);let bd=3;prev=null;for(const nd of net.nodes.values())if(!b0.has(nd.id)){const d=Math.hypot(nd.x-e.x,nd.z-e.z);if(d<bd){bd=d;prev=nd.id}}}
+  const q=net.planBuild(pc.curves,S.type,a,b,pc.lv,{branch:true,terrain:true});if(!q.ok){err=q.reason;break}const b0=new Set(net.nodes.keys());net.applyPlan(q);let bd=3;prev=null;for(const nd of net.nodes.values())if(!b0.has(nd.id)){const d=Math.hypot(nd.x-e.x,nd.z-e.z);if(d<bd){bd=d;prev=nd.id}}}
  /* 新路口的高度按坡度算 */
- for(const nd of net.nodes.values()){if(before.has(nd.id))continue;const l=net.nodeLv(nd.id);if(!l){delete nd.h;continue}let bs=null,bd=Infinity;for(const q of pr.smp){const d=(q.x-nd.x)**2+(q.z-nd.z)**2;if(d<bd){bd=d;bs=q}}const h=bs?pr.H(bs.s):0;nd.h=l>0?Math.max(0.5,h):Math.min(-0.5,h)}
+ for(const nd of net.nodes.values()){if(before.has(nd.id))continue;const l=net.nodeLv(nd.id);let bs=null,bd=Infinity;for(const q of pr.smp){const d=(q.x-nd.x)**2+(q.z-nd.z)**2;if(d<bd){bd=d;bs=q}}const h=bs?pr.H(bs.s):0;if(!l){delete nd.h;if(!pr.flatG&&Math.abs(h)>0.05)nd.gy=+h.toFixed(2);else delete nd.gy;continue}nd.h=l>0?Math.max(0.5,h):Math.min(-0.5,h)}
+ /* 路下面的地铲平/填平 */if(!pr.flatG){const ng=[];for(const g of net.segs.values())if(!g.lv&&(!before.has(g.a)||!before.has(g.b))&&hasG(g))ng.push(g);const n=ng.length?flattenRoad(ng):0;if(n){city.regen&&city.regen();if(typeof updateTrees==='function')updateTrees()}}
  city.money-=R.cost;afterChange(false,true);try{autoBack()}catch(e){}
  if(err)toast('有一段没修成：'+err,true);else toast(`修好 ${T().n} ${fmt(R.len)} 米，接着点下一个点可以继续修`);
  const last=R.curves[R.curves.length-1],end=last[2],hE=pr.hB;let en=null,ed=Infinity;for(const nd of net.nodes.values()){const d=Math.hypot(nd.x-end.x,nd.z-end.z);if(d>2)continue;const sc=d+Math.abs(nodeH(nd.id)-hE)*0.1;if(sc<ed){ed=sc;en=nd.id}}
  if(S.kit){S.A=S.B=S.C=S.hover=null;S.plan=null;S.guides=[];render();return}
- S.A=en?{node:en,x:net.nodes.get(en).x,z:net.nodes.get(en).z}:{x:end.x,z:end.z,h:hE};S.dir=Bz.tan(last,1);S._chain=true;S.B=null;S.C=null;S.hover=null;S.plan=null;S.guides=[];render()}
+ S.A=en?{node:en,x:net.nodes.get(en).x,z:net.nodes.get(en).z}:{x:end.x,z:end.z,h:hE-Gn(end.x,end.z)};S.dir=Bz.tan(last,1);S._chain=true;S.B=null;S.C=null;S.hover=null;S.plan=null;S.guides=[];render()}
 /* 升级：像天际线那样按住沿着路拖，一次换好几段 */
 function upDrag(p){S.dmv=1;const sn=roadSnap(p,pxm(p));if(sn&&sn.seg){const g=net.segs.get(sn.seg);if(g&&!g.locked)S.upSet.add(sn.seg)}else if(sn&&sn.node){}const L=[...S.upSet].map(id=>net.segs.get(id)).filter(g=>g&&g.type!==S.type);let c=0;for(const g of L)c+=Math.round(g.len*T().price*0.6);S.upCost=c;setGhost(L.map(g=>net.curveOf(g)),T().w+2*T().side+1,c<=city.money?'#5ef08a':'#ff4d4d');const lab=$('#rdlab'),q=scr(p.x,0.5,p.z);lab.style.display='';lab.style.left=q.x+'px';lab.style.top=q.y+'px';lab.innerHTML=`<b>换成${T().n}</b> · ${L.length} 段 · ¥${fmt(c)}`}
 function upDrop(){const L=[...(S.upSet||[])].map(id=>net.segs.get(id)).filter(g=>g&&!g.locked);clearGhost();$('#rdlab').style.display='none';
