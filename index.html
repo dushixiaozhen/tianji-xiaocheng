@@ -28,7 +28,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 <style>/*修路功能已拿掉，等重新设计*/html body #rleft,html body #rbar,html body #rmore,html body #jmenu,html body #sub,html body #xb,html body #flab,html body #undoPt,html body #offerEd,html body #delEd,html body #flipR{display:none!important}</style><style>
 #rsub .rtb{flex-direction:column;gap:2px;align-items:flex-start;padding:0 10px}#rsub .rtb span{display:flex;align-items:center;gap:7px}#rsub .rtb small{font-size:11px;font-weight:400;color:#9fb0bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-html body #rsub #rcats{grid-template-columns:repeat(5,minmax(0,1fr))!important}html body #rsub #rtypes{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #rsub #rmodes{grid-template-columns:repeat(4,minmax(0,1fr))!important}html body #rsub #ropts{grid-template-columns:1fr!important}html body #rsub .zb{height:36px!important;font-size:12px!important;padding:0 4px!important}html body #rsub .rtb{height:50px!important;padding:0 8px!important}html body #rsub #rmodes .zb{gap:3px;white-space:nowrap;font-size:11.5px!important}html body #rsub #rmodes svg{flex:none;width:15px;height:15px}
+html body #rsub #rcats{grid-template-columns:repeat(5,minmax(0,1fr))!important}html body #rsub #rtypes{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #rsub #rmodes{grid-template-columns:repeat(5,minmax(0,1fr))!important}html body #rsub #rmodes .zb{flex-direction:column;height:46px!important;gap:2px!important}#rdh i[data-h=M]{background:#7fd3ff;width:26px;height:26px;margin:-13px 0 0 -13px}#rdh i[data-h=NA],#rdh i[data-h=NB]{background:#ffd166}html body #rsub #ropts{grid-template-columns:1fr!important}html body #rsub .zb{height:36px!important;font-size:12px!important;padding:0 4px!important}html body #rsub .rtb{height:50px!important;padding:0 8px!important}html body #rsub #rmodes .zb{gap:3px;white-space:nowrap;font-size:11.5px!important}html body #rsub #rmodes svg{flex:none;width:15px;height:15px}
 #rdh i{position:fixed;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none;z-index:8}
 #rdh i[data-h=A]{background:#5ef08a}#rdh i[data-h=C]{background:#7fd3ff}#rdh i[data-h=B]{background:#ffd166}
 #rdlab{position:fixed;transform:translate(18px,-120%);background:rgba(20,28,38,.9);color:#fff;padding:5px 9px;border-radius:9px;font-size:13px;line-height:1.35;pointer-events:none;white-space:nowrap;z-index:8}#rdlab .bad{color:#ff8a8a}#rdlab small{color:#ffcf7a}
@@ -215,7 +215,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=121310505"></script>
+<script src="sim.js?v=121310555"></script>
 <script>
 {
 function main(){
@@ -927,7 +927,7 @@ function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFro
 function panBy(x0,y0,x1,y1){const a=groundAt(x0,y0),b=groundAt(x1,y1);if(!a||!b)return;cam.tx+=a.x-b.x;cam.tz+=a.z-b.z;updCam()}
 
 /* ================= 界面 ================= */
-let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121310505';
+let tool='view',rtype='small',dmode='straight',rlv=0,dualHw=false;const VER='121310555';
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 /* 声音：程序生成，不用音频文件 */
 let sndOn=true;try{sndOn=localStorage.getItem('tianji-snd')!=='0'}catch(e){}let AC=null,amb=null;
@@ -1967,7 +1967,7 @@ const had=load();if(!had)fresh();if(SIM.MAPC.id!=='island'||SIM.MAPC.theme!=='te
    只用这一套，不和旧的修路代码混在一起。 */
 const RD=(()=>{
 const CATS=[['小路',['small','gravel','one','bike']],['中型路',['main','one3','busr','avenue']],['大型路',['big','exp','one4','tramr']],['高速',['hwy2','hwy','hwy4','ramp']],['步行',['path']]];
-const MODES=[['straight','直线','<path d="M4 20 20 4"/>'],['curve','曲线','<path d="M4 20Q4 4 20 4"/>'],['free','自由曲线','<path d="M3 18c4 0 5-12 9-12s5 12 9 12"/>'],['up','升级','<path d="M12 20V5M6 11l6-6 6 6"/>']];
+const MODES=[['straight','直线','<path d="M4 20 20 4"/>'],['curve','曲线','<path d="M4 20Q4 4 20 4"/>'],['free','自由','<path d="M3 18c4 0 5-12 9-12s5 12 9 12"/>'],['up','升级','<path d="M12 20V5M6 11l6-6 6 6"/>'],['move','改路','<circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7 17Q8 8 17 7"/><circle cx="10.5" cy="10.5" r="2.2" fill="currentColor"/>']];
 const S={type:'small',mode:'straight',snap:true,cat:0,A:null,C:null,B:null,dir:null,plan:null,drag:null,hover:null,guides:[],ang:null,dirty:0,t:0,h:0,cx:null,cy:null};
 const HSTEP=4,HMIN=-24,HMAX=40,CLEAR=6;
 try{const o=JSON.parse(localStorage.getItem('tianji-rd')||'{}');if(RT[o.type])S.type=o.type;if(MODES.some(m=>m[0]===o.mode))S.mode=o.mode;if(o.snap===false)S.snap=false}catch(e){}
@@ -2077,10 +2077,12 @@ function drawGuides(){if(gl){scene.remove(gl);gl.geometry.dispose();gl=null}cons
 const gmesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x5ef08a,transparent:true,opacity:0.55,depthTest:false,side:THREE.DoubleSide}));gmesh.renderOrder=998;gmesh.visible=false;scene.add(gmesh);
 const gpil=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.7,depthTest:false}));gpil.renderOrder=998;gpil.visible=false;scene.add(gpil);
 /* 预览：按真实高度画出来，桥下画白线到地面，隧道用紫色 */
-function ghost(R,w){if(!R||!R.curves||!R.curves.length||!R.prof){gmesh.visible=gpil.visible=false;return}const pr=R.prof,pos=[],idx=[],pil=[];let acc=0,lastP=-99;
- for(const c of R.curves){const l=Bz.len(c),n=clamp(Math.ceil(l/3),4,240);for(let i=0;i<=n;i++){const t=i/n,P=Bz.pt(c,t),d=Bz.tan(c,t),s=acc+l*i/n,h=pr.H(s),y=vy(h)+0.7,nx=-d.z*w/2,nz=d.x*w/2,b=pos.length/3;pos.push(P.x+nx,y,P.z+nz,P.x-nx,y,P.z-nz);if(i<n)idx.push(b,b+1,b+2,b+1,b+3,b+2);if(h>1.5&&s-lastP>16){pil.push(P.x,0,P.z,P.x,y,P.z);lastP=s}}acc+=l}
+function ghost(R,w){if(!R||!R.curves||!R.curves.length||!R.prof){gmesh.visible=gpil.visible=false;return}const pr=R.prof;let acc=0;const items=R.curves.map(c=>{const a0=acc,l=Bz.len(c);acc+=l;return{c,H:t=>pr.H(a0+l*t),w}});
+ ghostItems(items,!R.ok?0xff4d4d:(pr.hA<-0.3||pr.hB<-0.3)?0xb58cff:0x5ef08a)}
+function ghostItems(items,col){const pos=[],idx=[],pil=[];let lastP=-99,acc=0;
+ for(const it of items){const c=it.c,w=it.w,l=Bz.len(c),n=clamp(Math.ceil(l/3),4,240);for(let i=0;i<=n;i++){const t=i/n,P=Bz.pt(c,t),d=Bz.tan(c,t),s=acc+l*i/n,h=it.H(t),y=vy(h)+0.7,nx=-d.z*w/2,nz=d.x*w/2,b=pos.length/3;pos.push(P.x+nx,y,P.z+nz,P.x-nx,y,P.z-nz);if(i<n)idx.push(b,b+1,b+2,b+1,b+3,b+2);if(h>1.5&&s-lastP>16){pil.push(P.x,0,P.z,P.x,y,P.z);lastP=s}}acc+=l}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);gmesh.geometry.dispose();gmesh.geometry=g;
- gmesh.material.color.set(!R.ok?0xff4d4d:(pr.hA<-0.3||pr.hB<-0.3)?0xb58cff:0x5ef08a);gmesh.visible=true;
+ gmesh.material.color.set(col);gmesh.visible=true;
  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pil,3));gpil.geometry.dispose();gpil.geometry=q;gpil.visible=pil.length>0}
 function render(){const R=S.plan,t=T(),w=t.w+2*t.side+0.6,mk=[];
  for(const q of[S.A,S.B||S.hover])if(q&&(q.node||q.seg)&&hOf(q)<=0.3&&hOf(q)>=-0.3)mk.push({x:q.x,z:q.z,r:Math.max(4,t.w/2+2)});
@@ -2090,7 +2092,7 @@ function upd(){plan();render()}
 
 /* ---------- 屏幕上的圆点、长度标签、按钮 ---------- */
 const box=document.createElement('div');box.id='rdh';document.body.appendChild(box);
-box.innerHTML='<i data-h="A"></i><i data-h="C"></i><i data-h="B"></i><div id="rdlab"></div>';
+box.innerHTML='<i data-h="A"></i><i data-h="C"></i><i data-h="B"></i><i data-h="M"></i><i data-h="NA"></i><i data-h="NB"></i><div id="rdlab"></div>';
 const zEl=document.createElement('div');zEl.id='rdz';zEl.innerHTML='<button data-z="-1" class="pn">▼</button><b id="rdzv" class="pn">地面</b><button data-z="1" class="pn">▲</button>';document.body.appendChild(zEl);
 zEl.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)step(+b.dataset.z)});
 function step(k){const n=clamp(S.h+k*HSTEP,HMIN,HMAX);if(n===S.h)return;S.h=n;toast(n===0?'高度：地面':n>0?`高度：+${n} 米（桥）`:`高度：${n} 米（隧道）`);if(S.A)upd();else frame()}
@@ -2098,7 +2100,7 @@ addEventListener('keydown',e=>{if(tool!=='road')return;if(e.key==='PageUp'){step
 const act=document.createElement('div');act.id='rdact';act.innerHTML='<button id="rdX" class="pn">✕ 取消</button><button id="rdOK" class="pn">✓ 修建</button>';document.body.appendChild(act);
 function frame(){const on=tool==='road';box.style.display=on?'':'none';if(!on)zEl.style.display='none';act.style.display=on&&S.A&&S.mode!=='up'?'flex':'none';if(!on)return;
  for(const k of['A','C','B']){const el=box.querySelector(`[data-h=${k}]`),q=S[k];if(!q){el.style.display='none';continue}const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.hover||S.A))/2:hOf(q))+0.5,q.z);el.style.display=s.ok?'':'none';el.style.left=s.x+'px';el.style.top=s.y+'px'}
- zEl.style.display=S.mode!=='up'?'flex':'none';$('#rdzv').textContent=S.h===0?'地面':S.h>0?`+${S.h} 米 桥`:`${S.h} 米 隧道`;
+ mvFrame();zEl.style.display=S.mode!=='up'&&S.mode!=='move'?'flex':'none';$('#rdzv').textContent=S.h===0?'地面':S.h>0?`+${S.h} 米 桥`:`${S.h} 米 隧道`;
  const lab=$('#rdlab'),R=S.plan,E=S.B||S.hover;if(!R||!E){lab.style.display='none'}else{const s=scr(E.x,vy(hOf(E))+0.5,E.z);lab.style.display=s.ok?'':'none';lab.style.left=s.x+'px';lab.style.top=s.y+'px';
   if(!R.ok)lab.innerHTML=`<b class="bad">${R.reason||'不能修'}</b>`;else{const rel=angTo();const hb=Math.round(hOf(E)),ha=Math.round(hOf(S.A));lab.innerHTML=`<b>${fmt(R.len)} 米</b>${rel!=null?` · ${rel}°`:''} · ¥${fmt(R.cost)}${ha||hb?`<br>高度 ${ha} → ${hb} 米${R.pieces&&R.pieces.some(p=>p.lv>0)?'（桥）':R.pieces&&R.pieces.some(p=>p.lv<0)?'（隧道）':''}`:''}${R.hits&&R.hits.bld?`<br><small>会拆掉 ${R.hits.bld} 栋房子</small>`:''}`}}
  $('#rdOK').disabled=!(R&&R.ok)}
@@ -2114,7 +2116,7 @@ function panel(){const P=$('#rsub');if(!P)return;
  $('#ropts').innerHTML=`<button class="zb${S.snap?' on':''}" data-s="1">🧲 吸附：${S.snap?'开':'关'}</button>`}
 function foldTxt(){return'已选：'+T().n+' · '+MODES.find(m=>m[0]===S.mode)[1]}
 function bar(){}
-function setMode(m){if(m===S.mode)return;const keepA=S.A&&!S.B?S.A:null;S.mode=m;keep();S.C=null;S.B=null;S.hover=null;if(m==='up'){S.A=null;S.dir=null}else S.A=keepA;upd();panel()}
+function setMode(m){if(m===S.mode)return;mvClear();const keepA=S.A&&!S.B?S.A:null;S.mode=m;keep();S.C=null;S.B=null;S.hover=null;if(m==='up'){S.A=null;S.dir=null}else S.A=keepA;upd();panel()}
 function bind(){const P=$('#rsub');if(!P||P._b)return;P._b=1;
  P.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c!=null){S.cat=+b.dataset.c;panel();return}
@@ -2124,7 +2126,7 @@ function bind(){const P=$('#rsub');if(!P||P._b)return;P._b=1;
  $('#rdX').onclick=()=>{reset();tipUpd()};$('#rdOK').onclick=()=>build()}
 
 /* ---------- 点、拖、修 ---------- */
-function hit(cx,cy){if(tool!=='road')return null;let best=null,bd=30;for(const k of['B','C','A']){const q=S[k];if(!q)continue;const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.A))/2:hOf(q))+0.5,q.z);if(!s.ok)continue;const d=Math.hypot(s.x-cx,s.y-cy);if(d<bd){bd=d;best=k}}return best}
+function hit(cx,cy){if(tool!=='road')return null;if(S.mode==='move')return mvHit(cx,cy);let best=null,bd=30;for(const k of['B','C','A']){const q=S[k];if(!q)continue;const s=scr(q.x,vy(k==='C'?(hOf(S.A)+hOf(S.B||S.A))/2:hOf(q))+0.5,q.z);if(!s.ok)continue;const d=Math.hypot(s.x-cx,s.y-cy);if(d<bd){bd=d;best=k}}return best}
 function grab(k){S.drag=k;S.dmv=0}
 function placeFor(k,p){const r=placeFor0(k,p);if(k==='A'&&!r.node&&!r.seg)r.h=S.h;return r}
 function placeFor0(k,p){/* 起点：只吸附路；方向点：从起点量角度；终点：从起点（曲线模式从方向点）量角度 */
@@ -2132,10 +2134,11 @@ function placeFor0(k,p){/* 起点：只吸附路；方向点：从起点量角�
  if(k==='C'){const a=snapPt(p,S.A,refDir());return{x:a.x,z:a.z}}
  const from=S.mode==='curve'&&S.C?S.C:S.A,ref=S.mode==='curve'&&S.C?{x:(S.C.x-S.A.x)/(Math.hypot(S.C.x-S.A.x,S.C.z-S.A.z)||1),z:(S.C.z-S.A.z)/(Math.hypot(S.C.x-S.A.x,S.C.z-S.A.z)||1)}:refDir();
  return snapPt(p,S.mode==='free'&&S.dir?null:from,ref)}
-function drag(e){const k=S.drag;if(!k)return;const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;S.dmv=1;S[k]=placeFor(k,p);if(k==='A'&&!S._chain)S.dir=endDir(S.A);const now=performance.now();if(now-S.t>60){S.t=now;upd()}else{render()}}
-function drop(){if(!S.drag)return;S.drag=null;S.guides=[];upd()}
+function drag(e){const k=S.drag;if(!k)return;const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;if(S.mode==='move'){mvDrag(p);return}S.dmv=1;S[k]=placeFor(k,p);if(k==='A'&&!S._chain)S.dir=endDir(S.A);const now=performance.now();if(now-S.t>60){S.t=now;upd()}else{render()}}
+function drop(){if(!S.drag)return;if(S.mode==='move'){mvDrop();return}S.drag=null;S.guides=[];upd()}
 function tap(e){const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;
  if(S.mode==='up'){upgrade(p);return}
+ if(S.mode==='move'){mvPick(p);return}
  if(!S.A){S.A=placeFor('A',p);S.dir=endDir(S.A);S._chain=false;S.guides=[]}
  else if(S.mode==='curve'&&!S.C){S.C=placeFor('C',p)}
  else S.B=placeFor('B',p);
@@ -2153,12 +2156,42 @@ function build(){const R=S.plan;if(!R)return;if(!R.ok){toast(R.reason||'不能�
  const last=R.curves[R.curves.length-1],end=last[2],hE=pr.hB;let en=null,ed=Infinity;for(const nd of net.nodes.values()){const d=Math.hypot(nd.x-end.x,nd.z-end.z);if(d>2)continue;const sc=d+Math.abs(nodeH(nd.id)-hE)*0.1;if(sc<ed){ed=sc;en=nd.id}}
  S.A=en?{node:en,x:net.nodes.get(en).x,z:net.nodes.get(en).z}:{x:end.x,z:end.z,h:hE};S.dir=Bz.tan(last,1);S._chain=true;S.B=null;S.C=null;S.hover=null;S.plan=null;S.guides=[];render()}
 function upgrade(p){const g=net.pick(p,4);if(!g||!ground(g)){toast('点在一条路上',true);return}const keepT=rtype;rtype=S.type;try{upgradeAt(p)}finally{rtype=keepT}}
-function reset(){S.A=S.B=S.C=S.hover=null;S.dir=null;S.plan=null;S.drag=null;S.guides=[];S._chain=false;clearGhost();gmesh.visible=gpil.visible=false;drawGuides();frame()}
-function tip(){const n=T().n;if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
+function reset(){mvClear();S.A=S.B=S.C=S.hover=null;S.dir=null;S.plan=null;S.drag=null;S.guides=[];S._chain=false;clearGhost();gmesh.visible=gpil.visible=false;drawGuides();frame()}
+function tip(){const n=T().n;if(S.mode==='move')return S.mv?'拖中间的蓝点改弯度，拖两头的圆点移动路口；点别的路换一条，点空地取消':'改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
  if(!S.A)return`点一下${n}的起点（靠近路会自动接上）${S.h?`，现在高度 ${S.h>0?'+':''}${S.h} 米`:''}`;
  if(S.mode==='curve'&&!S.C)return'点一下弯要往哪边拐（方向点）';
  if(!S.B)return S._chain?'接着点下一个点继续修，或者点「取消」结束':S.mode==='free'&&S.dir?'点终点，路会顺着原来的路自然地弯过去':'再点一下终点';
  return S.plan&&!S.plan.ok?'红色不能修：'+(S.plan.reason||''):'可以拖动圆点调整，满意了点「✓ 修建」'}
+/* ---------- 改路：拖弯度、移路口 ---------- */
+S.mv=null;
+function mvClear(){if(S.mv){S.mv=null;gmesh.visible=gpil.visible=false;frame()}}
+function hAt(g,t){return g.lv>0?net.sY(g,t*(g.len||1)):0}
+function mvPick(p){const sn=roadSnap(p,pxm(p));let g=null;if(sn&&sn.seg)g=net.segs.get(sn.seg);else if(sn&&sn.node){const nd=net.nodes.get(sn.node);let bd=Infinity;for(const id of nd.segs){const q=net.segs.get(id),P=Bz.pt(net.curveOf(q),0.5),d=Math.hypot(P.x-p.x,P.z-p.z);if(d<bd){bd=d;g=q}}}
+ if(!g){mvClear();tipUpd();return}if(g.locked){toast('城际公路不能改',true);return}
+ S.mv={id:g.id,prev:null,ok:true};frame();tipUpd()}
+function mvPts(){const g=S.mv&&net.segs.get(S.mv.id);if(!g)return null;const c=net.curveOf(g);return{g,c,M:Bz.pt(c,0.5)}}
+function mvFrame(){const P=mvPts();for(const k of['M','NA','NB']){const el=box.querySelector(`[data-h=${k}]`);if(!P||S.mode!=='move'){el.style.display='none';continue}
+  const pv=S.mv.prev,q=k==='M'?(pv&&pv.M||P.M):k==='NA'?(pv&&pv.node===P.g.a?pv:net.nodes.get(P.g.a)):(pv&&pv.node===P.g.b?pv:net.nodes.get(P.g.b));const h=k==='M'?hAt(P.g,0.5):nodeH(k==='NA'?P.g.a:P.g.b),s=scr(q.x,vy(h)+0.5,q.z);el.style.display=s.ok?'':'none';el.style.left=s.x+'px';el.style.top=s.y+'px'}
+ const lab=$('#rdlab');if(S.mode==='move'&&S.mv&&S.mv.prev&&S.mv.reason){const pv=S.mv.prev,q=pv.M||pv;const s=scr(q.x,0.5,q.z);lab.style.display='';lab.style.left=s.x+'px';lab.style.top=s.y+'px';lab.innerHTML=`<b class="bad">${S.mv.reason}</b>`}}
+function mvHit(cx,cy){const P=mvPts();if(!P)return null;let best=null,bd=30;for(const[k,q,h]of[['M',P.M,hAt(P.g,0.5)],['NA',net.nodes.get(P.g.a),nodeH(P.g.a)],['NB',net.nodes.get(P.g.b),nodeH(P.g.b)]]){const s=scr(q.x,vy(h)+0.5,q.z);if(!s.ok)continue;const d=Math.hypot(s.x-cx,s.y-cy);if(d<bd){bd=d;best=k}}return best}
+/* 新的形状：拖中点改控制点；拖路口时连着的每条路一起跟着动 */
+function mvShape(k,p){const P=mvPts();if(!P)return null;const g=P.g;
+ if(k==='M'){const a=P.c[0],b=P.c[2],c={x:2*p.x-(a.x+b.x)/2,z:2*p.z-(a.z+b.z)/2};return{M:{x:p.x,z:p.z},list:[{g,c:[a,c,b]}]}}
+ const nid=k==='NA'?g.a:g.b,nd=net.nodes.get(nid),dx=p.x-nd.x,dz=p.z-nd.z,list=[];
+ for(const id of nd.segs){const q=net.segs.get(id),c=net.curveOf(q),ia=q.a===nid,ib=q.b===nid,a=ia?{x:c[0].x+dx,z:c[0].z+dz}:c[0],b=ib?{x:c[2].x+dx,z:c[2].z+dz}:c[2],m=(ia?1:0)+(ib?1:0);list.push({g:q,c:[a,{x:c[1].x+dx*0.5*m,z:c[1].z+dz*0.5*m},b]})}
+ return{node:nid,x:p.x,z:p.z,list}}
+function mvCheck(sh){for(const it of sh.list){const T0=RT[it.g.type],L=Bz.len(it.c);if(L<8)return'路太短了';if(Bz.minR(it.c)<T0.minR*0.9)return'弯太急了，'+T0.n+'转弯半径至少 '+T0.minR+' 米';if(!net.inBounds(it.c[0])||!net.inBounds(it.c[2]))return'超出可建区域'}
+ {const gr=sh.list.filter(it=>!(it.g.lv));for(const it of gr){const H=city.roadHits([it.c],it.g.type,0);if(H.svc.length)return'会压到 '+SV[H.svc[0].type].n}}
+ if(sh.node){const dirs=sh.list.map(it=>{const st=it.g.a===sh.node,t=Bz.tan(it.c,st?0:1);return{d:st?t:{x:-t.x,z:-t.z},ow:RT[it.g.type].oneway}});for(let i=0;i<dirs.length;i++)for(let j=i+1;j<dirs.length;j++){const a=Math.acos(clamp(dirs[i].d.x*dirs[j].d.x+dirs[i].d.z*dirs[j].d.z,-1,1));if(a<(dirs[i].ow||dirs[j].ow?3:15)*D2R)return'和旁边的路角度太小'}}
+ return null}
+function mvDrag(p){const k=S.drag;if(k==='M'||k==='NA'||k==='NB'){const sh=mvShape(k,p);if(!sh)return;const r=mvCheck(sh);S.mv.prev={M:sh.M,node:sh.node,x:sh.x,z:sh.z};S.mv.sh=sh;S.mv.reason=r;
+  ghostItems(sh.list.map(it=>{const ha=nodeH(it.g.a),hb=nodeH(it.g.b),el=it.g.lv>0;return{c:it.c,w:RT[it.g.type].w+2*RT[it.g.type].side+0.6,H:t=>el?ha+(hb-ha)*t:0}}),r?0xff4d4d:0x5ef08a);frame()}}
+function mvDrop(){const sh=S.mv&&S.mv.sh,r=S.mv&&S.mv.reason;S.drag=null;if(!sh){return}S.mv.prev=null;S.mv.sh=null;S.mv.reason=null;gmesh.visible=gpil.visible=false;
+ if(r){toast(r,true);frame();return}
+ pushUndo();if(sh.node){const nd=net.nodes.get(sh.node);nd.x=sh.x;nd.z=sh.z}
+ for(const it of sh.list){const g=it.g;g.cx=it.c[1].x;g.cz=it.c[1].z;net._cache(g)}net.sver=(net.sver||0)+1;
+ const gr=sh.list.filter(it=>!(it.g.lv)).map(it=>it.c);if(gr.length){const H=city.roadHits(gr,sh.list[0].g.type,0);if(H)clearHits({hits:{svc:[],bld:H.bld,bldL:H.bldL}})}
+ afterChange(false,true);frame();tipUpd()}
 function enter(){bind();panel();const P=$('#rsub');if(P){P.style.display='flex';P.classList.remove('fold')}frame()}
 function leave(){reset();const P=$('#rsub');if(P)P.style.display='none';box.style.display='none';act.style.display='none';zEl.style.display='none'}
 function busy(){return!!S.A}
