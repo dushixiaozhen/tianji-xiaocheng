@@ -118,7 +118,7 @@ class Net{
  nodeAt(x,z){for(const n of this.nodes.values())if(Math.hypot(n.x-x,n.z-z)<1)return n.id;return this.addNode(x,z)}
  curveOf(s){const a=this.nodes.get(s.a),b=this.nodes.get(s.b);return[{x:a.x,z:a.z},{x:s.cx,z:s.cz},{x:b.x,z:b.z}]}
  _cache(s){const c=this.curveOf(s);s.len=Bz.len(c);s.pn=clamp(Math.ceil(s.len/8),12,160);s.poly=Bz.poly(c,s.pn);s.bb=bbox(s.poly,0)}
- inh(n,o){if(n&&o&&o.nm!=null)n.nm=o.nm;return n}
+ inh(n,o){if(n&&o&&o.nm!=null)n.nm=o.nm;if(n&&o&&o.cn)n.cn=o.cn;return n}
  addSeg(a,b,ctrl,type,locked,lv){const id=this.nid++,s={id,a,b,cx:ctrl.x,cz:ctrl.z,type,locked:!!locked,lv:lv||0,nm:id};this.sver=(this.sver||0)+1;this.segs.set(id,s);
   this.nodes.get(a).segs.add(id);this.nodes.get(b).segs.add(id);this._cache(s);return s}
  removeSeg(id,keep){const s=this.segs.get(id);if(!s)return;this.segs.delete(id);this.sver=(this.sver||0)+1;
@@ -350,7 +350,7 @@ class Net{
   const PA=this.nodes.get(A),PB=this.nodes.get(Bn);
   const ea=this.outDir(this.segs.get(i1).a===A||this.segs.get(i1).b===A?i1:i2,A),eb=this.outDir(this.segs.get(i1).a===Bn||this.segs.get(i1).b===Bn?i1:i2,Bn),den=ea.x*eb.z-ea.z*eb.x;let c={x:(PA.x+PB.x)/2,z:(PA.z+PB.z)/2};
   if(Math.abs(den)>0.02){const rx=PB.x-PA.x,rz=PB.z-PA.z,t=(rx*eb.z-rz*eb.x)/den;if(t>0&&t<Math.hypot(rx,rz)*1.2)c={x:PA.x+ea.x*t,z:PA.z+ea.z*t}}
-  const keep={vmax:g1.vmax,nm:Math.min(g1.nm??g1.id,g2.nm??g2.id)};this.removeSeg(i1,true);this.removeSeg(i2,true);this.nodes.delete(nid);const ng=this.addSeg(A,Bn,c,g1.type,false,g1.lv);if(keep.vmax)ng.vmax=keep.vmax;ng.nm=keep.nm;
+  const keep={vmax:g1.vmax,nm:Math.min(g1.nm??g1.id,g2.nm??g2.id)};this.removeSeg(i1,true);this.removeSeg(i2,true);this.nodes.delete(nid);const ng=this.addSeg(A,Bn,c,g1.type,false,g1.lv);if(keep.vmax)ng.vmax=keep.vmax;ng.nm=keep.nm;if(g1.cn||g2.cn)ng.cn=g1.cn||g2.cn;
   if(city){for(const b of city.bld.values())if(b.seg===i1||b.seg===i2)b.seg=ng.id;for(const o of city.stops.values())if(o.seg===i1||o.seg===i2)o.seg=ng.id;for(const v of city.svc.values())if(v.seg===i1||v.seg===i2)v.seg=ng.id}return ng}
  /* 路口旁边的短路段：拆桥后剩下的点（还带着桥的高度）会把路口旁切出很短的一截，路口就画不好；把它并回去 */
  fixShort(city){let n=0;/* 匝道拆掉了：路口恢复原来能转的方向 */for(const nd of this.nodes.values())if(nd.ban){let has=false;for(const g of this.segs.values())if((g.type==='ramp'||g.par)&&Math.abs(g.poly[0].x-nd.x)<450&&Math.abs(g.poly[0].z-nd.z)<450){has=true;break}if(!has)delete nd.ban}for(const nd of this.nodes.values())if(nd.h!=null&&nd.segs.size&&[...nd.segs].every(id=>!(this.segs.get(id).lv>0)))delete nd.h;
@@ -637,9 +637,9 @@ class Net{
   for(const s of[...this.segs.values()]){if(s.locked||s.lv)continue;const m=s.poly[Math.floor(s.poly.length/2)];if(Math.hypot(m.x-c.x,m.z-c.z)<r-2)this.removeSeg(s.id)}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>n.h!=null||n.noLeft||n.prio||n.stop||n.nobl||n.nocw||n.arrows||n.ban?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),n.light?1:0,n.h!=null?+n.h.toFixed(2):null,n.noLeft?1:0,n.prio?1:0,n.stop?1:0,n.nobl?1:0,n.nocw?1:0,n.arrows||0,n.ban||0]:n.light?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),1]:[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
-  segs:[...this.segs.values()].map(s=>s.vmax||s.toll||s.par||(s.nm!=null&&s.nm!==s.id)?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0,s.nm??s.id,s.par||0]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
+  segs:[...this.segs.values()].map(s=>s.vmax||s.toll||s.par||s.cn||(s.nm!=null&&s.nm!==s.id)?[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0,s.vmax||0,s.toll?1:0,s.nm??s.id,s.par||0,s.cn||0]:[s.id,s.a,s.b,+s.cx.toFixed(2),+s.cz.toFixed(2),s.type,s.locked?1:0,s.lv||0])}}
  static load(o){const N=new Net();N.nid=o.nid;N.unlocked=new Set(o.un||['1,1']);for(const[id,x,z,l,h,nl,pr,st,nb,nc,ar,bn]of o.nodes){const nd={id,x,z,segs:new Set(),light:l?1:0};if(h!=null)nd.h=h;if(nl)nd.noLeft=1;if(pr)nd.prio=1;if(st)nd.stop=1;if(nb)nd.nobl=1;if(nc)nd.nocw=1;if(ar)nd.arrows=ar;if(bn)nd.ban=bn;N.nodes.set(id,nd)}
-  for(const[id,a,b,cx,cz,type,lk,lv,vm,tl,nm,pr]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0,nm:nm??id};if(pr)s.par=pr;if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
+  for(const[id,a,b,cx,cz,type,lk,lv,vm,tl,nm,pr,cn]of o.segs){const s={id,a,b,cx,cz,type,locked:!!lk,lv:lv||0,nm:nm??id};if(pr)s.par=pr;if(cn)s.cn=String(cn).slice(0,16);if(vm)s.vmax=vm;if(tl)s.toll=1;N.segs.set(id,s);N.nodes.get(a).segs.add(id);N.nodes.get(b).segs.add(id);N._cache(s)}return N}
  static fresh(){const N=new Net();const a=N.addNode(-2600,-40),b=N.addNode(-380,-40);N.addSeg(a,b,{x:-1490,z:-40},'main',true);N.addEntrances();N.freeIntercity();return N}
  /* 岛外入口：西边跨海的城际公路，加上北边、南边各一条（和都市天际线一样，地图边上有好几个出入口） */
  addEntrances(){const want=[[-300,-2600,-300,-1380],[-300,2600,-300,1380]];for(const[x0,z0,x1,z1]of want){let has=false;for(const n of this.nodes.values())if(Math.hypot(n.x-x0,n.z-z0)<30)has=true;if(has)continue;const a=this.addNode(x0,z0),b=this.addNode(x1,z1);this.addSeg(a,b,{x:(x0+x1)/2,z:(z0+z1)/2},'main',true)}}
@@ -744,7 +744,7 @@ const SV={
  pier:{n:'轮渡码头',w:2,d:2,cost:5000,up:150,pier:1,hide:1,d2:'轮渡线路的码头'}
 };
 const RNP='人民建设解放中山和平胜利友谊光明幸福文化青年东风长江黄河新华朝阳振兴迎宾滨河海滨春晓金桥银杏梧桐松林竹园望江',RNS={hw:'高速',big:'大道',exp:'快速路',avenue:'大道',main:'路',small:'街',one:'路',path:'步道',gravel:'小道'};
-function rname(s,net){const key=net&&net.street?net.street(s):(s.nm??s.id),k=Math.floor(hash01(key*3.3)*(RNP.length/2))*2,t=RT[s.type];return RNP.substr(k,2)+(t.hw?'高速':RNS[s.type]||(t.lanes>=4?'大道':'路'))}
+function rname(s,net){if(s.cn)return s.cn;const key=net&&net.street?net.street(s):(s.nm??s.id),k=Math.floor(hash01(key*3.3)*(RNP.length/2))*2,t=RT[s.type];return RNP.substr(k,2)+(t.hw?'高速':RNS[s.type]||(t.lanes>=4?'大道':'路'))}
 const hash01=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
 const SUR='王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾萧田董潘袁蔡蒋余于杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛段雷侯龙史陶黎贺顾毛郝龚邵万钱严武戴莫孔向汤',GIV='伟芳娜敏静丽强磊军洋勇艳杰娟涛明超秀霞平刚桂英华玉兰萍红鹏辉建文斌宇浩凯欣怡佳雪梦晨宁博子轩雨涵思琪俊豪诗婷鸣';
 function cname(id){const a=hash01(id*1.13),b=hash01(id*2.71),c=hash01(id*5.03);return SUR[Math.floor(a*SUR.length)]+GIV[Math.floor(b*GIV.length)]+(c<0.6?GIV[Math.floor(hash01(id*7.7)*GIV.length)]:'')}
