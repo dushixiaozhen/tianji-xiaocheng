@@ -942,7 +942,7 @@ class City{
    if(b.crime&&this.day-b.crime>60){b.crime=0;b.crimeH=(b.crimeH||0)+1}
    if(b.crimeH&&this.day%60===0)b.crimeH--;
    /* 跟天际线一样：商店工厂写字楼长期招不到人（不到三成）、犯罪太多，也会慢慢废弃 */
-   const kz=ZT[b.zn].k;if(kz!=='R'&&cap>0&&(this.st.pop||0)>300&&(b.wk||0)<cap*0.3)b.noWk=(b.noWk||0)+1;else b.noWk=0;
+   const kz=ZT[b.zn].k;if(kz!=='R'&&cap>0&&(this.peak||0)>300&&(b.wk||0)<cap*0.3)b.noWk=(b.noWk||0)+1;else b.noWk=0;
    if(!b.conn||!b.pw||!b.wt||!b.gb||(b.short&&b.goods<-30)||(b.deadT||0)>60||b.bk||(b.noWk||0)>90||(b.crimeH||0)>=4){b.bad++;b.why=this.whyBad(b);const soft=b.why==='garbage'||b.why==='garbcap'||b.why==='sewage';if(soft&&b.bad>=80&&b.bad%60===20&&b.lv>1&&!b.ab){const c0=this.cap(b);b.lv--;if(ZT[b.zn].k==='R'){const PM=this.pm||(this.pm={nb:0,up:0,dn:0});PM.dn+=c0-this.cap(b)}ch=true}if(!b.ab&&(soft?b.bad>90&&Math.random()<0.008:b.bad>45)){this.lose(b.why,b);b.ab=1;b.abD=this.day;ch=true}if(b.ab){if(b.abD==null)b.abD=this.day;if(this.day-b.abD>105){this.bld.delete(id);ch=true}}}
    else{b.bad=0;if(b.ab){b.ab=0;ch=true}if(b.zn==='i'&&!b.sp){b.raw=Math.max(-200,(b.raw??150)-1)}if(ZT[b.zn].k==='C'){b.goods=Math.max(-200,(b.goods??120)-1);const sh=b.goods<=0?1:0;if(sh!==(b.short||0)){b.short=sh;ch=true}}if(!b.short&&b.lv<ZT[b.zn].max&&Math.random()<0.006*(b.pm>0.2?1.8:b.pm!=null&&b.pm<0?0.3:1)&&this.lvCap(b)>b.lv){const c0=this.cap(b);b.lv++;if(ZT[b.zn].k==='R'){const PM=this.pm||(this.pm={nb:0,up:0,dn:0});PM.up+=this.cap(b)-c0}ch=true}}}
   const sp=this.st.pwS-this.st.pwU,sw=this.st.wtS-this.st.wtU;
