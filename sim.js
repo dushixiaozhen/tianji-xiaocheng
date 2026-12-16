@@ -814,7 +814,9 @@ const LVM=[1,1,2,3.5],LVR=[1,1,1.5,2.1];
 /* 部门预算（和都市天际线一样 50%~150%）：影响维护费、产能、覆盖范围和车辆数 */
 const DEPT={warn:'fire',shelter:'fire',dru:'fire',dam:'power',geo:'power',fusion:'power',pgate:'park',play:'park',garden:'park',zoo:'park',campus:'edu',fac:'edu',arena:'edu',svcpt:'park',bank:'trans',exch:'trans',child:'health',elder:'health',fishh:'ind',fishm:'ind',cablest:'trans',blimpst:'trans',icbus:'trans',hub:'trans',depot:'trans',sawmill:'ind',flour:'ind',refine:'ind',smelter:'ind',lux:'ind',whouse:'ind',cargost:'trans',cargoair:'trans',post:'post',postsort:'post',high:'edu',hosp:'health',wtower:'water',wtreat:'water',recyc:'garb',hotel:'park',oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通',ind:'工业',post:'邮政'};let BUD={};
 const bf=v=>(BUD[DEPT[v.type]]??100)/100;
-const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b=bf(v);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage'].includes(k)?b:1))};
+/* 跟天际线一样：设施要工人。招满了全力运转，人不够就按比例打折（预算照付） */
+const staffOf=v=>{const T=SV[v.type];if(!T||!T.up||T.park||T.deco||T.hide||T.nostaff)return 0;return Math.max(3,Math.round(T.up/12*(1+((v.lv||1)-1)*0.5)))};
+const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b0=bf(v),b=k==='up'?b0:b0*(v.eff??1);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage'].includes(k)?b:1))};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
 const needWater=T=>(T.water&&!T.inland)||T.fish||T.sewage||T.port||T.pier||T.hydro;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
@@ -1085,13 +1087,16 @@ class City{
    if(have.length>want){for(const c of have.slice(want))C.delete(c.id)}
    else for(let k=have.length;k<want;k++){const id=this.cid++,r=hash01(id*3.7);let age=r<0.18?Math.floor(r/0.18*18):r<0.86?18+Math.floor((r-0.18)/0.68*47):65+Math.floor((r-0.86)/0.14*25);if(this.day>0&&have.length+k>=2&&Math.random()<((b.cv||{}).child?0.42:0.3)){age=0;this.yr.births++}const cv=b.cv||{},edu=age<18?0:cv.edu?(cv.uni&&cv.hs?3:cv.hs?2:1):hash01(id*9.1)<0.4?1:0;C.set(id,{id,home:b.id,age,job:0,edu})}}
   const slots=new Map();for(const b of this.bld.values()){if(ZT[b.zn].k==='R'||b.ab)continue;slots.set(b.id,{b,left:this.cap(b)})}
+  for(const v of this.svc.values()){const n=v.conn?staffOf(v):0;v.staffN=n;if(n)slots.set('S'+v.id,{b:v,left:n,svc:1})}
   for(const c of C.values())if(c.job){const sl=slots.get(c.job);if(!sl||sl.left<=0||c.age<18||c.age>=65)c.job=0;else sl.left--}
   const open=[...slots.values()].filter(x=>x.left>0);let adults=0,emp=0,kids=0,stu=0,old=0;const W=[],A=[];
   for(const c of C.values()){A.push(c.id);if(c.age<18){kids++;const h=this.bld.get(c.home);if(h.cv&&h.cv.edu)stu++;continue}if(c.age>=65){old++;continue}adults++;
    if(!c.job&&open.length){const h=this.bld.get(c.home);let best=null,bd=Infinity;for(let t=0;t<6;t++){const sl=open[Math.floor(Math.random()*open.length)];if(sl.left<=0||(sl.b.zn==='o'&&!(c.edu>=1)))continue;const d=Math.hypot(sl.b.x-h.x,sl.b.z-h.z);if(d<bd){bd=d;best=sl}}
     if(best){c.job=best.b.id;best.left--;if(best.left<=0)open.splice(open.indexOf(best),1)}}
    if(c.job){emp++;W.push(c.id)}}
-  for(const sl of slots.values())sl.b.wk=this.cap(sl.b)-sl.left;
+  for(const sl of slots.values())sl.b.wk=(sl.svc?sl.b.staffN:this.cap(sl.b))-sl.left;
+  /* 设施效率：城市还小（没到 300 人）时照常运转，免得一开始没人上班就什么都转不起来 */
+  const small=(this.peak||0)<300;for(const v of this.svc.values()){const n=v.staffN||0;v.eff=!n||small?1:+(0.25+0.75*Math.min(1,(v.wk||0)/n)).toFixed(2)}
   {const E=new Map(),add=(id,c)=>{let o=E.get(id);if(!o)E.set(id,o=[0,0,0,0]);o[0]++;if(c.edu>=1)o[1]++;if(c.edu>=3)o[2]++;if(c.edu>=2)o[3]++};for(const c of C.values()){if(c.age<18)continue;add('h'+c.home,c);if(c.job)add('w'+c.job,c)}
    for(const b of this.bld.values()){const h=E.get('h'+b.id),w=E.get('w'+b.id);b.eduR=h?h[1]/h[0]:0;b.eduR2=h?h[2]/h[0]:0;b.eduRh=h?h[3]/h[0]:0;b.eduW=w?w[1]/w[0]:0;b.eduW2=w?w[2]/w[0]:0}}
   let ed=0,eh=0,eu=0;for(const c of C.values())if(c.age>=18){if(c.edu)ed++;if(c.edu>=2)eh++;if(c.edu>=3)eu++}this.st.eduH=adults+old?Math.round(eh/(adults+old)*100):0;this.st.eduU=adults+old?Math.round(eu/(adults+old)*100):0;this.workers=W;this.citArr=A;Object.assign(this.st,{adults,emp,kids,stu,old,edu:adults+old?Math.round(ed/(adults+old)*100):0,unemp:adults?Math.round((adults-emp)/adults*100):0})}
