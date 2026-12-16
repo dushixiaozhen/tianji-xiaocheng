@@ -1130,7 +1130,7 @@ class City{
   const open=[...slots.values()].filter(x=>x.left>0);let adults=0,emp=0,kids=0,stu=0,old=0;const W=[],A=[];
   for(const c of C.values()){A.push(c.id);if(c.age<18){kids++;const h=this.bld.get(c.home);if(h.cv&&h.cv.edu)stu++;continue}if(c.age>=65){old++;continue}adults++;
    if(!c.job&&open.length){const h=this.bld.get(c.home);let best=null,bd=Infinity;for(let t=0;t<6;t++){const sl=open[Math.floor(Math.random()*open.length)];if(sl.left<=0||(sl.b.zn==='o'&&!(c.edu>=1)))continue;const d=Math.hypot(sl.b.x-h.x,sl.b.z-h.z);if(d<bd){bd=d;best=sl}}
-    if(best){c.job=best.b.id;best.left--;if(best.left<=0)open.splice(open.indexOf(best),1)}}
+    if(best){c.job=best.svc?'S'+best.b.id:best.b.id;best.left--;if(best.left<=0)open.splice(open.indexOf(best),1)}}
    if(c.job){emp++;W.push(c.id)}}
   for(const sl of slots.values())sl.b.wk=(sl.svc?sl.b.staffN:this.cap(sl.b))-sl.left;
   /* 设施效率：城市还小（没到 300 人）时照常运转，免得一开始没人上班就什么都转不起来 */
@@ -1374,7 +1374,7 @@ class Traffic{
  spawn(){const P=this.pick;if(!P)return;let a,b,type='car',purpose,dst=0;const r=Math.random();
   const Cy=this.city,W=Cy.workers||[],CA=Cy.citArr||[];let cit=0,cargo=0;
   if((Cy.st.tour||0)>0&&Math.random()<Math.min(0.12,Cy.st.tour/4000)){const sights=[...Cy.svc.values()].filter(v=>v.conn&&(v.type==='tower'||v.type==='stadium'||v.type==='park'||v.type==='plaza'||v.type==='univ'));const tg=sights.length&&Math.random()<0.6?sights[Math.floor(Math.random()*sights.length)]:P.C.length?P.C[Math.floor(Math.random()*P.C.length)][0]:null;if(tg){const A={node:this.ent},B=this.posOnSeg(tg),path=B&&this.route(A,B);if(path)this.veh.push({id:this.vid++,type:'car',purpose:'tour',free:4,cit:0,cargo:0,src:0,dst:tg.id,path,i:0,s:path[0].s0,lane:0,v:0,wait:0,len:4.6,born:this.t,col:Math.floor(Math.random()*8)});return}}
-  if(r<0.55&&P.R.length&&P.J.length){if(W.length){const c=Cy.cit.get(W[Math.floor(Math.random()*W.length)]),h=c&&Cy.bld.get(c.home),j=c&&Cy.bld.get(c.job);if(!h||!j||h.ab||j.ab||!h.conn||!j.conn)return;cit=c.id;if(Math.random()<0.5){a=h;b=j;purpose='work'}else{a=j;b=h;purpose='home'}}else{a=this.wpick(P.R,P.tR);b=this.wpick(P.J,P.tJ);purpose='work'}}
+  if(r<0.55&&P.R.length&&P.J.length){if(W.length){const c=Cy.cit.get(W[Math.floor(Math.random()*W.length)]),h=c&&Cy.bld.get(c.home),j=c&&(typeof c.job==='string'?Cy.svc.get(+c.job.slice(1)):Cy.bld.get(c.job));if(!h||!j||h.ab||j.ab||!h.conn||!j.conn)return;cit=c.id;if(Math.random()<0.5){a=h;b=j;purpose='work'}else{a=j;b=h;purpose='home'}}else{a=this.wpick(P.R,P.tR);b=this.wpick(P.J,P.tJ);purpose='work'}}
   else if(r<0.75&&P.R.length&&P.C.length){if(CA.length){const c=Cy.cit.get(CA[Math.floor(Math.random()*CA.length)]),h=c&&Cy.bld.get(c.home);if(!h||h.ab||!h.conn)return;cit=c.id;a=h}else a=this.wpick(P.R,P.tR);b=P.C[Math.floor(Math.random()*P.C.length)][0];purpose='shop'}
   else if(r<0.87&&P.C.length){type='truck';purpose='goods';let lo=null;for(const[x]of P.C){if(!lo||(x.goods??120)<(lo.goods??120))lo=x}if(Math.random()<0.5)lo=P.C[Math.floor(Math.random()*P.C.length)][0];b=lo;a=P.Gn.length&&Math.random()<0.65?this.wpick(P.Gn,P.tG):P.I.length&&Math.random()<0.5?this.wpick(P.I,P.tI):'out'}
   else if(r<0.95&&P.Gn.length){type='truck';purpose='raw';let lo=null;for(const[x]of P.Gn){if(!lo||(x.raw??150)<(lo.raw??150))lo=x}if(Math.random()<0.4)lo=P.Gn[Math.floor(Math.random()*P.Gn.length)][0];b=lo;a=P.S.length&&Math.random()<0.85?this.wpick(P.S,P.tS):'out';cargo=a==='out'?'imp':a.sp}
