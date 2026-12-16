@@ -1213,7 +1213,23 @@ class City{
  stopNodes(){const K={metro:'metro',pier:'ferry',train:'train',mono:'mono',cablest:'cable',blimpst:'blimp'};return[...this.stops.values()].concat([...this.svc.values()].filter(v=>K[v.type]).map(v=>({id:v.id,kind:K[v.type],x:v.x,z:v.z})))}
  stopAt(p,kind,r){let best=null,bd=r;for(const o of this.stopNodes()){if(o.kind!==kind)continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;best=o}}return best}
  stopPos(id){return this.stops.get(id)||this.svc.get(id)}
- legPts(L,i){const a=this.stopPos(L.stops[i]),b=this.stopPos(L.stops[(i+1)%L.stops.length]);if(!a||!b)return null;const v=L.via&&L.via[i];return v&&v.length?[a,...v,b]:[a,b]}
+ /* 跟天际线一样：火车、地铁沿着自己铺的轨道走。车站附近 90 米内有对应的轨道，两站之间轨道连通，就按轨道开 */
+ railLeg(a,b,metro){const net=this.net,ok=g=>RT[g.type].rail&&!!RT[g.type].metro===metro;
+  const near=p=>{let best=null;for(const g of net.segs.values()){if(!ok(g)||!g.poly)continue;const bb=g.bb;if(p.x<bb.x0-95||p.x>bb.x1+95||p.z<bb.z0-95||p.z>bb.z1+95)continue;const r=distPoly(p,g.poly);if(r.d<90&&(!best||r.d<best.d))best={g,d:r.d,i:r.i,f:r.f}}return best};
+  const A=near(a),B=near(b);if(!A||!B)return null;const PL=g=>g.poly,tOf=h=>{const P=PL(h.g);return(h.i+h.f)/(P.length-1)};
+  const yOf=(g,t)=>g.lv>0?this.net.sY(g,g.len*t):g.lv<0?-12:(()=>{const na=net.nodes.get(g.a),nb=net.nodes.get(g.b);return(na.gy||0)+((nb.gy||0)-(na.gy||0))*t})();
+  const part=(g,t0,t1)=>{const P=PL(g),n=P.length-1,out=[];const at=t=>{const x=t*n,i=Math.min(n-1,Math.floor(x)),f=x-i;return{x:P[i].x+(P[i+1].x-P[i].x)*f,z:P[i].z+(P[i+1].z-P[i].z)*f,y:yOf(g,t)}};
+   out.push(at(t0));if(t1>t0){for(let i=Math.ceil(t0*n+1e-6);i<t1*n;i++)out.push({x:P[i].x,z:P[i].z,y:yOf(g,i/n)})}else{for(let i=Math.floor(t0*n-1e-6);i>t1*n;i--)out.push({x:P[i].x,z:P[i].z,y:yOf(g,i/n)})}out.push(at(t1));return out};
+  const ta=tOf(A),tb=tOf(B);let pts=null;
+  if(A.g===B.g)pts=part(A.g,ta,tb);
+  else{/* 最短路：从起点所在那段轨道的两头出发 */const D=new Map(),prev=new Map(),Q=[];const push=(n,d,pv)=>{if(d<(D.get(n)??1e18)){D.set(n,d);prev.set(n,pv);Q.push([d,n])}};
+   push(A.g.a,ta*A.g.len,null);push(A.g.b,(1-ta)*A.g.len,null);
+   while(Q.length){Q.sort((x,y)=>x[0]-y[0]);const[d,n]=Q.shift();if(d>(D.get(n)??1e18))continue;const nd=net.nodes.get(n);if(!nd)continue;for(const sid of nd.segs){const g=net.segs.get(sid);if(!g||!ok(g)||g===B.g)continue;const o=g.a===n?g.b:g.a;push(o,d+g.len,{seg:g,from:n})}}
+   const ea=(D.get(B.g.a)??1e18)+tb*B.g.len,eb=(D.get(B.g.b)??1e18)+(1-tb)*B.g.len;if(Math.min(ea,eb)>=1e17)return null;const end=ea<=eb?B.g.a:B.g.b;
+   const chain=[];let n=end;while(prev.get(n)){const pv=prev.get(n);chain.unshift(pv);n=pv.from}const start=n;
+   pts=part(A.g,ta,start===A.g.a?0:1);for(const c of chain){const g=c.seg;pts.push(...part(g,c.from===g.a?0:1,c.from===g.a?1:0).slice(1))}pts.push(...part(B.g,end===B.g.a?0:1,tb).slice(1))}
+  const out=[{x:a.x,z:a.z,y:pts[0].y},...pts,{x:b.x,z:b.z,y:pts[pts.length-1].y}];out.rail=true;return out}
+ legPts(L,i){const a=this.stopPos(L.stops[i]),b=this.stopPos(L.stops[(i+1)%L.stops.length]);if(!a||!b)return null;if(L.kind==='train'||L.kind==='metro'){const r=this.railLeg(a,b,L.kind==='metro');if(r)return r}const v=L.via&&L.via[i];return v&&v.length?[a,...v,b]:[a,b]}
  legLen(L,i){const P=this.legPts(L,i);if(!P)return 0;let d=0;for(let k=1;k<P.length;k++)d+=Math.hypot(P[k].x-P[k-1].x,P[k].z-P[k-1].z);return d}
  lineLen(L){let d=0;for(let i=0;i<L.stops.length;i++)d+=this.legLen(L,i);return d}
  lineAuto(L){return L.kind==='bus'||L.kind==='tram'?clamp(Math.round(this.lineLen(L)/(L.kind==='tram'?600:500)),1,6):clamp(Math.round(this.lineLen(L)/700),1,4)}
@@ -1411,7 +1427,7 @@ class Traffic{
     for(const tr of L.trains){if(tr.dw>0){tr.dw-=dt;continue}const i=Math.floor(tr.p)%L.stops.length;if(!C.legPts(L,i))continue;const d=Math.max(1,C.legLen(L,i));
      const np=tr.p+dt*(L.kind==='blimp'?10:L.kind==='cable'?14:22)*SIMSPD/d;if(Math.floor(np)>Math.floor(tr.p)){tr.dw=3;const sid=L.stops[Math.floor(np)%L.stops.length];this.wait.set(sid,Math.max(0,(this.wait.get(sid)||0)-60))}tr.p=np%L.stops.length}}}
   this.veh=this.veh.filter(v=>v.type!=='bus'||C.lines.has(v.line))}
- trainPos(L,tr){const C=this.city,i=Math.floor(tr.p)%L.stops.length,P=C.legPts(L,i);if(!P)return null;const f=tr.p-Math.floor(tr.p),tot=C.legLen(L,i);let want=f*tot;for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],l=Math.hypot(b.x-a.x,b.z-a.z);if(want<=l||k===P.length-1){const u=l?Math.min(1,want/l):0;return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,ang:Math.atan2(b.x-a.x,b.z-a.z)}}want-=l}return null}
+ trainPos(L,tr){const C=this.city,i=Math.floor(tr.p)%L.stops.length,P=C.legPts(L,i);if(!P)return null;const f=tr.p-Math.floor(tr.p),tot=C.legLen(L,i);let want=f*tot;for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],l=Math.hypot(b.x-a.x,b.z-a.z);if(want<=l||k===P.length-1){const u=l?Math.min(1,want/l):0;return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,y:a.y!=null&&b.y!=null?a.y+(b.y-a.y)*u:undefined,ang:Math.atan2(b.x-a.x,b.z-a.z)}}want-=l}return null}
  stopOn(st){const s=this.city.net.segs.get(st.seg);if(!s)return null;const h=distPoly(st,s.poly);return{seg:s.id,s:clamp((h.i+h.f)/s.pn,0,1)*s.len}}
  busLegRaw(v,A){const L=this.city.lines.get(v.line);if(!L)return false;const st=this.city.stops.get(L.stops[v.next]);if(!st||!this.city.net.segs.get(st.seg))return false;const B=this.stopOn(st);if(!B)return false;const path=this.route(A,B);if(!path)return false;Object.assign(v,{path,i:0,s:path[0].s0,lane:0});return true}
  busLeg(v,A){const L=this.city.lines.get(v.line);if(!L)return false;const st=this.city.stops.get(L.stops[v.next]);if(!st)return false;const B=this.stopOn(st);if(!B)return false;let path=this.route(A,B);
