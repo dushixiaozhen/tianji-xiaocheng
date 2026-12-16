@@ -1207,7 +1207,9 @@ class City{
  upgradeSvc(id){const v=this.svc.get(id);if(!v||(v.lv||1)>=3)return false;const c=upCost(v);if(c>this.money)return false;this.money-=c;v.lv=(v.lv||1)+1;this.alloc();this.stats();return true}
  removeSvc(id){{const v=this.svc.get(id);if(v&&v.type==='dam'&&v.a&&WAT.on)WAT.wallLine(v.a,v.b,false)}this.svc.delete(id);for(const L of[...this.lines.values()]){L.stops=L.stops.filter(x=>x!==id);if(L.stops.length<2)this.lines.delete(L.id)}this.regen();this.alloc();this.stats()}
  /* ---------- 经济和地块 ---------- */
- takeLoan(i){const O=[[50000,0.05],[200000,0.07],[800000,0.09]][i];if(!O||this.loans.length>=3)return false;const[a,r]=O;this.loans.push({amt:a,left:60,pay:Math.round(a*(1+r*5)/60)});this.money+=a;return true}
+ /* 跟天际线一样：三家银行，每家只能借一笔，金额、利率、期限都不同；可以提前还清 */
+ takeLoan(i){const O=[[50000,0.05,12],[200000,0.07,24],[800000,0.09,60]][i];if(!O||this.loans.some(L=>L.bank===i))return false;const[a,r,m]=O;this.loans.push({bank:i,amt:a,left:m,pay:Math.round(a*(1+r*m/12)/m)});this.money+=a;return true}
+ payLoan(k){const L=this.loans[k];if(!L)return false;const due=L.pay*L.left;if(this.money<due)return false;this.money-=due;this.loans.splice(k,1);return true}
  tilesAllowed(){const p=this.peak||0;return Math.min(9,1+TILEP.filter(x=>p>=x).length)}/* 跟天际线一样：最多买 9 块地 */
  tilePrice(){return 50000*this.net.unlocked.size}
  canBuyTile(i,j){if(i<-1||j<-1||i>3||j>3)return'超出地图';if(this.net.unlocked.has(i+','+j))return'已拥有';if(this.net.unlocked.size>=9)return'最多只能有 9 块地（跟天际线一样）';if(this.net.unlocked.size>=this.tilesAllowed())return'人口不够';
