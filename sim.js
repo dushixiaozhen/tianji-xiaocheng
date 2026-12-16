@@ -882,7 +882,7 @@ class City{
   for(const id of kill)this.bld.delete(id);if(kill.size)this.occupy();return n}
  cap(b){return b.ab?0:this.cap0(b)}
  cap0(b){return Math.round(ZT[b.zn].per[b.lv]*(b.W/8)*(b.D/8))}
- need(b){const n=this.cap0(b),k=ZT[b.zn].k,e=(this.pol&&this.pol.eco?0.8:1)*(k==='R'&&this.dspec(b,'R')==='eco'?0.7:1);return k==='R'?{p:n*0.012*e,w:n*0.015}:{p:n*(k==='I'?0.035:0.025)*e,w:n*0.012}}
+ need(b){const n=this.cap0(b),k=ZT[b.zn].k,e=(this.pol&&this.pol.eco?0.8:1)*(k==='R'&&this.dspec(b,'R')==='eco'?0.7:1);const wv=this.pol&&this.pol.water?0.8:1;/* 节约用水：用水少 20% */return k==='R'?{p:n*0.012*e,w:n*0.015*wv}:{p:n*(k==='I'?0.035:0.025)*e,w:n*0.012*wv}}
  landValue(b){let v=40;const k=ZT[b.zn].k;
   for(let a=0;a<8;a++){const an=a*Math.PI/4;if(height(b.x+Math.cos(an)*45,b.z+Math.sin(an)*45)<-0.6){v+=12;break}}
   if(k!=='I'){let ind=0,com=0;for(const o of this.bld.values()){const d=Math.hypot(o.x-b.x,o.z-b.z);if(d>90||o===b)continue;if(o.zn==='i')ind++;else if(ZT[o.zn].k==='C'&&d<60)com++}v-=Math.min(25,ind*3);if(k==='R')v+=Math.min(8,com)}
@@ -894,7 +894,7 @@ class City{
   for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='dump'&&d<160)v-=15;if(SV[s.type].park&&d<SV[s.type].park)v+=SV[s.type].lv||8}
   if(k==='R'&&this.wpoll)v-=10;{const d=this.distOf(b);if(d&&d.lvl){if(d.area==='park')v+=2*d.lvl;if(d.area==='ped')v+=6;if(d.area==='campus')v+=d.lvl}}{const sp=this.dspec(b,k);if(sp==='eco')v+=3;if(sp==='organic')v+=4}if(this.dpol(b,'green'))v+=6;if(this.dpol(b,'tour'))v+=4;if(b.dead)v-=10;v-=Math.min(12,(b.crimeH||0)*3);if(k!=='I')v-=Math.round(this.pollAt(b)*15);
   return clamp(Math.round(v),0,100)}
- lvCap(b){const c0=this.lvNeed(b).cap;return this.dpol(b,'nohigh')?Math.min(ZT[b.zn].k==='R'?3:2,c0):c0}
+ lvCap(b){const c0=this.lvNeed(b).cap;if(this.dpol(b,'oldtown'))return b.lv;/* 老城区：房子保持原样，不再升级 */return this.dpol(b,'nohigh')?Math.min(ZT[b.zn].k==='R'?3:2,c0):c0}
  /* 升级条件：住宅、商业看地价（高级住宅还要教育），工业、办公看员工教育；返回能到的最高级和下一级还差什么 */
  lvNeed(b){const z=ZT[b.zn],k=z.k,p=this.st.pop,v=this.landValue(b),cv=b.cv||{},ns=(cv.fire?1:0)+(cv.police?1:0)+(cv.health?1:0)+(cv.edu?1:0),miss=[];let cap=1;
   const LV={R:[0,0,40,50,60,72],C:[0,0,48,60]}[k];
@@ -930,7 +930,7 @@ class City{
    if(b.wt){if(su+w<=ss){su+=w;b.sw=1}else{b.sw=0;if(!early)b.wt=0}}if(gu+g<=gs){gu+=g;b.gb=1}else b.gb=early?1:0}
   const cvs=[...this.svc.values()].filter(v=>v.conn&&SV[v.type].cv);this.monC={};for(const v of this.svc.values())if(v.conn&&SV[v.type]&&SV[v.type].mon)this.monC[v.type]=1;
   /* 跟天际线一样：学校有名额（小学 300、中学 1000、大学 4500 人，升级更多），满了就收不下，范围内的孩子也上不了学 */
-  const ECAP={school:300,cschool:300,high:1000,univ:4500,campus:3000};for(const v of cvs)if(ECAP[v.type]){v.stuCap=Math.round(ECAP[v.type]*LVM[v.lv||1]*bf(v)*(v.eff??1));v.stu=0}
+  const ECAP={school:300,cschool:300,high:1000,univ:4500,campus:3000};for(const v of cvs)if(ECAP[v.type]){v.stuCap=Math.round(ECAP[v.type]*LVM[v.lv||1]*bf(v)*(v.eff??1)*(this.pol&&this.pol.edu?1.25:1));v.stu=0}
   const onW=this.onWay();for(const b of this.bld.values()){const c={},kidN=ZT[b.zn].k==='R'?Math.max(1,Math.round(this.cap(b)*0.25)):0;for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){if(v.stuCap!=null){if(!kidN||v.stu+kidN>v.stuCap)continue;v.stu+=kidN}c[SV[v.type].cv]=1;if(v.type==='univ'||SV[v.type].uni)c.uni=1;if(SV[v.type].hs)c.hs=1}}if(this.monC){if(this.monC.collider){c.edu=1;c.hs=1;c.uni=1}if(this.monC.medcen)c.health=1}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90&&!onW.has('garb|'+b.id))b.gb=0}
   if(!WAT.on){let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll}
   Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
@@ -952,7 +952,7 @@ class City{
    const cap=this.cap(b);
    if(late&&!b.ab){b.trash=(b.trash||0)+cap*0.005*(this.pol.recycle?0.7:1);if(b.trash>30&&!b.gcall){b.gcall=1;this.call('garb',b)}}
    if(late&&!b.ab&&this.mailOn()){b.mail=(b.mail||0)+cap*0.0025;if(b.mail>25&&!b.mcall){b.mcall=1;this.call('mail',b)}}
-   if(!b.sick&&cap&&Math.random()<cap*0.000015*(b.cv&&b.cv.health?0.6:1)*(1+2*(b.pol||0))*(this.wpoll&&ZT[b.zn].k==='R'?1.8:1)*(this.monC&&this.monC.medcen?0.5:1)){b.sick=this.day;this.call('amb',b)}
+   if(!b.sick&&cap&&Math.random()<cap*0.000015*(b.cv&&b.cv.health?0.6:1)*(this.pol.nosmoke?0.7:1)*(1+2*(b.pol||0))*(this.wpoll&&ZT[b.zn].k==='R'?1.8:1)*(this.monC&&this.monC.medcen?0.5:1)){b.sick=this.day;this.call('amb',b)}
    if(b.sick&&this.day-b.sick>80){b.sick=0;this.killOne(b)}
    if(!b.crime&&cap&&Math.random()<cap*0.000012*(b.cv&&b.cv.police?0.35:1.4)*(b.pat&&this.day-b.pat<45?0.5:1)*(this.noJail?1.5:1)*(1+(this.st.unemp||0)/20)){b.crime=this.day;this.yr.crimes++;this.call('police',b)}
    if(b.crime&&this.day-b.crime>60){b.crime=0;b.crimeH=(b.crimeH||0)+1}
@@ -979,7 +979,7 @@ class City{
   let tr=0,ti=0;for(const L of this.lines.values()){ti+=this.pol.free?0:Math.round(L.riders*2*(L.fare??1));L.rm=L.riders;L.riders=0;const nv=this.lineVeh(L);tr+=L.kind==='bus'||L.kind==='tram'?nv*(L.kind==='tram'?90:60):150+this.lineLen(L)*0.05+Math.max(0,nv-this.lineAuto(L))*120}s.tInc=ti;s.tExp=Math.round(tr);
   this.econ();const er=1-(s.unemp||0)/100,rf=b=>b.rf??1;
   const t=this.tax,f=k=>t[k]/9,tz=b=>{/* 跟天际线一样：片区可以单独设税率，没设就跟全城 */const d=this.distOf(b),dt=d&&d.tax,v=dt?dt[ZT[b.zn].k]:null;return(v!=null?v:(t[b.zn]??t[ZT[b.zn].k]))/9};{let ir=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R')ir+=this.cap(b)*(2.2+0.6*b.lv)*tz(b);s.iR=Math.round(ir*(0.6+0.4*er))}{let ic=0,io=0;const cb=1+[...this.svc.values()].filter(v=>SV[v.type].cbonus).length*0.1,ob=1+[...this.svc.values()].filter(v=>SV[v.type].obonus).length*0.1;for(const b of this.bld.values()){const k=ZT[b.zn].k;if(k==='C'){const sp=this.dspec(b,'C');ic+=this.cap(b)*(3+0.8*b.lv)*(sp==='leisure'?1.3:sp==='tour'?1.2:sp==='organic'?1.15:1)*tz(b)/f('C')*rf(b)}else if(k==='O')io+=this.cap(b)*(3.5+b.lv)*(this.dspec(b,'O')==='it'?1.4:1)*rf(b)*tz(b)/f('O')}s.iC=Math.round(ic*f('C')*cb);s.iO=Math.round(io*f('O')*ob);{let pc=0,fo=0;for(const b of this.bld.values()){const d=this.distOf(b);if(!d||!d.lvl)continue;const k=ZT[b.zn].k;if(d.area==='ped'&&k==='C')pc+=this.cap(b)*(3+0.8*b.lv)*0.25;if(d.area==='fin'&&k==='O')fo+=this.cap(b)*(3.5+b.lv)*0.3}s.iC+=Math.round(pc*f('C'));s.iO+=Math.round(fo*f('O'))}}{let ii=0;for(const b of this.bld.values())if(b.zn==='i')ii+=this.cap(b)*(2.5+0.6*b.lv)*rf(b)*tz(b)/f('I');s.iI=Math.round(ii*f('I')*(0.8+0.4*(s.rawOK??1)))}
-  s.eRoad=Math.round(rl*0.02);s.eSvc=Math.round(up);s.ePol=Math.round(s.pop*((this.pol.eco?0.25:0)+(this.pol.recycle?0.3:0)+(this.pol.ev?0.2:0)));let lp=0;for(const L of this.loans){lp+=L.pay;L.left--}this.loans=this.loans.filter(L=>L.left>0);s.eLoan=Math.round(lp);
+  s.eRoad=Math.round(rl*0.02);s.eSvc=Math.round(up);s.ePol=Math.round(s.pop*((this.pol.eco?0.25:0)+(this.pol.recycle?0.3:0)+(this.pol.ev?0.2:0)+(this.pol.water?0.25:0)+(this.pol.nosmoke?0.1:0)+(this.pol.edu?0.4:0)));let lp=0;for(const L of this.loans){lp+=L.pay;L.left--}this.loans=this.loans.filter(L=>L.left>0);s.eLoan=Math.round(lp);
   {let t=0;for(const v of this.svc.values()){if(!v.conn)continue;t+=SV[v.type].tour||{tower:300,stadium:500,univ:80,park:15,plaza:30,port:60}[v.type]||0}for(const b of this.bld.values())if(ZT[b.zn].k==='C'&&b.lv===3)t+=this.dpol(b,'tour')||this.dspec(b,'C')==='tour'?10:5;for(const b of this.bld.values())if(this.dspec(b,'C')==='leisure')t+=1;if(this.lines.size)t*=1.2;if(this.fest&&this.day<=this.fest.until)t*=1.6;t+=this.st.parkT||0;let rooms=0,star=0;for(const v of this.svc.values())if(v.conn&&SV[v.type].rooms){const lv=this.landValue(v);v.stars=Math.max(1,Math.min(5,Math.round(lv/22)));rooms+=svv(v,'rooms');star+=svv(v,'rooms')*v.stars}t*=1+Math.min(0.5,rooms/2000);s.tour=Math.round(t);s.rooms=rooms;s.stay=Math.min(rooms,Math.round(t*0.6));s.iT=Math.round(t*4+s.stay*(rooms?1+star/rooms:3))}
   {let r=0;for(const v of this.svc.values())if(v.conn&&v.type==='recyc')r+=600*(v.lv||1);s.iRec=r}
   {let g=0;for(const b of this.bld.values()){if(this.dpol(b,'green'))g+=3;if(this.dpol(b,'smoke'))g+=1}s.ePol+=g}
