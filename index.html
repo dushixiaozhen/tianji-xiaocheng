@@ -1626,11 +1626,11 @@ let delDirty=0;function delSeg(id){net.removeSeg(id);delDirty=1}
 function afterChange(full,roads){if((roads||full)&&net){try{if(net.fixShort(city)){net.sver=(net.sver||0)+1;roads=true}}catch(e){console.warn(e)}}if(delDirty&&city&&net){delDirty=0;try{net.tidy(city)}catch(e){console.warn(e)}}setTimeout(()=>{try{covRefresh()}catch(e){}},0);if(full&&(SIM.TERR.size||window.__hadTerr)){window.__reground(-3200,-3200,3200,3200);window.__hadTerr=SIM.TERR.size>0}if(city&&city.traffic){city.traffic.vmul=vmul;city.traffic.smul=smul}richUp();if(full)drawOwned();if(roads||full){buildRoads();try{drawStreet()}catch(e){}if(flowOn)setTimeout(drawFlow,50);if(roads)city.regen();city.alloc();city.stats()}updateTrees();drawCity();drawTransit();if(tool==='pt')drawLinesList();hud();save();if(full)resetDraw()}
 
 /* ---------- 分区和设施 ---------- */
-let zoneN=0;const brushR=()=>clamp(cam.dist*0.035,8,40);
+let zoneN=0;const brushR=()=>tool==='zone'?(zmode==='brushL'?30:9):clamp(cam.dist*0.035,8,40);
 let zmode='brush',zbox=null;
-$('#zmodes').innerHTML=[['brush','刷子'],['fill','填充'],['box','框选']].map(([k,n])=>`<button class="zb${k===zmode?' on':''}" data-k="${k}">${n}</button>`).join('');
-$('#zmodes').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zmode=b.dataset.k;$('#zmodes').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b));toast({brush:'刷子：按住不动等圈缩小，再拖动涂抹',fill:'填充：点一下，路围起来的这一整片空地一次刷满',box:'框选：按住不动等圈缩小，拖出一个框，框里的都刷上'}[zmode])};
-function zoneApply(cs){if(zsel==='dist'){toast('划片区只能用刷子',true);return 0}{const lk=zsel&&city.unlockOK(zsel);if(lk){toast(ZT[zsel].n+'：'+lk,true);return 0}}const n=city.paintCells(cs,zsel);zoneN+=n;if(n){drawCells();drawBuildings()}return n}
+$('#zmodes').innerHTML=[['fill','填充'],['box','框选'],['brush','小刷子'],['brushL','大刷子']].map(([k,n])=>`<button class="zb${k===zmode?' on':''}" data-k="${k}">${n}</button>`).join('');
+$('#zmodes').onclick=e=>{const b=e.target.closest('.zb');if(!b)return;zmode=b.dataset.k;$('#zmodes').querySelectorAll('.zb').forEach(x=>x.classList.toggle('on',x===b));toast({brush:'小刷子：一格一格细细地刷，按住不动等圈缩小，再拖动',brushL:'大刷子：一次刷一大片，按住不动等圈缩小，再拖动',fill:'填充：点一下，路围起来的这一整片空地一次刷满',box:'框选：按住不动等圈缩小，拖出一个框，框里的都刷上'}[zmode])};
+function zoneApply(cs){if(zsel==='dist'){toast('划片区只能用刷子（大小刷子都行）',true);return 0}{const lk=zsel&&city.unlockOK(zsel);if(lk){toast(ZT[zsel].n+'：'+lk,true);return 0}}const n=city.paintCells(cs,zsel);zoneN+=n;if(n){drawCells();drawBuildings()}return n}
 function boxPoly(a,b){return[groundAt(a.x,a.y),groundAt(b.x,a.y),groundAt(b.x,b.y),groundAt(a.x,b.y)]}
 function zoneStart(e){const p=gp(e);if(!p)return;if(zmode==='fill'){const cs=city.fillCells(p);if(!cs.length){toast('点在路边的空地上',true);return}const n=zoneApply(cs);toast(n?`刷了 ${n} 格`:'这一片已经是这个分区了');return}if(zmode==='box'){zbox={a:{x:e.clientX,y:e.clientY},b:{x:e.clientX,y:e.clientY}};return}zonePaint(p)}
 function zoneMove(e){if(zmode==='fill')return;if(zmode==='box'){if(!zbox)return;zbox.b={x:e.clientX,y:e.clientY};const P=boxPoly(zbox.a,zbox.b);if(P.some(q=>!q))return;setGhost(P.map((q,i)=>Bz.straight(q,P[(i+1)%4])),3,'#ffffff');return}zonePaint(gp(e))}
