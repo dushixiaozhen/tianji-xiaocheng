@@ -162,6 +162,8 @@ const RUSE=new Map(),rkey=(x,z)=>Math.floor(x/40)+','+Math.floor(z/40),resLeft=(
 function resAt(x,z){const r=resAt0(x,z);if((r==='ore'||r==='oil')&&resLeft(x,z)<=0)return null;return r}
 /* 地图编辑器里画的资源（每 40 米一格，'' 表示这里没有资源），优先于地图自带的 */
 const RESP=new Map();
+/* 风力：跟天际线一样，高的地方、海边、开阔的地方风大（0~1），风力发电机按风力发电 */
+const windAt=(x,z)=>{const h=height(x,z),cd=Math.abs(x-coastX(z)),sea=cd<400?0.25*(1-cd/400):0;return clamp(0.35+Math.max(0,h)/70+sea+0.12*Math.sin(x/430+z/610),0.1,1)};
 function resAt0(x,z){{const k=rkey(x,z);if(RESP.has(k))return RESP.get(k)||null}for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d>=0.92&&d<1.4)return 'ore'}
  const dc=coastX(z)-x;if(dc<260&&dc>40&&z<-150)return 'oil';
  const dr=Math.abs(x-riverX(z));if(dr>70&&dr<300&&z>150)return 'farm';
@@ -727,7 +729,7 @@ const ZT={
  o:{n:'办公',c:'#a58cf0',dep:3,per:[0,7,11,16],k:'O',max:3}
 };
 const SV={
- wind:{n:'风力发电机',w:1,d:1,cost:2500,up:80,power:6,d2:'发电 6 兆瓦'},
+ wind:{n:'风力发电机',w:1,d:1,cost:2500,up:80,power:6,d2:'发电 2~10 兆瓦：看“图层 → 风力”，高处和海边风大'},
  coal:{n:'燃煤电厂',w:4,d:4,cost:20000,up:700,power:45,d2:'发电 45 兆瓦，有污染'},
  oil:{n:'燃油电厂',w:3,d:3,cost:24000,up:650,power:60,d2:'发电 60 兆瓦，污染比燃煤小'},
  solar:{n:'太阳能电站',w:4,d:4,cost:30000,up:300,power:40,d2:'发电 40 兆瓦，没有污染'},
@@ -844,7 +846,7 @@ const DEPT={boiler:'power',geoheat:'power',imain:'ind',mheli:'health',pheli:'pol
 const bf=v=>(BUD[DEPT[v.type]]??100)/100;
 /* 跟天际线一样：设施要工人。招满了全力运转，人不够就按比例打折（预算照付） */
 const staffOf=v=>{const T=SV[v.type];if(!T||!T.up||T.park||T.deco||T.hide||T.nostaff)return 0;return Math.max(3,Math.round(T.up/12*(1+((v.lv||1)-1)*0.5)))};
-const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b0=bf(v),b=k==='up'?b0:b0*(v.eff??1);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return v.off?0:Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;if(k==='power'&&v.cross)return Math.round(T.power*clamp(v.cross/120,0.3,1.4)*(1+Math.min(2,Math.max(0,v.head||0))*0.2)*LVM[l]*b);return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage','heat'].includes(k)?b:1))};
+const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b0=bf(v),b=k==='up'?b0:b0*(v.eff??1);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return v.off?0:Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;if(k==='power'&&v.type==='wind')return Math.round(T.power*LVM[l]*b*(0.4+1.2*windAt(v.x,v.z))*10)/10;if(k==='power'&&v.cross)return Math.round(T.power*clamp(v.cross/120,0.3,1.4)*(1+Math.min(2,Math.max(0,v.head||0))*0.2)*LVM[l]*b);return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage','heat'].includes(k)?b:1))};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
 const needWater=T=>(T.water&&!T.inland)||T.fish||T.sewage||T.port||T.pier||T.hydro;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
@@ -1475,5 +1477,5 @@ class Traffic{
  segInfo(id){let n=0,vs=0,vm=1;for(const d of[1,-1]){const g=this.segSt.get(id+'|'+d);if(g){n+=g.n;vs+=g.vs;vm=g.vm}}return{n,kmh:n?Math.round(vs/n/SIMSPD*3.6):null,ratio:n?vs/n/vm:1}}
 }
 
-G.SIM={MAPS,setMap,mapCfg:()=>({resp:[...RESP.entries()],id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,FLAT,WAT,RUSE,RESP,resLeft,resAt0,height,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
+G.SIM={MAPS,setMap,mapCfg:()=>({resp:[...RESP.entries()],id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,FLAT,WAT,RUSE,RESP,windAt,resLeft,resAt0,height,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
 })(typeof window!=='undefined'?window:globalThis);
