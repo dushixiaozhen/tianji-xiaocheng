@@ -193,7 +193,7 @@ class H(http.server.BaseHTTPRequestHandler):
             with db() as c:
                 if path == '/api/ws/put':
                     kind, data = str(b.get('kind', '')), b.get('data')
-                    if kind not in ('map', 'mod', 'city') or not isinstance(data, str) or len(data) > MAX_SAVE:
+                    if kind not in ('map', 'mod', 'city', 'asset') or not isinstance(data, str) or len(data) > MAX_SAVE:
                         return self.err(400, '作品格式不对或太大')
                     n = c.execute('select count(*) from ws where uid=?', (u,)).fetchone()[0]
                     if n >= 30:
