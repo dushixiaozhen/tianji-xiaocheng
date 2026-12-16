@@ -1006,7 +1006,7 @@ class City{
  /* 园区（像都市天际线的公园区、大学园区、步行街、金融区）：片区设了园区类型，里面要有主楼，等级看区里有多少配套 */
  areas(){const s=this.st;let inc=0,parkT=0;const ins=new Map();for(const v of this.svc.values()){if(!v.conn)continue;const d=this.distOf(v);if(!d)continue;(ins.get(d.id)||ins.set(d.id,[]).get(d.id)).push(v)}
   for(const d of this.dists.values()){const L=ins.get(d.id)||[],has=t=>L.some(v=>v.type===t);d.lvl=0;d.why='';if(!d.area)continue;
-   if(d.area==='park'){if(!has('pgate')){d.why='要在区里建公园大门';continue}let pt=0;for(const v of L)pt+=SV[v.type].ppt||(v.type==='park'?1:v.type==='plaza'?2:0);d.lvl=Math.min(5,1+Math.floor(pt/3));d.visit=Math.round(d.lvl*120+pt*20);inc+=d.visit*3;parkT+=d.visit}
+   if(d.area==='park'){if(!has('pgate')){d.why='要在区里建公园大门';continue}let pt=0;for(const v of L)pt+=SV[v.type].ppt||(v.type==='park'?1:v.type==='plaza'?2:0);d.lvl=Math.min(5,1+Math.floor(pt/3));/* 跟天际线一样：门票自己定，票价越高游客越少，免费游客最多 */const tk=d.tk??3;d.visit=Math.round((d.lvl*120+pt*20)*clamp(1.6-tk*0.2,0.1,1.6));inc+=d.visit*tk;parkT+=d.visit}
    else if(d.area==='campus'){if(!has('campus')){d.why='要在区里建大学园区主楼';continue}let pt=0;for(const v of L)pt+=SV[v.type].cpt||0;d.lvl=Math.min(5,1+Math.floor(pt/2));inc+=d.lvl*600;if(has('arena')){const win=Math.random()<0.5+d.lvl*0.05;d.match=win?'赢':'输';inc+=win?3000:1200;if(win&&Math.random()<0.4)this.chirp(`我们大学校队赢了！${d.name}整晚都在庆祝`)}}
    else if(d.area==='ped'){if(!has('svcpt')){d.why='要在区里建步行街服务点';continue}d.lvl=1}
    else if(d.area==='fin'){if(!has('bank')){d.why='要在区里建银行';continue}d.lvl=has('exch')?2:1;inc+=Math.round(Math.min(Math.max(0,this.money),2000000)*0.002);if(has('exch')){const r=Math.random()*1.6-0.4;d.stock=Math.round(((s.iO||0)*0.15)*r);inc+=d.stock}}}
