@@ -800,6 +800,8 @@ const SV={
  warn:{n:'灾害预警站',w:2,d:2,cost:15000,up:300,d2:'提前发现地震、海啸、陨石：有避难所的地方住户能撤离，不会伤亡'},
  shelter:{n:'避难所',w:3,d:3,cost:20000,up:300,rad:500,cv:'shelter',d2:'覆盖 500 米：有预警时，附近住户坐撤离大巴躲进来'},
  dru:{n:'救灾中心',w:4,d:3,cost:30000,up:600,d2:'灾后很快清理废墟，原地重建（没有它要等两个月）'},
+ boiler:{n:'锅炉房',w:3,d:3,cost:12000,up:400,heat:120,d2:'冬季地图用：给房子供暖 120（没有供暖的房子会用电取暖，用电多 60%）；有一点污染'},
+ geoheat:{n:'地热供暖站',w:4,d:4,cost:40000,up:900,heat:400,d2:'冬季地图用：干净的地热供暖 400'},
  dam:{n:'大坝',w:6,d:3,cost:220000,up:2800,power:320,hydro:1,d2:'跟天际线一样横跨河修：先点这边岸，再点对岸。挡住河水，上下游水位差越大、拦的河越宽，发电越多（最多约 600 兆瓦），没有污染'},
  geo:{n:'地热电站',w:4,d:4,cost:110000,up:1200,power:140,d2:'发电 140 兆瓦，不用建在水边，没有污染'},
  fusion:{n:'核聚变电站',w:8,d:6,cost:500000,up:5000,power:1600,uniq:1,unlock:'pop10000',d2:'发电 1600 兆瓦，没有污染：城市的终极电厂'},
@@ -817,18 +819,18 @@ const fmt0=n=>Math.round(n).toLocaleString('en-US');
 const PROPS={tree:{n:'种树',cost:30,d:'降低噪音和污染，地价 +'},lamp:{n:'路灯',cost:80,d:'地价 +'},bench:{n:'长椅',cost:60,d:'地价 +'},flower:{n:'花坛',cost:100,d:'地价 +'},statue:{n:'雕像',cost:2000,d:'地价 ++'},fount:{n:'喷泉',cost:3000,d:'地价 ++'}};
 /* 里程碑（和都市天际线一样，按人口最高纪录升级，解锁新东西并发奖金） */
 const MILE=[[0,'小村庄',0],[300,'小镇',8000],[800,'热闹小镇',15000],[1500,'小城市',30000],[3000,'城市',60000],[6000,'大城市',120000],[12000,'都市',250000],[25000,'大都市',500000],[50000,'超级都市',1000000]];
-const MREQ={imain:2,mheli:3,pheli:3,lib:1,warn:2,shelter:2,dru:3,dam:5,geo:4,pgate:2,play:1,garden:3,zoo:4,campus:4,fac:4,arena:4,svcpt:3,bank:4,child:2,elder:2,fishh:2,fishm:2,cablest:3,blimpst:4,icbus:2,hub:3,sawmill:2,flour:2,refine:2,smelter:2,whouse:2,lux:4,cargost:3,cargoair:5,post:3,postsort:4,high:1,hotel:2,hosp:3,wtreat:3,recyc:3,oil:1,solar:2,hydro:3,nuclear:5,roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,univ:3,incin:3,heli:3,stadium:3,train:4,port:2,mono:5,airport:5};
+const MREQ={geoheat:3,imain:2,mheli:3,pheli:3,lib:1,warn:2,shelter:2,dru:3,dam:5,geo:4,pgate:2,play:1,garden:3,zoo:4,campus:4,fac:4,arena:4,svcpt:3,bank:4,child:2,elder:2,fishh:2,fishm:2,cablest:3,blimpst:4,icbus:2,hub:3,sawmill:2,flour:2,refine:2,smelter:2,whouse:2,lux:4,cargost:3,cargoair:5,post:3,postsort:4,high:1,hotel:2,hosp:3,wtreat:3,recyc:3,oil:1,solar:2,hydro:3,nuclear:5,roadm:1,taxi:1,crem:1,tower:1,rh:2,ch:2,jail:2,metro:2,tram:2,o:3,univ:3,incin:3,heli:3,stadium:3,train:4,port:2,mono:5,airport:5};
 const mileOf=p=>{let k=0;for(let i=0;i<MILE.length;i++)if(p>=MILE[i][0])k=i;return k};
 const ck=(s,side,i,d)=>s+'|'+side+'|'+i+'|'+d;
 const FLEET={post:6,postsort:12,hosp:8,recyc:8,fire:5,police:5,clinic:4,dump:10,cem:4,roadm:5,crem:5,incin:12,heli:2},CALLSV={mail:'post',fire:'fire',amb:'clinic',police:'police',garb:'dump',hearse:'cem',road:'roadm',patrol:'police'},ALTSV={post:['postsort'],cem:['crem'],dump:['incin','recyc'],clinic:['hosp']};
 const LVM=[1,1,2,3.5],LVR=[1,1,1.5,2.1];
 /* 设施升级：等级 1~3，产能、覆盖、车辆都变多 */
 /* 部门预算（和都市天际线一样 50%~150%）：影响维护费、产能、覆盖范围和车辆数 */
-const DEPT={imain:'ind',mheli:'health',pheli:'police',lib:'edu',cschool:'edu',warn:'fire',shelter:'fire',dru:'fire',dam:'power',geo:'power',fusion:'power',pgate:'park',play:'park',garden:'park',zoo:'park',campus:'edu',fac:'edu',arena:'edu',svcpt:'park',bank:'trans',exch:'trans',child:'health',elder:'health',fishh:'ind',fishm:'ind',cablest:'trans',blimpst:'trans',icbus:'trans',hub:'trans',depot:'trans',sawmill:'ind',flour:'ind',refine:'ind',smelter:'ind',lux:'ind',whouse:'ind',cargost:'trans',cargoair:'trans',post:'post',postsort:'post',high:'edu',hosp:'health',wtower:'water',wtreat:'water',recyc:'garb',hotel:'park',oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通',ind:'工业',post:'邮政'};let BUD={};
+const DEPT={boiler:'power',geoheat:'power',imain:'ind',mheli:'health',pheli:'police',lib:'edu',cschool:'edu',warn:'fire',shelter:'fire',dru:'fire',dam:'power',geo:'power',fusion:'power',pgate:'park',play:'park',garden:'park',zoo:'park',campus:'edu',fac:'edu',arena:'edu',svcpt:'park',bank:'trans',exch:'trans',child:'health',elder:'health',fishh:'ind',fishm:'ind',cablest:'trans',blimpst:'trans',icbus:'trans',hub:'trans',depot:'trans',sawmill:'ind',flour:'ind',refine:'ind',smelter:'ind',lux:'ind',whouse:'ind',cargost:'trans',cargoair:'trans',post:'post',postsort:'post',high:'edu',hosp:'health',wtower:'water',wtreat:'water',recyc:'garb',hotel:'park',oil:'power',solar:'power',hydro:'power',nuclear:'power',incin:'garb',wind:'power',coal:'power',solar:'power',pump:'water',sewer:'water',dump:'garb',fire:'fire',police:'police',jail:'police',clinic:'health',cem:'health',crem:'health',school:'edu',univ:'edu',sci:'edu',roadm:'road',park:'park',plaza:'park',tower:'park',stadium:'park',airport:'trans',train:'trans',cargo:'trans',heli:'fire'},DEPTN={power:'电力',water:'供水和污水',garb:'垃圾',health:'医疗和殡葬',fire:'消防',police:'警察',edu:'教育',road:'道路维护',park:'公园',trans:'交通',ind:'工业',post:'邮政'};let BUD={};
 const bf=v=>(BUD[DEPT[v.type]]??100)/100;
 /* 跟天际线一样：设施要工人。招满了全力运转，人不够就按比例打折（预算照付） */
 const staffOf=v=>{const T=SV[v.type];if(!T||!T.up||T.park||T.deco||T.hide||T.nostaff)return 0;return Math.max(3,Math.round(T.up/12*(1+((v.lv||1)-1)*0.5)))};
-const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b0=bf(v),b=k==='up'?b0:b0*(v.eff??1);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return v.off?0:Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;if(k==='power'&&v.cross)return Math.round(T.power*clamp(v.cross/120,0.3,1.4)*(1+Math.min(2,Math.max(0,v.head||0))*0.2)*LVM[l]*b);return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage'].includes(k)?b:1))};
+const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b0=bf(v),b=k==='up'?b0:b0*(v.eff??1);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return v.off?0:Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;if(k==='power'&&v.cross)return Math.round(T.power*clamp(v.cross/120,0.3,1.4)*(1+Math.min(2,Math.max(0,v.head||0))*0.2)*LVM[l]*b);return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage','heat'].includes(k)?b:1))};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
 const needWater=T=>(T.water&&!T.inland)||T.fish||T.sewage||T.port||T.pier||T.hydro;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
@@ -920,10 +922,11 @@ class City{
   if(mx<0.3&&y<0.3){b.y=0;return}b.y=+y.toFixed(2);const r=Math.hypot(b.W,b.D)/2+4,i0=Math.floor((b.x-r)/10),i1=Math.ceil((b.x+r)/10),j0=Math.floor((b.z-r)/10),j1=Math.ceil((b.z+r)/10);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10,lx=(x-b.x)*c-(z-b.z)*s,lz=(x-b.x)*s+(z-b.z)*c,dx=Math.max(0,Math.abs(lx)-b.W/2),dz=Math.max(0,Math.abs(lz)-b.D/2),d=Math.hypot(dx,dz);if(d>10)continue;const k=tk(i,j),bh=baseH(x,z),cur=TERR.get(k)||0,now=bh+cur,w=d<=0.01?1:1-d/10,want=now+(y-0.12-now)*w;if(d<=0.01&&!FLAT.has(k))FLAT.add(k);TERR.set(k,want-bh)}
   (this.terrDirty||(this.terrDirty=[])).push([b.x-r-12,b.z-r-12,b.x+r+12,b.z+r+12])}
- alloc(){let ps=0,ws=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=svv(s,'power');ws+=svv(s,'water')}
+ alloc(){let ps=0,ws=0,hs=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=svv(s,'power');ws+=svv(s,'water');hs+=svv(s,'heat')}
+  /* 跟天际线（冰雪）一样：冬季地图要供暖，供暖设施不够的房子用电取暖，多用 60% 的电 */const cold=MAPC.theme==='winter';let hu=0;
   let pu=0,wu=0;const ids=[...this.bld.keys()].sort((a,b)=>a-b);
   for(const id of ids){const b=this.bld.get(id),n=this.need(b);if(!b.conn||b.flood){b.pw=b.wt=0;continue}/* 被水淹了：停水停电 */
-   if(pu+n.p<=ps){pu+=n.p;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0;b.wtOK=b.wt}
+   let np=n.p;if(cold){const h=n.p*0.6;if(hu+h<=hs){hu+=h;b.ht=1}else{b.ht=0;np=n.p*1.6}}else b.ht=1;if(pu+np<=ps){pu+=np;b.pw=1}else b.pw=0;if(wu+n.w<=ws){wu+=n.w;b.wt=1}else b.wt=0;b.wtOK=b.wt}
   let ss=0,gs=0;for(const v of this.svc.values()){if(!v.conn)continue;ss+=svv(v,'sewage');gs+=svv(v,'garbage')*(v.empty?0.3:(v.type==='dump'&&(v.fill||0)>=svv(v,'store'))?0.3:1)}
   const early=(this.peak||0)<150;let su=0,gu=0;
   for(const id of ids){const b=this.bld.get(id);if(!b.conn)continue;const n=this.cap(b);const w=this.need(b).w,g=n*0.03*(this.pol&&this.pol.recycle?0.7:1);
@@ -933,7 +936,7 @@ class City{
   const ECAP={school:300,cschool:300,high:1000,univ:4500,campus:3000};for(const v of cvs)if(ECAP[v.type]){v.stuCap=Math.round(ECAP[v.type]*LVM[v.lv||1]*bf(v)*(v.eff??1)*(this.pol&&this.pol.edu?1.25:1));v.stu=0}
   const onW=this.onWay();for(const b of this.bld.values()){const c={},kidN=ZT[b.zn].k==='R'?Math.max(1,Math.round(this.cap(b)*0.25)):0;for(const v of cvs){if(Math.hypot(v.x-b.x,v.z-b.z)<=svv(v,'rad')){if(v.stuCap!=null){if(!kidN||v.stu+kidN>v.stuCap)continue;v.stu+=kidN}c[SV[v.type].cv]=1;if(v.type==='univ'||SV[v.type].uni)c.uni=1;if(SV[v.type].hs)c.hs=1}}if(this.monC){if(this.monC.collider){c.edu=1;c.hs=1;c.uni=1}if(this.monC.medcen)c.health=1}b.cv=c;if(!early&&b.gb&&(b.trash||0)>=90&&!onW.has('garb|'+b.id))b.gb=0}
   if(!WAT.on){let poll=false;for(const p of this.svc.values())if(p.type==='pump')for(const o of this.svc.values())if(o.type==='sewer'&&Math.hypot(o.x-p.x,o.z-p.z)<300)poll=true;this.wpoll=poll}
-  Object.assign(this.st,{pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
+  Object.assign(this.st,{htS:Math.round(hs),htU:Math.round(hu),cold,pwS:ps,pwU:pu,wtS:ws,wtU:wu,swS:ss,swU:su,gbS:gs,gbU:gu})}
  stats(){let pop=0,jC=0,jI=0,jO=0;for(const b of this.bld.values()){const n=this.cap(b),k=ZT[b.zn].k;if(k==='R')pop+=n;else if(k==='C')jC+=n;else if(k==='I')jI+=n;else jO+=n}
   Object.assign(this.st,{pop,jC,jI,jO});this.peak=Math.max(this.peak||0,pop);const wk=pop*0.6,cl=v=>clamp(v,-1,1);
   const pen=this.traffic?clamp((this.traffic.ratio-1.8)*0.5,0,0.6):0;/* 和都市天际线一样：住宅需求看工作岗位够不够；商业需求看居民购物；工业和办公需求看有多少人没工作（劳动力） */
