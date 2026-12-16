@@ -93,7 +93,7 @@ const MTN0=[{x:-2000,z:-1900,r:420,h:66},{x:150,z:2150,r:320,h:46},{x:-1850,z:20
 let MAPC={id:'island',theme:'temp'},RIV=MAPS.island.river,COAST=1150,LAKES=[];
 const riverX=z=>RIV?RIV[0]+RIV[1]*Math.sin(z/RIV[2])+RIV[3]*Math.sin(z/RIV[4]+1):1e9;
 const coastX=z=>COAST+70*Math.sin(z/210)+30*Math.sin(z/77);
-function setMap(cfg){cfg=cfg||{id:'island',theme:'temp'};const M=MAPS[cfg.id]||MAPS.island;MAPC={id:cfg.id in MAPS?cfg.id:'island',theme:cfg.theme||'temp',custom:cfg.custom||null};RIV=cfg.river!==undefined?cfg.river:M.river;COAST=cfg.coast??M.coast;LAKES=cfg.lakes||M.lakes||[];MTN.length=0;for(const m of(cfg.mtn||M.mtn||MTN0))MTN.push(m);if(cfg.custom){MAPC.river=RIV;MAPC.coast=COAST;MAPC.lakes=LAKES;MAPC.mtn=[...MTN]}}
+function setMap(cfg){cfg=cfg||{id:'island',theme:'temp'};const M=MAPS[cfg.id]||MAPS.island;MAPC={id:cfg.id in MAPS?cfg.id:'island',theme:cfg.theme||'temp',custom:cfg.custom||null};RIV=cfg.river!==undefined?cfg.river:M.river;COAST=cfg.coast??M.coast;LAKES=cfg.lakes||M.lakes||[];MTN.length=0;for(const m of(cfg.mtn||M.mtn||MTN0))MTN.push(m);RESP.clear();for(const[k,v]of cfg.resp||[])RESP.set(k,v);if(typeof resCache!=='undefined')resCache.clear&&resCache.clear();if(cfg.custom){MAPC.river=RIV;MAPC.coast=COAST;MAPC.lakes=LAKES;MAPC.mtn=[...MTN];MAPC.resp=[...RESP.entries()]}}
 const MTN=[...MTN0];const MTN_UNUSED=[{x:-1020,z:980,r:330,h:50},{x:760,z:1130,r:280,h:40},{x:-1250,z:-640,r:200,h:32}];
 /* 山：中间高、四周缓，再叠上山脊和沟壑（多层“山脊噪声”），看起来像真的山 */
 const ridge=(x,z)=>{let v=0,a=1,f=1/90;for(let k=0;k<4;k++){const n=Math.sin(x*f+k*1.7)*Math.cos(z*f*1.13-k*2.3)+0.5*Math.sin((x*0.7-z*0.9)*f*1.3+k);v+=a*(1-Math.abs(n)/1.5);a*=0.5;f*=2.07}return v/1.875};
@@ -160,7 +160,9 @@ const RES={farm:{n:'农业',b:'农场',c:'#9bd35a'},forest:{n:'林业',b:'伐木
 /* 跟天际线一样：石油和矿是会采完的（每 40 米一格记录挖掉了多少），农业、林业可以一直用 */
 const RUSE=new Map(),rkey=(x,z)=>Math.floor(x/40)+','+Math.floor(z/40),resLeft=(x,z)=>Math.max(0,1-(RUSE.get(rkey(x,z))||0));
 function resAt(x,z){const r=resAt0(x,z);if((r==='ore'||r==='oil')&&resLeft(x,z)<=0)return null;return r}
-function resAt0(x,z){for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d>=0.92&&d<1.4)return 'ore'}
+/* 地图编辑器里画的资源（每 40 米一格，'' 表示这里没有资源），优先于地图自带的 */
+const RESP=new Map();
+function resAt0(x,z){{const k=rkey(x,z);if(RESP.has(k))return RESP.get(k)||null}for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d>=0.92&&d<1.4)return 'ore'}
  const dc=coastX(z)-x;if(dc<260&&dc>40&&z<-150)return 'oil';
  const dr=Math.abs(x-riverX(z));if(dr>70&&dr<300&&z>150)return 'farm';
  if(Math.sin(x/160+0.7)*Math.cos(z/140-1.1)+0.4*Math.sin((x-z)/95)>0.85)return 'forest';
@@ -1473,5 +1475,5 @@ class Traffic{
  segInfo(id){let n=0,vs=0,vm=1;for(const d of[1,-1]){const g=this.segSt.get(id+'|'+d);if(g){n+=g.n;vs+=g.vs;vm=g.vm}}return{n,kmh:n?Math.round(vs/n/SIMSPD*3.6):null,ratio:n?vs/n/vm:1}}
 }
 
-G.SIM={MAPS,setMap,mapCfg:()=>({id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,FLAT,WAT,RUSE,resLeft,resAt0,height,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
+G.SIM={MAPS,setMap,mapCfg:()=>({resp:[...RESP.entries()],id:MAPC.id,theme:MAPC.theme,custom:MAPC.custom||null,river:RIV?[...RIV]:null,coast:COAST,lakes:LAKES.map(o=>({...o})),mtn:MTN.map(o=>({...o}))}),get MAPC(){return MAPC},TILEP,MILE,MREQ,mileOf,PROPS,TERR,FLAT,WAT,RUSE,RESP,resLeft,resAt0,height,baseH,terrD,DEPT,DEPTN,RT,Bz,V,Net,City,Traffic,ZT,SV,fitFree,height,isWater,riverX,coastX,TILE,tileOf,clamp,distPoly,rectPts,inRect,MTN,mtnH,isMtn,RES,resAt,cname,hash01,FLEET,svv,upCost,SPEC,rname};
 })(typeof window!=='undefined'?window:globalThis);
