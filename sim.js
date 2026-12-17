@@ -23,6 +23,7 @@ const RT={
  gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:6,speed:30},
  rail:{n:'火车轨道',d:'双线铁路：火车走，汽车不能走；路口就是道岔',w:8,side:0,lanes:2,oneway:false,price:60,minR:60,speed:120,ped:1,rail:1,tracks:2},
  mrail:{n:'地铁轨道',d:'双线地铁轨道：一般修在地下（按 ▼），也可以修在地面或高架',w:7,side:0,lanes:2,oneway:false,price:80,minR:40,speed:90,ped:1,rail:1,metro:1,tracks:2},
+ ramp2:{n:'两车道匝道',d:'单向两车道：先从大路分出来，再分成往左、往右两条',w:8.5,side:0,lanes:2,oneway:true,price:70,minR:14,speed:60,hw:1},
  path:{n:'步行道',d:'只给行人走',w:3,side:0,lanes:2,oneway:false,price:8,minR:4,speed:5,ped:1},
  smallT:{n:'树荫小路',d:'双向两车道，两边种满树',w:8,side:3,lanes:2,oneway:false,price:32,minR:8,speed:40,tree:1},
  smallG:{n:'草坪小路',d:'双向两车道，人行道带草坪',w:8,side:3,lanes:2,oneway:false,price:30,minR:8,speed:40,grass:1},
