@@ -2725,8 +2725,8 @@ function drag(e){const k=S.drag;if(!k)return;const p=gp(e);if(!p)return;S.cx=e.c
 function drop(){if(!S.drag)return;if(S.drag==='KA'||S.drag==='KB'){S.drag=null;upd();return}if(S.drag==='UP'){S.drag=null;upDrop();return}if(S.mode==='move'){mvDrop();return}S.drag=null;S.guides=[];upd()}
 function tap(e){const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;
  if(mnOpen()){mnClose();return}if(S.mnSkip&&performance.now()-S.mnSkip<1500){S.mnSkip=0;return}S.mnSkip=0;
- if(!S.A&&!S.pf&&!S.kit&&['straight','curve','free'].includes(S.mode)&&menuAt(p))return;
  if(S.slipPick){S.slipPick=0;const R=net.planSlip(p);if(!R.ok){toast(R.reason||'这里放不下',true);return}pushUndo();net.applySlip(R);if(R.cost)city.money-=R.cost;afterChange(false,true);city.traffic.rebuild&&city.traffic.rebuild();toast('加好了右转专用道：右转的车不用进路口了');return}
+ if(!S.A&&!S.pf&&!S.kit&&['straight','curve','free'].includes(S.mode)&&menuAt(p))return;
  if(S.mode==='move'&&S.overPick){S.overPick=false;mvPick(p);if(mvPts())overAt();return}
  if(S.pf){pfAt(p);return}
  if(S.kit==='kit:loop'){if(!S.A||S.lB){S.A=placeFor('A',p);S.lB=null;S.B=null;S.lAdd=0;if(!S.A.seg&&!S.A.node){toast('起点要点在路上');S.A=null}}else{const q=placeFor('B',p);if(!q.seg&&!q.node){toast('终点要点在要去的那条路上');return}S.lB=q}S._chain=false;S.dir=null;S.hover=null;upd();if(S.lB&&S.lErr)toast(S.lErr,true);frame();tipUpd();return}
@@ -3028,5 +3028,86 @@ html body.rdtouch div#rsub.pn{opacity:0;pointer-events:none}
 @media (orientation:landscape){html body div#rsub.pn{align-self:flex-end!important}html body div#rsub.pn.rdopen{width:min(470px,calc(100vw - 110px))!important}#rsub .tgrid{max-height:calc(100vh - 110px)}}
 html body #rdz{display:none!important}
 </style>
+<script id="ui2js">
+/* 新界面外壳（像天际线2）：上面一排只放看的，下面平时只有「建造」，选好东西就全收起 */
+(function(){
+let on=true;try{on=localStorage.getItem('tianji-ui2')!=='0'}catch(e){}
+if(!on)return;
+document.body.classList.add('ui2');
+const css=document.createElement('style');css.id='ui2css';css.textContent=`
+body.ui2 #fabs,body.ui2 #railBtn,body.ui2 #hcol,body.ui2 #hud .side{display:none!important}
+body.ui2 #hud{position:fixed!important;left:0!important;right:0!important;top:calc(env(safe-area-inset-top) + 6px)!important;display:flex!important;justify-content:center!important;pointer-events:none!important;padding:0 8px!important;margin:0!important;z-index:6}
+body.ui2 #hud>#stats{pointer-events:auto;display:flex!important;align-items:center;gap:12px;padding:4px 14px!important;border-radius:16px!important;min-height:32px;max-width:calc(100vw - 150px);overflow:hidden}
+body.ui2 #stats .st{margin:0!important}
+body.ui2 #u2top{display:contents}
+.u2ib{position:fixed;top:calc(env(safe-area-inset-top) + 6px);z-index:6;width:34px;height:34px;border-radius:50%;background:rgba(22,30,40,.9);color:#fff;border:0;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.u2ib.on{background:#3b82c4}
+#u2speed{display:flex;align-items:center;gap:2px;margin-left:4px}#u2speed button{border:0;background:transparent;color:#cfd8e3;font-size:13px;padding:2px 5px;border-radius:6px}#u2speed button.on{background:#3b82c4;color:#fff}
+#u2tag{display:none;align-items:center;gap:6px;margin-left:6px;padding:2px 4px 2px 10px;border-radius:12px;background:#3b82c4;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+#u2tag i{font-style:normal;padding:0 8px;border-left:1px solid rgba(255,255,255,.35);font-size:14px}
+body.ui2.u2tool #u2tag{display:flex}
+#u2build{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;height:46px;padding:0 22px;border-radius:23px;border:0;background:rgba(22,30,40,.92);color:#fff;font:700 15px system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+body.ui2.u2open #u2build,body.ui2.u2tool #u2build{display:none}
+html body.ui2:not(.u2open) #bottom{display:none!important}
+html body.ui2.u2open #bottom{display:flex!important;position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;padding:0 8px calc(env(safe-area-inset-bottom) + 8px)!important}
+html body.ui2 #tools{display:flex!important;flex-direction:row!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;border-radius:16px!important;padding:4px!important;gap:2px!important}
+html body.ui2 #tools .tool[data-t="view"]{display:none!important}
+html body.ui2 #tools .tool{width:54px!important;height:50px!important;font-size:11.5px!important;flex-direction:column!important}
+body.ui2 #tools .tool.on{background:#3b82c4!important;color:#fff!important;border-color:transparent!important}
+body.ui2 #bottom .sub,body.ui2 #bottom #sub{max-height:30vh!important}
+@media (orientation:landscape){body.ui2 #bottom .sub,body.ui2 #bottom #sub{max-height:34vh!important;width:min(620px,calc(100vw - 24px))!important}}
+body.ui2 #rsub .chip,body.ui2 #rsub [data-close]{display:none!important}
+html body.ui2 div#rsub.pn,html body.ui2 #bottom .sub,html body.ui2 #bottom #sub{align-self:center!important}
+html body.ui2 div#rsub.pn.rdopen{width:min(620px,calc(100vw - 24px))!important}
+body.ui2 #tip{top:calc(env(safe-area-inset-top) + 46px)!important}
+#u2x{display:none}
+html body.ui2:not([data-tool="road"]) div#rsub.pn{display:none!important}
+html body.ui2 #bottom .fh{display:none!important}
+html body.ui2 #bottom .sub{gap:5px!important;padding:6px!important;width:min(720px,calc(100vw - 24px))!important}
+html body.ui2 #bottom .sub .zg{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:5px!important;margin:0!important;scrollbar-width:none}
+html body.ui2 #bottom .sub .zg::-webkit-scrollbar{display:none}
+html body.ui2 #bottom .sub .zg>button{flex:0 0 auto!important;min-width:74px;height:40px!important;padding:0 12px!important;white-space:nowrap}
+`;document.head.appendChild(css);
+const T=()=>window.__t,tool=()=>T()&&T().tool;
+/* 顶上：左边小图标、右边菜单；中间的统计里加快慢和正在用的工具 */
+const mk=(id,html,left,title)=>{const b=document.createElement('button');b.id=id;b.className='u2ib';b.innerHTML=html;b.title=title;b.style[left<0?'right':'left']=Math.abs(left)+'px';document.body.appendChild(b);return b};
+const bLayer=mk('u2layer','▦',8,'图层'),bFlow=mk('u2flow','🚗',48,'车流'),bNorth=mk('u2north','⌖',88,'视角回正'),bMenu=mk('u2menu','☰',-8,'菜单');
+const fire=id=>{const e=document.getElementById(id);if(e)e.click()};
+bLayer.onclick=()=>fire('layer');bFlow.onclick=()=>{fire('flow');setTimeout(()=>{const f=document.getElementById('flow');bFlow.classList.toggle('on',!!(f&&f.classList.contains('on')))},50)};bNorth.onclick=()=>fire('north');bMenu.onclick=()=>fire('menuBtn');
+const stats=document.getElementById('stats');
+const sp=document.createElement('span');sp.id='u2speed';sp.innerHTML='<button data-s="0">⏸</button><button data-s="1">▶</button><button data-s="2">▶▶</button><button data-s="3">▶▶▶</button>';stats.appendChild(sp);
+const spBtn=document.getElementById('speed');
+function spState(){const t=(spBtn&&spBtn.textContent||'').trim();const k=/暂停|⏸/.test(t)?0:t==='1×'?1:t==='2×'?2:/[3-9]×|快/.test(t)?3:1;for(const b of sp.children)b.classList.toggle('on',+b.dataset.s===k)}
+sp.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!spBtn)return;const want=+b.dataset.s;for(let i=0;i<6;i++){spState();const cur=[...sp.children].findIndex(x=>x.classList.contains('on'));if(cur===want)break;spBtn.click()}spState()});
+setInterval(spState,700);
+const tag=document.createElement('span');tag.id='u2tag';tag.innerHTML='<span id="u2tn"></span><i id="u2tx">✕</i>';stats.appendChild(tag);
+/* 底下：平时只有「建造」 */
+const build=document.createElement('button');build.id='u2build';build.innerHTML='🔨 建造';document.body.appendChild(build);
+const NAME={road:'道路',zone:'分区',svc:'设施',pt:'交通',bull:'拆除'};
+function setOpen(v){document.body.classList.toggle('u2open',!!v);if(v&&tool()==='road'&&window.__RD){__RD.S.open=true;__RD.panel()}}
+build.onclick=()=>setOpen(true);
+function tagText(){const t=tool();if(!t||t==='view')return'';let sel='';if(t==='road'&&window.__RD){const S=__RD.S;const NM={small:'小路',main:'中路',big:'大路',one:'单行道',hwy:'高速',hwy2:'高速',hwy4:'高速',ramp:'匝道',ramp2:'两车道匝道',path:'步行道',rail:'铁轨',mrail:'地铁'};const n=NM[S.type]||(window.SIM&&SIM.RT[S.type]||{}).n||'';sel=S.kit?'':n}else{const p=document.querySelector('#bottom .sub[style*="flex"] .on, #bottom .sub .on');if(p)sel=(p.innerText||'').split('\n')[0].trim().slice(0,8)}return(NAME[t]||'工具')+(sel?' · '+sel:'')}
+function sync(){const t=tool();document.body.dataset.tool=t||'';const active=t&&t!=='view';document.body.classList.toggle('u2tool',active&&!document.body.classList.contains('u2open'));if(active){const tn=document.getElementById('u2tn');if(tn)tn.textContent=tagText()}}
+setInterval(sync,300);
+tag.addEventListener('click',e=>{if(e.target.id==='u2tx'){T().setTool('view');setOpen(false);sync();return}setOpen(true);sync()});
+/* 在工具栏里点「道路」「分区」……：打开那一类；在那一类里选了具体的东西：全部收起 */
+const bottom=document.getElementById('bottom');
+bottom.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='undo')return;
+ if(b.classList.contains('tool')){if(b.dataset.t==='view'){setOpen(false)}return}
+ const inRoad=b.closest('#rsub'),inZone=b.closest('#zsub'),inSvc=b.closest('#usub'),inPt=b.closest('#tsub'),inBull=b.closest('#bsub');
+ let pick=false;
+ if(inRoad)pick=!!(b.dataset.k||b.dataset.m||b.dataset.tool||b.dataset.mk||b.dataset.st)&&!b.dataset.tab&&!b.dataset.back;
+ else if(inZone)pick=!!b.closest('#zones');
+ else if(inSvc)pick=!!b.closest('#svcs')&&!b.closest('.rcat');
+ else if(inPt)pick=!!b.closest('#pts');
+ else if(inBull)pick=!!b.closest('#bmode,#bfil');
+ if(pick)setTimeout(()=>{setOpen(false);sync()},120)},true);
+/* 关掉弹窗、回到浏览时，下面也收起 */
+setInterval(()=>{if(tool()==='view'&&document.body.classList.contains('u2open')&&!document.querySelector('#tools .tool.on:not([data-t="view"])')){}},1000);
+window.__ui2={setOpen,sync};
+})();
+
+</script>
 </body>
 </html>
