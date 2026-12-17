@@ -265,7 +265,7 @@ class Net{
   const cuts=curves.map(()=>[]),skips=[];
   for(const[sn,P]of[[sA,A],[sB,B]])if(sn.node||sn.seg)skips.push({x:P.x,z:P.z,r:ramp?90:32});
   for(let i=0;i<n;i++){const p=polys[i],bb=bbox(p,0),c=curves[i];
-   for(const s of this.segs.values()){if((s.lv||0)!==lv||!bbOver(bb,s.bb))continue;const q=s.poly,cs=this.curveOf(s);
+   for(const s of this.segs.values()){if((s.lv||0)!==lv||!bbOver(bb,s.bb)||(opt.ignore&&opt.ignore.has(s.id)))continue;const q=s.poly,cs=this.curveOf(s);
     for(let a=1;a<p.length;a++){const sa={x0:Math.min(p[a-1].x,p[a].x),x1:Math.max(p[a-1].x,p[a].x),z0:Math.min(p[a-1].z,p[a].z),z1:Math.max(p[a-1].z,p[a].z)};
      if(!bbOver(sa,s.bb))continue;
      for(let b=1;b<q.length;b++){const h=segX(p[a-1],p[a],q[b-1],q[b]);if(!h)continue;
@@ -285,7 +285,7 @@ class Net{
   const nearEnd=q=>((sA.node||sA.seg)&&V.d(q,A)<Math.max(30,T.w*2.5))||((sB.node||sB.seg)&&V.d(q,B)<Math.max(30,T.w*2.5)),tight=T.oneway||T.hw;
   const adj=new Set();if(opt.branch)for(const sn of[sA,sB]){if(sn.seg)adj.add(sn.seg);if(sn.node){const nd=this.nodes.get(sn.node);if(nd)for(const id of nd.segs)adj.add(id)}}
   for(const p of polys)for(const q of p){if(skips.some(k=>V.d(k,q)<k.r)||nearEnd(q))continue;
-   for(const s of this.segs.values()){if((s.lv||0)!==lv||adj.has(s.id))continue;const hw=opt.free?(T.w+RT[s.type].w)*0.22:(T.w+RT[s.type].w)/2+((tight||RT[s.type].oneway)?-0.6:0.5);if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
+   for(const s of this.segs.values()){if((s.lv||0)!==lv||adj.has(s.id)||(opt.ignore&&opt.ignore.has(s.id)))continue;const hw=opt.free?(T.w+RT[s.type].w)*0.22:(T.w+RT[s.type].w)/2+((tight||RT[s.type].oneway)?-0.6:0.5);if(q.x<s.bb.x0-hw||q.x>s.bb.x1+hw||q.z<s.bb.z0-hw||q.z>s.bb.z1+hw)continue;
     if(distPoly(q,s.poly).d<hw){R.reason='离已有道路太近';return R}}}
   R.ok=true;R.splits=splits;R.cuts=cuts;R.joints=joints;return R}
 
@@ -714,12 +714,17 @@ class Net{
  planRound(c,r,rtp){rtp=rtp||'one';let off=0;for(let k=0;k<12;k++){const P={x:c.x+r*Math.cos(off),z:c.z+r*Math.sin(off)};if(!this.pick(P,6))break;off+=0.13}
   for(const s of this.segs.values())if(s.locked&&distPoly(c,s.poly).d<r+12)return{ok:false,reason:'城际公路上不能建环岛'};
   const n=6,f=1/Math.cos(Math.PI/n),cs=[];for(let k=0;k<n;k++){const a0=off-k*Math.PI*2/n,a1=off-(k+1)*Math.PI*2/n,am=(a0+a1)/2;cs.push([{x:c.x+r*Math.cos(a0),z:c.z+r*Math.sin(a0)},{x:c.x+r*f*Math.cos(am),z:c.z+r*f*Math.sin(am)},{x:c.x+r*Math.cos(a1),z:c.z+r*Math.sin(a1)}])}
-  const P=cs[0][0],R=this.planBuild(cs,rtp,{x:P.x,z:P.z},{x:P.x,z:P.z},0);R.round={c,r};return R}
+  /* 跟天际线一样：环岛放在路的尽头旁边，就把那条路接到环岛上 */
+  const stubs=[];for(const nd of this.nodes.values()){if(nd.segs.size!==1)continue;const g=this.segs.get([...nd.segs][0]);if(!g||g.locked||g.lv)continue;const d=Math.hypot(nd.x-c.x,nd.z-c.z);if(d>r+30||d<r*0.4)continue;const o=this.outDir(g.id,nd.id);if(-(o.x*(c.x-nd.x)+o.z*(c.z-nd.z))/d<0.5)continue;stubs.push({node:nd.id,seg:g.id})}
+  const P=cs[0][0],R=this.planBuild(cs,rtp,{x:P.x,z:P.z},{x:P.x,z:P.z},0,{ignore:new Set(stubs.map(q=>q.seg))});R.round={c,r};R.stubs=stubs;return R}
  /* 圆形路：点圆心、再点圆边，修一整圈（不拆圈里的路，和别的路交叉的地方自动变成路口） */
  planCircle(c,r,rtp,lv){if(r<25)return{ok:false,curves:[],reason:'圆太小了（半径至少 25 米）'};let off=0;for(let k=0;k<24;k++){const P={x:c.x+r*Math.cos(off),z:c.z+r*Math.sin(off)};if(!this.pick(P,8))break;off+=0.13}
   const n=Math.max(6,Math.ceil(2*Math.PI*r/70)),f=1/Math.cos(Math.PI/n),cs=[];for(let k=0;k<n;k++){const a0=off-k*Math.PI*2/n,a1=off-(k+1)*Math.PI*2/n,am=(a0+a1)/2;cs.push([{x:c.x+r*Math.cos(a0),z:c.z+r*Math.sin(a0)},{x:c.x+r*f*Math.cos(am),z:c.z+r*f*Math.sin(am)},{x:c.x+r*Math.cos(a1),z:c.z+r*Math.sin(a1)}])}
   const P=cs[0][0],R=this.planBuild(cs,rtp,{x:P.x,z:P.z},{x:P.x,z:P.z},lv||0);R.curves=R.curves||cs;R.cs=cs;return R}
+ ringSnap(Q,skipSeg,skipNode){for(const n of this.nodes.values())if(n.id!==skipNode&&n.segs.size&&Math.hypot(n.x-Q.x,n.z-Q.z)<4)return{node:n.id,x:n.x,z:n.z};let best=null,bd=6;for(const g of this.segs.values()){if(g.id===skipSeg||g.lv)continue;if(Q.x<g.bb.x0-6||Q.x>g.bb.x1+6||Q.z<g.bb.z0-6||Q.z>g.bb.z1+6)continue;const q=distPoly(Q,g.poly);if(q.d<bd){bd=q.d;const t=(q.i+q.f)/(g.poly.length-1),P=Bz.pt(this.curveOf(g),t);best={seg:g.id,t,x:P.x,z:P.z}}}return best}
  applyRound(R){if(!this.applyPlan(R))return false;const{c,r}=R.round;
+  for(const st of R.stubs||[]){const g=this.segs.get(st.seg),E=this.nodes.get(st.node);if(!g||!E||E.segs.size!==1)continue;const F=this.nodes.get(g.a===E.id?g.b:g.a);if(!F)continue;const a=Math.atan2(E.z-c.z,E.x-c.x),Q={x:c.x+r*Math.cos(a),z:c.z+r*Math.sin(a)},sB=this.ringSnap(Q,g.id,E.id);if(!sB)continue;
+   const cv=[{x:F.x,z:F.z},{x:g.cx,z:g.cz},{x:sB.x,z:sB.z}],R2=this.planBuild([cv],g.type,{node:F.id,x:F.x,z:F.z},sB,0,{ignore:new Set([g.id])});if(!R2.ok)continue;this.removeSeg(g.id,true);if(!E.segs.size)this.nodes.delete(E.id);this.applyPlan(R2)}
   for(const s of[...this.segs.values()]){if(s.locked||s.lv)continue;const m=s.poly[Math.floor(s.poly.length/2)];if(Math.hypot(m.x-c.x,m.z-c.z)<r-2)this.removeSeg(s.id)}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);return true}
  serialize(){return{nid:this.nid,un:[...this.unlocked],nodes:[...this.nodes.values()].map(n=>n.h!=null||n.gy||n.noLeft||n.prio||n.stop||n.nobl||n.nocw||n.arrows||n.ban||n.lc||n.lt?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),n.light?1:0,n.h!=null?+n.h.toFixed(2):null,n.noLeft?1:0,n.prio?1:0,n.stop?1:0,n.nobl?1:0,n.nocw?1:0,n.arrows||0,n.ban||0,n.gy?+n.gy.toFixed(2):0,n.lc||0,n.lt||0]:n.light?[n.id,+n.x.toFixed(2),+n.z.toFixed(2),1]:[n.id,+n.x.toFixed(2),+n.z.toFixed(2)]),
