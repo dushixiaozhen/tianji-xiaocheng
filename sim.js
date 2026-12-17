@@ -222,7 +222,24 @@ class Net{
    const d=distPoly(p,s.poly).d;if(d<lim&&d<bd){bd=d;best=s}}return best}
 
  /* 规划：检查能不能修、算出路口切分，但不改动网络 */
- planBuild(curves,type,sA,sB,lv,opt){lv=lv||0;opt=opt||{};
+ /* 路的开头或结尾跟老路贴得太近（角度太小）时，自动往外掰一点再试，不再直接拦住 */
+ planBuild(curves,type,sA,sB,lv,opt){const R=this.planBuild0(curves,type,sA,sB,lv,opt);opt=opt||{};
+  if(R.ok||opt.noAng||!/方向几乎重合|夹角太小/.test(R.reason||''))return R;
+  const nc=this.nudge(curves,type,sA,sB,lv||0,opt);if(!nc)return R;const R2=this.planBuild0(nc,type,sA,sB,lv,opt);if(R2.ok)R2.nudged=1;return R2.ok?R2:R}
+ nudge(curves,type,sA,sB,lv,opt){const T=RT[type],ramp=T.oneway||lv!==0||!!opt.branch,n=curves.length,out=curves.map(c=>c.map(p=>({x:p.x,z:p.z})));let did=false;
+  const rot=(c,o,a)=>{const C=Math.cos(a),S=Math.sin(a),dx=c.x-o.x,dz=c.z-o.z;return{x:o.x+dx*C-dz*S,z:o.z+dx*S+dz*C}};
+  for(const[sn,ci,end]of[[sA,0,false],[sB,n-1,true]]){const c=out[ci],t=Bz.tan(c,end?1:0),d=end?{x:-t.x,z:-t.z}:t;let dirs=[],og=false;
+   if(sn.node){const nd=this.nodes.get(sn.node);if(!nd)continue;const same=[...nd.segs].filter(id=>(this.segs.get(id).lv||0)===lv);og=same.some(id=>RT[this.segs.get(id).type].oneway);dirs=same.map(id=>this.outDir(id,sn.node))}
+   else if(sn.seg&&this.segs.has(sn.seg)&&(this.segs.get(sn.seg).lv||0)===lv){const s=this.segs.get(sn.seg),u=Bz.tan(this.curveOf(s),sn.t);og=RT[s.type].oneway;dirs=[u,{x:-u.x,z:-u.z}]}
+   if(!dirs.length)continue;const need=(ramp||og?2:15)*Math.PI/180+1.5*Math.PI/180;
+   let best=null,ba=9;for(const e of dirs){const a=Math.acos(clamp(d.x*e.x+d.z*e.z,-1,1));if(a<ba){ba=a;best=e}}
+   if(ba>=need||need-ba>25*Math.PI/180)continue;
+   const P0=end?c[2]:c[0],far=end?out[0][0]:out[n-1][2];let cr=best.x*d.z-best.z*d.x;if(Math.abs(cr)<1e-4)cr=best.x*(far.z-P0.z)-best.z*(far.x-P0.x);const sg=cr>=0?1:-1;
+   /* 方向点离端点太近时掰不动：先把它拉远一点 */
+   let P1=c[1];const L=Math.hypot(P1.x-P0.x,P1.z-P0.z);if(L<1){const q=end?c[0]:c[2];P1={x:P0.x+(q.x-P0.x)*0.4,z:P0.z+(q.z-P0.z)*0.4}}
+   c[1]=rot(P1,P0,sg*(need-ba));did=true}
+  return did?out:null}
+ planBuild0(curves,type,sA,sB,lv,opt){lv=lv||0;opt=opt||{};
   const T=RT[type],R={ok:false,reason:'',cost:0,len:0,bridge:0,curves,type,lv};const n=curves.length;if(!n)return R;
   const polys=[];let total=0,bridge=0;
   for(const c of curves){const L=Bz.len(c),p=Bz.poly(c,clamp(Math.ceil(L/3),8,200));polys.push(p);
