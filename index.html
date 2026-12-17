@@ -3105,6 +3105,65 @@ bottom.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
  if(pick)setTimeout(()=>{setOpen(false);sync()},120)},true);
 /* 关掉弹窗、回到浏览时，下面也收起 */
 setInterval(()=>{if(tool()==='view'&&document.body.classList.contains('u2open')&&!document.querySelector('#tools .tool.on:not([data-t="view"])')){}},1000);
+
+/* ---------- 菜单：整屏，左边分类，右边一行一件事（开关：蓝=开，灰=关） ---------- */
+const mcss=document.createElement('style');mcss.textContent=`
+#modal.u2menu{padding:0!important;place-items:stretch!important;background:rgba(8,14,20,.6)!important}
+#modal.u2menu #mbox{max-width:none!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;padding:0!important;display:flex!important;overflow:hidden!important;background:#1c2430!important}
+.u2nav{width:min(200px,30vw);background:#141b24;padding:calc(env(safe-area-inset-top) + 12px) 8px 12px calc(env(safe-area-inset-left) + 8px);overflow-y:auto;display:flex;flex-direction:column;gap:3px;flex:none}
+.u2nav .u2t{font:700 18px system-ui,sans-serif;color:#fff;padding:2px 10px 10px}
+.u2nav button{all:unset;padding:10px 12px;border-radius:9px;color:#cfd8e3;font:600 15px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.u2nav button.on{background:#3b82c4;color:#fff}
+.u2body{flex:1;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 24px 18px;color:#e8eef4}
+.u2head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;position:sticky;top:-12px;background:#1c2430;padding:6px 0;z-index:1}
+.u2head b{font-size:20px}.u2head button{all:unset;width:38px;height:38px;border-radius:50%;background:#2a3544;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.u2grp{color:#8fa3b8;font-size:13px;margin:16px 0 2px;font-weight:600}
+.u2row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #2a3544;font-size:15px;cursor:pointer}
+.u2row small{display:block;color:#8fa3b8;font-size:12px;margin-top:2px}
+.u2sw{width:46px;height:26px;border-radius:13px;background:#4a5566;position:relative;flex:none}.u2sw::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.u2sw.on{background:#3b82c4}.u2sw.on::after{left:23px}
+.u2go{color:#9cc6ff;font-size:14px;flex:none}
+.u2seg{display:flex;gap:4px;flex:none}.u2seg button{all:unset;padding:6px 12px;border-radius:8px;background:#2a3544;color:#cfd8e3;font-size:13px;cursor:pointer}.u2seg button.on{background:#3b82c4;color:#fff}
+.u2hide{display:none!important}
+@media (orientation:portrait){.u2nav{width:30vw}.u2nav button{font-size:13px;padding:9px 8px}.u2body{padding-left:12px}}
+`;document.head.appendChild(mcss);
+let u2sub='set';
+const SETS=[['画面',[['dayT','昼夜变化',t=>/^关闭/.test(t)],['stT','行道树和路灯',t=>/^关闭/.test(t)],['lqT','高清画质','',t=>/高清/.test(t)&&!/省电/.test(t)],['landT','横屏全屏',t=>/^关闭/.test(t)]]],
+ ['声音',[['sndT','声音',t=>/^关闭/.test(t)],['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]],
+ ['操作',[['rotT','双指旋转地图',t=>/^关闭/.test(t)],['dirT','单指直接建造',t=>/按住再建造/.test(t)],['avT','不碰屏幕 10 秒自动回到浏览',t=>/不自动/.test(t)],['snapT','修路吸附','go'],['laxT','宽松修路（不拦路）',t=>/开（/.test(t)]]],
+ ['游戏',[['offT','离开游戏后城市继续发展',t=>/^关闭/.test(t)],['disT','灾害',t=>/^关闭/.test(t)],['instT','添加到手机桌面','go']]],
+ ['测试用',[['rich','无限资金',t=>/^关闭/.test(t)],['ualT','解锁全部',t=>/恢复/.test(t)]]]];
+function u2menu(){const mb=document.getElementById('mbox'),md=document.getElementById('modal');if(!mb||!md)return;const tabs=mb.querySelectorAll(':scope > .brow [data-tab]');
+ if(!tabs.length||mb.querySelector('.u2nav')){if(!tabs.length&&!mb.querySelector('.u2nav'))md.classList.remove('u2menu');return}
+ md.classList.add('u2menu');const go=mb.querySelector('#go'),tabRow=tabs[0].parentElement,h2=mb.querySelector(':scope > h2');
+ const nav=document.createElement('div');nav.className='u2nav';nav.innerHTML='<div class="u2t">菜单</div>';let cur=null,curName='';
+ const isSet=!!mb.querySelector('#dayT');
+ for(const b of tabs){const nb=document.createElement('button');nb.textContent=b.textContent.trim();const k=b.dataset.tab;const sel=!b.classList.contains('sec');
+  if(k==='set'){for(const[sk,sn]of[['set','⚙️ 设置'],['save','💾 存档'],['help','❓ 帮助']]){const x=document.createElement('button');x.textContent=sn;if(isSet&&u2sub===sk){x.className='on';curName=sn.slice(2).trim()}x.onclick=()=>{u2sub=sk;b.click()};nav.appendChild(x)}continue}
+  if(sel&&!isSet){nb.className='on';curName=nb.textContent}nb.onclick=()=>b.click();nav.appendChild(nb)}
+ const body=document.createElement('div');body.className='u2body';body.innerHTML=`<div class="u2head"><b>${curName}</b><button aria-label="关闭">✕</button></div>`;body.querySelector('button').onclick=()=>{if(go)go.click();else md.style.display='none'};
+ const rest=[...mb.childNodes].filter(n=>n!==tabRow&&n!==h2&&!(n.nodeType===1&&n.querySelector&&n.querySelector('#go')));if(go&&go.parentElement)go.parentElement.classList.add('u2hide');
+ for(const n of rest)body.appendChild(n);tabRow.classList.add('u2hide');if(h2)h2.classList.add('u2hide');mb.insertBefore(nav,mb.firstChild);mb.appendChild(body);if(go&&go.parentElement)mb.appendChild(go.parentElement);
+ if(isSet)u2set(body)}
+function u2set(body){const kids=[...body.children].slice(1);const help=body.querySelector('ul'),saveRows=[...body.querySelectorAll('[data-sv]')].map(b=>b.closest('.brow')),rs=body.querySelector('#rs');
+ const savP=[...body.querySelectorAll('p')].find(p=>/存档/.test(p.textContent));
+ if(u2sub==='help'){for(const k of kids)if(k!==help&&!(help&&k.contains(help)))k.classList.add('u2hide');return}
+ if(u2sub==='save'){for(const k of kids){const keep=k===savP||saveRows.includes(k)||(rs&&k.contains(rs));if(!keep)k.classList.add('u2hide')}return}
+ /* 设置：把老按钮变成一行一个开关 */
+ for(const k of kids){if(k===savP||saveRows.includes(k)||(help&&(k===help||k.contains(help)))||(rs&&k.contains(rs)))k.classList.add('u2hide')}
+ const box=document.createElement('div');
+ for(const[g,items]of SETS){const rows=items.filter(([id])=>document.getElementById(id));if(!rows.length)continue;const gh=document.createElement('div');gh.className='u2grp';gh.textContent=g;box.appendChild(gh);
+  for(const[id,name,f,f2]of rows){const ob=document.getElementById(id);const r=document.createElement('div');r.className='u2row';const txt=ob.textContent.trim();
+   if(f==='go'){r.innerHTML=`<span>${name}${id==='radT'||id==='snapT'?`<small>${txt.replace(/^[^：:]*[：:]\s*/,'')}</small>`:''}</span><span class="u2go">›</span>`}
+   else{const st=(typeof f==='function'?f:f2)(txt);r.innerHTML=`<span>${name}</span><span class="u2sw${st?' on':''}"></span>`}
+   r.onclick=()=>{ob.click();setTimeout(()=>{const o2=document.getElementById(id);if(!o2||!document.body.contains(r))return;const sw=r.querySelector('.u2sw');if(sw){const t2=o2.textContent.trim();sw.classList.toggle('on',!!(typeof f==='function'?f:f2)(t2))}},120)};box.appendChild(r)}
+  for(const[id]of rows){const ob=document.getElementById(id);const br=ob.closest('.brow');ob.classList.add('u2hide');if(br&&![...br.querySelectorAll('button')].some(x=>!x.classList.contains('u2hide')))br.classList.add('u2hide')}}
+ /* 车多少、车多快：变成一行选一个 */
+ for(const[attr,name]of[['vm','路上的车有多少'],['sm','车开多快']]){const bs=body.querySelectorAll(`[data-${attr}]`);if(!bs.length)continue;const br=bs[0].closest('.brow');const lab=br&&br.previousElementSibling;const r=document.createElement('div');r.className='u2row';r.innerHTML=`<span>${name}</span><span class="u2seg"></span>`;const seg=r.querySelector('.u2seg');for(const b of bs){const x=document.createElement('button');x.textContent=b.textContent.trim();if(!b.classList.contains('sec'))x.className='on';x.onclick=e=>{e.stopPropagation();b.click()};seg.appendChild(x)}
+  if(br)br.classList.add('u2hide');if(lab&&lab.tagName==='P')lab.classList.add('u2hide');const gh=box.querySelector('.u2grp:nth-of-type(4)');box.appendChild(r)}
+ body.insertBefore(box,body.children[1])}
+new MutationObserver(()=>{try{u2menu()}catch(e){console.warn(e)}}).observe(document.getElementById('mbox'),{childList:true});
+new MutationObserver(()=>{const md=document.getElementById('modal');if(md&&getComputedStyle(md).display==='none')md.classList.remove('u2menu')}).observe(document.getElementById('modal'),{attributes:true,attributeFilter:['style']});
+bMenu.onclick=()=>{if(T()&&T().openMenu){u2sub='set';T().openMenu('stat')}else fire('menuBtn')};
 window.__ui2={setOpen,sync};
 })();
 
