@@ -898,7 +898,7 @@ class City{
  roadClear(p,m){for(const s of this.net.segs.values()){if(s.lv===-1)continue;const h=segHalf(s)+m;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;if(distPoly(p,s.poly).d<h)return false}return true}
  nearSeg(p,r,noHwy){let best=null,bd=r;for(const s of this.net.segs.values()){if((noHwy&&RT[s.type].hw)||s.lv||RT[s.type].ped)continue;const h=segHalf(s)+bd;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;const q=distPoly(p,s.poly),d=q.d-segHalf(s);if(d<bd){bd=d;best={s,q,d}}}return best}
  inSvc(p,m){for(const b of this.svc.values())if(inRect(p,b,m||0))return b;return null}
- footOK(b){if((b.type==='dam'||b.type==='quay')&&b.a)return true;if(b.rail){if(!this.net.segs.has(b.rail))return false;const ns=this.nearSeg(b,150,true);if(!ns)return false;b.seg=ns.s.id;return true}/* 贴着轨道的火车站：轨道还在、150 米内有公路就行 *//* 横跨河的大坝本来就在水上 */const pp=rectPts(b);for(let k=0;k<pp.length;k++){const p=pp[k];if(!this.net.inBounds(p)||(!needWater(SV[b.type]||{})&&height(p.x,p.z)<-0.2)||(b.y==null&&steepAt(p.x,p.z))||!this.roadClear(p,-0.8))return false}
+ footOK(b){if((b.type==='dam'||b.type==='quay')&&b.a)return true;if(b.rail){if(!this.net.segs.has(b.rail))return false;const ns=this.nearSeg(b,150,true);if(!ns)return false;b.seg=ns.s.id;return true}/* 贴着轨道的火车站：轨道还在、150 米内有公路就行 *//* 横跨河的大坝本来就在水上 */const pp=rectPts(b);for(let k=0;k<pp.length;k++){const p=pp[k];if(!this.net.inBounds(p)||(!needWater(SV[b.type]||{})&&height(p.x,p.z)<-0.2)||(b.y==null&&!needWater(SV[b.type]||{})&&steepAt(p.x,p.z))||!this.roadClear(p,-0.8))return false}
   const c=Math.cos(b.ang),s=Math.sin(b.ang),f={x:b.x-0.5*b.D*s,z:b.z-0.5*b.D*c},ns=this.nearSeg(f,4,true);if(!ns)return false;b.seg=ns.s.id;return true}
  connect(){const net=this.net,ents=net.entNodes(),conn=new Set();this.entComp=new Map();
   for(const e of ents){if([...this.entComp.values()].some(S=>S.has([...e.segs][0])))continue;const seen=new Set([e.id]),st=[e.id],comp=new Set();while(st.length){const id=st.pop();for(const sid of net.nodes.get(id).segs){if(RT[net.segs.get(sid).type].ped)continue;comp.add(sid);conn.add(sid);const g=net.segs.get(sid),o=g.a===id?g.b:g.a;if(!seen.has(o)){seen.add(o);st.push(o)}}}this.entComp.set(e.id,comp)}
@@ -1229,7 +1229,7 @@ class City{
   const s=ns.s,c=this.net.curveOf(s),t=(ns.q.i+ns.q.f)/s.pn,q=Bz.pt(c,t),tg=Bz.tan(c,t),n={x:-tg.z,z:tg.x},side=Math.sign((p.x-q.x)*n.x+(p.z-q.z)*n.z)||1;
   const W=T.w*8,D=T.d*8,off=segHalf(s)+0.6+D/2,b={type,x:q.x+n.x*side*off,z:q.z+n.z*side*off,ang:Math.atan2(n.x*side,n.z*side),W,D};R.b=b;
   const pp=rectPts(b);for(let k=0;k<pp.length;k++){const pt=pp[k];if(!this.net.inBounds(pt)){R.reason='超出可建区域';return R}if(!needWater(T)&&height(pt.x,pt.z)<-0.2){R.reason='不能建在水上';return R}if(height(pt.x,pt.z)>1){R.reason='不能建在山上';return R}if(!this.roadClear(pt,0.3)){R.reason='和道路重叠';return R}}
-  if(!this.footOK(b)){R.reason='要建在道路旁边';return R}
+  if(!this.footOK(b)){R.reason=!needWater(T)&&pp.some(pt=>steepAt(pt.x,pt.z))?'这里地太陡了：往平一点的地方挪一挪':'离路太近或压到路了：往旁边挪一点';return R}
   for(const o of this.svc.values())if(o.id!==this.relocId&&rectHit(o,b)){R.reason='和其他设施重叠';return R}
   if(needWater(T)){let w=false;const cc=Math.cos(b.ang),ss=Math.sin(b.ang);for(let k=-1;k<=6&&!w;k++)for(const u of[-0.5,0,0.5]){const v=0.5+k*6/D;if(height(b.x+u*W*cc+v*D*ss,b.z-u*W*ss+v*D*cc)<-0.6){w=true;break}}if(!w){R.reason='离水太远：'+T.n+'要建在河边或海边的路旁，背面朝水';return R}}
   R.kill=[...this.bld.values()].filter(o=>rectHit(o,b)).map(o=>o.id);R.ok=true;return R}
