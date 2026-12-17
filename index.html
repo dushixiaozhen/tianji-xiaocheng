@@ -31,7 +31,7 @@ body.photo>*:not(canvas):not(#phx):not(#toast){display:none!important}#phx{posit
 #rsub .rtb{flex-direction:column;gap:2px;align-items:flex-start;padding:0 10px}#rsub .rtb span{display:flex;align-items:center;gap:7px}#rsub .rtb small{font-size:11px;font-weight:400;color:#9fb0bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html body #rsub #rcats{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body #rsub #rcats .zb{font-size:11px!important;padding:0 2px!important}@media (max-height:520px){html body div#rsub.pn #rtypes{grid-template-columns:repeat(3,minmax(0,1fr))!important}html body div#rsub.pn .rtb{height:34px!important}html body div#rsub.pn .rtb small{display:none}html body div#rsub.pn .rtb span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}html body div#rsub.pn .rtb span i{display:none}html body div#rsub.pn #rmodes .zb{height:40px!important}html body div#rsub.pn #rcats .zb{height:30px!important}}#rdkit{position:fixed;right:70px;bottom:188px;display:none;gap:5px;z-index:9;flex-wrap:wrap;justify-content:flex-end;max-width:330px}#rdkit button{height:36px;padding:0 10px;border-radius:18px;font-size:13px;font-weight:700}@media (orientation:portrait){html body #rdkit{right:12px;bottom:calc(env(safe-area-inset-bottom) + 240px)}}html body div#rsub.pn #rcats{grid-template-columns:repeat(7,minmax(0,1fr))!important}#rdpf{position:fixed;right:70px;bottom:142px;display:none;gap:6px;z-index:9}#rdpf button{height:38px;padding:0 12px;border-radius:19px;font-size:13px;font-weight:700}@media (orientation:portrait){html body #rdpf{right:12px;bottom:calc(env(safe-area-inset-bottom) + 192px)}}html body #rsub #rtypes{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body #rsub #rmodes{grid-template-columns:repeat(6,minmax(0,1fr))!important}html body #rsub #rmodes .zb{flex-direction:column;height:46px!important;gap:2px!important}#rdh i[data-h=M]{background:#7fd3ff;width:26px;height:26px;margin:-13px 0 0 -13px}#rdh i[data-h=NA],#rdh i[data-h=NB]{background:#ffd166}html body #rsub #ropts{grid-template-columns:1fr 1fr!important}#rdzv{cursor:pointer;line-height:30px!important;padding-top:2px!important}html body #rsub .zb{height:36px!important;font-size:12px!important;padding:0 4px!important}html body #rsub .rtb{height:50px!important;padding:0 8px!important}html body #rsub #rmodes .zb{gap:3px;white-space:nowrap;font-size:11.5px!important}html body #rsub #rmodes svg{flex:none;width:15px;height:15px}
 #rdh i{position:fixed;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none;z-index:8}
-#rdh i[data-h=A]{background:#5ef08a}#rdh i[data-h=C]{background:#7fd3ff}#rdh i[data-h=B]{background:#ffd166}
+#rdh i[data-h=A]{background:#5ef08a}#rdh i[data-h=AIM]{background:#5ef08a;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.35)}#rdh i[data-h=AIM]::before{content:'';position:absolute;left:50%;top:15px;width:2px;height:34px;margin-left:-1px;background:repeating-linear-gradient(#fff 0 4px,transparent 4px 8px)}#rdh i[data-h=C]{background:#7fd3ff}#rdh i[data-h=B]{background:#ffd166}
 #rdlab{position:fixed;transform:translate(18px,-120%);background:rgba(20,28,38,.9);color:#fff;padding:5px 9px;border-radius:9px;font-size:13px;line-height:1.35;pointer-events:none;white-space:nowrap;z-index:8}#rdlab .bad{color:#ff8a8a}#rdlab small{color:#ffcf7a}
 #rdact{position:fixed;right:70px;bottom:92px;display:none;gap:8px;z-index:9}html body #toast{pointer-events:none}#rnames{position:fixed;inset:0;pointer-events:none;z-index:2}#rnames span{position:absolute;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.6);opacity:.9}html body #rdlab{display:none!important}#tip .bad{color:#ff8a8a}#tip small{color:#ffcf7a;font-size:12px}#tip b{font-weight:700}html body #stats{transform:scale(.8);transform-origin:top left}#rdz{position:fixed;right:70px;bottom:142px;display:none;gap:6px;align-items:center;z-index:9}#rdz button{width:42px;height:38px;border-radius:19px;font-size:15px;font-weight:700}#rdz b{height:38px;line-height:38px;padding:0 12px;border-radius:19px;font-size:13px;min-width:62px;text-align:center}@media (orientation:portrait){html body #rdact{right:12px;bottom:calc(env(safe-area-inset-bottom) + 142px)}html body #rdz{right:12px;bottom:calc(env(safe-area-inset-bottom) + 192px)}}#rdact button{height:42px;padding:0 16px;border-radius:21px;font-size:15px;font-weight:700}#rdOK{background:var(--acc);color:#1b2430}#rdOK:disabled{opacity:.45}
 </style></head>
@@ -2298,19 +2298,21 @@ function pathCurves(){const raw=S.path,A={x:S.A.x,z:S.A.z},B={x:S.B.x,z:S.B.z};c
  const out=[];const n=Q.length-1;out.push([Q[0],mid(Q[0],mid(Q[0],Q[1])),mid(Q[0],Q[1])]);
  for(let i=1;i<n;i++){const a=mid(Q[i-1],Q[i]),b=mid(Q[i],Q[i+1]);out.push([a,{x:Q[i].x,z:Q[i].z},b])}
  const e=mid(Q[n-1],Q[n]);out.push([e,mid(e,Q[n]),Q[n]]);return out}
-function canPaint(){return tool==='road'&&S.mode==='draw'&&!S.pf&&!S.kit}
-function paintStart(e){const p=gp(e);if(!p){S.paint=null;return}S.paint={sx:e.clientX,sy:e.clientY,moved:false,old:{A:S.A,B:S.B,dir:S.dir,ch:S._chain},pts:[{x:p.x,z:p.z}],t:0}}
-function paintMove(e){const P=S.paint;if(!P)return;if(!P.moved&&Math.hypot(e.clientX-P.sx,e.clientY-P.sy)<14)return;const p=gp(e);if(!p)return;
- if(!P.moved){P.moved=true;S._chain=false;S.dir=null;S.cx=P.sx;S.cy=P.sy;S.A=placeFor('A',P.pts[0]);P.pts[0]={x:S.A.x,z:S.A.z}}
- const l=P.pts[P.pts.length-1];if(Math.hypot(p.x-l.x,p.z-l.z)>=5)P.pts.push({x:p.x,z:p.z});
- S.cx=e.clientX;S.cy=e.clientY;S.B=snapPt(p,null,null);S.path=P.pts.concat([{x:S.B.x,z:S.B.z}]);S.hover=null;
- const now=performance.now();if(now-P.t>70){P.t=now;upd()}}
-function paintEnd(e){const P=S.paint;S.paint=null;if(!P)return;if(!P.moved){S.path=null;tap(e);return}
- paintMove(e);upd();const R=S.plan;if(R&&R.ok){build();S.path=null;reset();tipUpd();return}
- toast((R&&R.reason)||'这样修不了，换一下画法',true);setTimeout(()=>{if(!S.paint){S.path=null;reset();tipUpd()}},900)}
-function paintCancel(){if(!S.paint)return;const o=S.paint.old;S.paint=null;S.path=null;if(S.A&&!o.A)reset();}
-
-
+/* ---------- 手机上代替鼠标：按住拖，要放的点在手指上面一点（手挡不住），预览跟着走，松手才放点 ---------- */
+const AIMOFF=e=>e.pointerType==='mouse'?0:58;
+function canPaint(){return tool==='road'&&['straight','curve','free'].includes(S.mode)&&!S.pf&&!S.kit}
+function aimEv(e,P){return{clientX:e.clientX,clientY:e.clientY-(P?P.off:AIMOFF(e)),pointerType:e.pointerType}}
+function paintStart(e){S.paint={sx:e.clientX,sy:e.clientY,moved:false,off:AIMOFF(e),t:0,auto:0};aimDot(null)}
+function paintMove(e){const P=S.paint;if(!P)return;if(!P.moved&&Math.hypot(e.clientX-P.sx,e.clientY-P.sy)<12)return;P.moved=true;const q=aimEv(e,P);aimDot(q);const p=gp(q);if(!p)return;S.cx=q.clientX;S.cy=q.clientY;
+ if(!S.A){S.hover=null;const sn=placeFor('A',p);S._aimA=sn;frame();return}
+ if(S.mode==='curve'&&!S.C){S.hover=null;S._aimC={x:p.x,z:p.z};frame();return}
+ S.hover=placeFor('B',p);const now=performance.now();if(now-P.t>60){P.t=now;upd()}
+ /* 推着走：顺弯的时候转过四分之一圈（或者拉得很长），自动在这里放一个点，接着往下弯，手不用松开 */
+ if(S.mode==='free'&&S.plan&&S.plan.ok&&now-P.auto>300){const cs=S.plan.curves,last=cs[cs.length-1],t1=Bz.tan(last,1),L=S.plan.len||0,seg=Math.max(55,T().minR*2.5);let go;if(S.dir){const turn=Math.acos(clamp(t1.x*S.dir.x+t1.z*S.dir.z,-1,1));go=turn>70*D2R||L>Math.max(200,seg*2.5)}else go=L>=seg;
+  if(go){P.auto=now;S.B=S.hover;S.hover=null;build();S.hover=null;tipUpd()}}}
+function paintEnd(e){const P=S.paint;S.paint=null;aimDot(null);S._aimA=null;if(!P)return;if(!P.moved){tap(e);return}const q=aimEv(e,P);S.hover=null;tap(q)}
+function paintCancel(){if(!S.paint)return;S.paint=null;aimDot(null);S._aimA=null;S.hover=null;if(S.A)upd();else frame()}
+function aimDot(q){let el=box.querySelector('[data-h=AIM]');if(!el){el=document.createElement('i');el.dataset.h='AIM';box.appendChild(el)}if(!q){el.style.display='none';return}el.style.display='';el.style.left=q.clientX+'px';el.style.top=q.clientY+'px'}
 /* ---------- 双向高速：画一条线，自动修出来回两条单向高速，中间留隔离带（跟现实一样，靠右行驶） ---------- */
 function dualOn(){const t=RT[S.type];return!!(S.dual&&t&&t.hw&&t.lanes>=2&&!/^ramp/.test(S.type)&&!S.kit&&!S.pf&&S.mode!=='up'&&S.mode!=='move'&&S.mode!=='junc')}
 function offC(cs,d){return cs.map(c=>{const t0=Bz.tan(c,0),t1=Bz.tan(c,1),q0={x:c[0].x-t0.z*d,z:c[0].z+t0.x*d},q2={x:c[2].x-t1.z*d,z:c[2].z+t1.x*d},det=-t0.x*t1.z+t1.x*t0.z,dx=q2.x-q0.x,dz=q2.z-q0.z;let m;if(Math.abs(det)<1e-3)m=mid(q0,q2);else{const a=(dx*(-t1.z)+t1.x*dz)/det;m={x:q0.x+t0.x*a,z:q0.z+t0.z*a}}return[q0,m,q2]})}
@@ -2545,10 +2547,10 @@ function upDrop(){const L=[...(S.upSet||[])].map(id=>net.segs.get(id)).filter(g=
 function upgrade(p){const g=net.pick(p,4);if(!g||!ground(g)){toast('点在一条路上',true);return}const keepT=rtype;rtype=S.type;try{upgradeAt(p)}finally{rtype=keepT}}
 function reset(){S.dualC=null;S._force=null;S._inDual=false;S._noUndo=false;if(hitM)hitM.visible=false;mvClear();pfClear();S.A=S.B=S.C=S.hover=null;S.dir=null;S.plan=null;S.drag=null;S.guides=[];S._chain=false;clearGhost();gmesh.visible=gpil.visible=false;drawGuides();frame()}
 function tip(){const n=T().n;if(S.kit){const N=KITI[S.kit][0];return S.A?`${N}（${n}）：拖黄色的终点改大小（拖到另一边就往另一边拐），▲▼ 调高度；满意了点「✓ 修建」`:`${N}（${n}）：点一下放的位置；点在路上会顺着那条路接出去`}if(S.mode==='draw'&&!S.A&&!S.pf)return`${n}：手指在地图上划，路就跟着修（直的弯的都行），松手就修好；点两下也能修直路。两根手指移动地图`;if(S.mode==='draw'&&S.paint&&S.paint.moved)return S.plan&&!S.plan.ok?S.plan.reason:'松手就修好';if(S.mode==='junc')return'路口设置：点一个路口，设红绿灯、停车让行、禁止左转、车道箭头、人行横道';if(S.pf){const N=PFI[S.pf][0];return S.pfR?(S.pfR.ok?`${N}：可以转方向、调大小，满意了点「✓ 修建」；点别处换位置`:'红色不能修：'+(S.pfR.reason||'')):`${N}：点一个路口（或者想放的位置）`}if(S.mode==='move')return S.mv?(S.mv.sel?'下面按 ▲▼ 改这个点的高度；拖圆点改位置，拖中间的蓝点改弯度':'点一下两头的圆点选中它，就能按 ▲▼ 改高度；拖圆点改位置，拖中间的蓝点改弯度。连着路口的路可以按「路口跨过去」'):'拖动改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
- if(!S.A)return`点一下${n}的起点（靠近路会自动接上）${S.h?`，现在高度 ${S.h>0?'+':''}${S.h} 米`:''}`;
+ if(!S.A)return`${n}：手指按住拖，绿点在手指上面，松手就在绿点那里放起点（靠近路会自动接上）${S.h?`，高度 ${S.h>0?'+':''}${S.h} 米`:''}。两根手指移动地图`;
  if(S.mode==='curve'&&!S.C)return'点一下弯要往哪边拐（方向点）';
  if(!S.B&&S.h>0&&S.mode!=='up')return`高度 +${S.h} 米：点到下面的路上也不会接上，会从上面跨过去；要接地面的路先按 ▼ 降回地面`;
- if(!S.B)return (S._chain?'接着点下一个点继续修，或者点「✕」结束':S.mode==='free'&&S.dir?'点终点，路会顺着原来的路自然地弯过去':'再点一下终点')+(S.quick?'（点了就修好）':'');
+ if(!S.B)return S.mode==='free'&&S.dir?'按住往前推，路顺着弯过去；转够一段会自动放点，一直推着能绕一大圈。松手修好，点「✕」结束':(S._chain?'按住拖到下一个点，松手修好；点「✕」结束':'按住拖到终点，看着预览，松手修好');
  return S.plan&&!S.plan.ok?'红色不能修：'+(S.plan.reason||''):'可以拖动圆点调整，满意了点「✓ 修建」'}
 /* ---------- 改路：拖弯度、移路口 ---------- */
 S.mv=null;
