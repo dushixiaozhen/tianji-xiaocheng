@@ -422,7 +422,7 @@ function splitOf(nd){const ids=[...nd.segs];if(ids.length!==3)return null;const 
  let close=false;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.82)close=true;if(!close)return null;
  if(tw.length===1&&ow.length===2)return{tw:tw[0],ow};if(ow.length===3)return{merge:1};if(tw.length===2&&ow.length===1&&net.rampEnd(ow[0].id,nd.id))return{merge:1};if(net.mergeNode(nd.id))return{merge:1};return null}
 function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
- if(ids.length<3)return 0;let r=mh*0.75+1;const dirs=ids.map(id=>net.outDir(id,nd.id));
+ if(ids.length<3)return 0;/* 跟天际线一样：路口拐角留出一段圆弧路沿，不是一刀切的斜角 */let r=mh+4.5;const dirs=ids.map(id=>net.outDir(id,nd.id));
  for(let a=0;a<dirs.length;a++)for(let b=a+1;b<dirs.length;b++){const ang=Math.acos(clamp(dirs[a].x*dirs[b].x+dirs[a].z*dirs[b].z,-1,1))/2;if(ang>0.05&&ang<1.5)r=Math.max(r,mh/Math.tan(ang))}
  /* 斜交路口不要做成一大片空地：半径最多是路宽的 1.4 倍左右，尖角那边用路沿圆弧收 */return Math.min(r,32,mh*1.4+3)}
 /* 跟天际线一样：桥墩不立在下面的路上，挪到路旁边再立 */
@@ -2278,7 +2278,7 @@ kitEl.addEventListener('click',e=>{const b=e.target.closest('[data-kt]');if(!b)r
 /* 从路中间接出去时（比如从高速边上分出匝道），自由曲线顺着那条路的方向出去 */
 function midTan(A){if(A.seg){const g=net.segs.get(A.seg);if(g)return Bz.tan(net.curveOf(g),A.t)}if(A.node){const nd=net.nodes.get(A.node);if(nd&&nd.segs.size===2){const o=net.outDir([...nd.segs][0],A.node);return{x:-o.x,z:-o.z}}}return null}
 function curves(){if(S._force)return S._force;if(S.kit)return kitCurves();if(S.mode==='draw'&&S.path&&S.path.length>1&&S.A&&S.B)return pathCurves();const A=S.A,B=S.B||S.hover;if(!A||!B)return null;if(Math.hypot(B.x-A.x,B.z-A.z)<1)return null;const a={x:A.x,z:A.z},b={x:B.x,z:B.z};
- if(S.mode==='curve'){if(!S.C)return null;return[[a,{x:S.C.x,z:S.C.z},b]]}
+ if(S.mode==='curve'){if(!S.C)return null;/* 跟天际线一样顺：起点朝方向点出发，画成一段均匀的圆弧（不再一头急一头缓） */const tx=S.C.x-a.x,tz=S.C.z-a.z,tl=Math.hypot(tx,tz);if(tl>1){const r=arc(a,{x:tx/tl,z:tz/tl},b);if(r)return r}return[[a,{x:S.C.x,z:S.C.z},b]]}
  if(S.mode==='free'&&S.dir)return arc(a,S.dir,b);
  if(S.mode==='free'){const t0=midTan(A);if(t0){const k=t0.x*(b.x-a.x)+t0.z*(b.z-a.z)<0?-1:1,t={x:t0.x*k,z:t0.z*k},sd=t.x*(b.z-a.z)-t.z*(b.x-a.x)>0?1:-1,an=6*D2R*sd,c=Math.cos(an),sn=Math.sin(an);/* 稍微偏开几度，分岔处才分得开 */return arc(a,{x:t.x*c-t.z*sn,z:t.x*sn+t.z*c},b)}}
  return[[a,mid(a,b),b]]}
