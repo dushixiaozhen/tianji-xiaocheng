@@ -2397,7 +2397,7 @@ function fresh(k){const q=S[k];if(!q)return;if(q.node&&net.nodes.has(q.node))ret
 function plan(){if(dualOn()&&!S._inDual)return planDual();plan1()}
 function plan1(){fresh('A');fresh('B');fresh('hover');const cs=curves();if(!cs){S.plan=cs===null&&S.A&&(S.B||S.hover)&&S.mode==='free'?{ok:false,reason:'弯不过来：终点放到前面一点',curves:[],len:0,cost:0}:null;return}
  const pr=pieces(cs),XS=crossings(pr);levels(pr,XS);const R={ok:true,reason:'',curves:cs,prof:pr,pieces:pr.P,cost:0,len:0,hits:null};
- if(pr.hm==null&&(pr.fol?pr.maxG>GRADE(T())*1.15:Math.abs(pr.hB-pr.hA)/Math.max(1,pr.L2)>GRADE(T()))){R.ok=false;R.reason=`坡太陡了（${T().n}最多 ${Math.round(GRADE(T())*100)}%）：把路拉长一点，或者高度差小一点`}
+ if(pr.hm==null&&(pr.fol?pr.maxG>GRADE(T())*1.15:Math.abs(pr.hB-pr.hA)/Math.max(1,pr.L2)>GRADE(T()))){R.ok=false;R.reason=`坡太陡了（${T().n}最多 ${Math.round(GRADE(T())*100)}%）：把路拉长一点、在中间多放一个点慢慢降，或者高度差小一点`}
  for(let i=0;R.ok&&i<pr.P.length;i++){const pc=pr.P[i],e=pc.curves[pc.curves.length-1][2],s0=pc.curves[0][0],a=i===0?fr(S.A):{x:s0.x,z:s0.z},b=i===pr.P.length-1?fr(S.B||S.hover):{x:e.x,z:e.z};
   const q=net.planBuild(pc.curves,S.type,a,b,pc.lv,{branch:true,terrain:true,free:!!window.__laxRoads});pc.q=q;if(!q.ok){R.ok=false;R.reason=q.reason;if(pr.P.length>1)R.reason=(pc.lv>0?'桥那段：':pc.lv<0?'隧道那段：':'')+R.reason}else{R.cost+=q.cost;R.len+=q.len}}
  if(!R.ok&&!/坡太陡/.test(R.reason)){const a=S.A,b=S.B||S.hover,on=q=>q.seg?[q.seg]:q.node?[...(net.nodes.get(q.node)||{segs:[]}).segs]:[],sa=on(a);if(sa.length&&on(b).some(id=>sa.includes(id)&&!(a.node&&b.node)))R.reason='起点和终点在同一条路上';else if(/夹角太小|方向几乎重合/.test(R.reason))R.reason='和旁边的路角度太小，把方向拉开一点';else if(/交叉的角度太小/.test(R.reason))R.reason='和别的路交叉的角度太小，拉开一点'}
@@ -2748,7 +2748,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>
 <script>
 /* 摆放：修路时「✓修建/✕结束」放在面板上方，不挡按钮；顶部提示和新手引导不叠在一起 */
-setInterval(()=>{try{const P=document.getElementById('rsub'),A=document.getElementById('rdact');if(P&&A){const vis=P.offsetParent&&getComputedStyle(P).display!=='none';if(vis){const r=P.getBoundingClientRect();A.style.setProperty('bottom',(innerHeight-r.top+8)+'px','important')}else A.style.removeProperty('bottom')}
+setInterval(()=>{try{const P=document.getElementById('rsub'),A=document.getElementById('rdact');if(P&&A){const vis=P.offsetParent&&getComputedStyle(P).display!=='none';if(vis){const r=P.getBoundingClientRect(),b0=innerHeight-r.top+8;A.style.setProperty('bottom',b0+'px','important');const F=document.getElementById('rdpf');if(F){const ah=A.offsetHeight||0;F.style.setProperty('bottom',(b0+(getComputedStyle(A).display!=='none'?ah+8:0))+'px','important')}}else{A.style.removeProperty('bottom');const F=document.getElementById('rdpf');if(F)F.style.removeProperty('bottom')}}
 const T=document.getElementById('tip'),G=document.getElementById('guide');if(T&&G){const sh=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'};const tv=sh(T)&&T.textContent.trim();if(tv&&sh(G)){G.style.setProperty('top',(T.getBoundingClientRect().bottom+6)+'px','important')}else G.style.removeProperty('top')}}catch(e){}},250);
 </script>
 <style id="rdsimple">
