@@ -191,9 +191,9 @@ public class MainActivity extends Activity {
                         i.setType(m);
                         i.putExtra(Intent.EXTRA_STREAM, u);
                         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        try { startActivity(Intent.createChooser(i, "发到微信存起来")); } catch (Exception e) { }
+                        try { startActivity(Intent.createChooser(i, "选微信，存到收藏")); } catch (Exception e) { }
                     });
-                    return d != null ? "选微信 → 文件传输助手。手机里也存了一份：下载/货车记账" : "选微信 → 文件传输助手";
+                    return d != null ? "选微信 → 收藏。手机里也存了一份：下载/货车记账" : "选微信 → 收藏";
                 } catch (Exception e) {
                     return d != null ? "已存到：下载/货车记账" : "保存失败";
                 }

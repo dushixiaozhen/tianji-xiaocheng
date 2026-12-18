@@ -466,9 +466,9 @@ pages.set = () => {
   let h = top('设置') + '<div class="wrap">';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>车辆信息</b><div class="g2"><div class="field"><label for="s_plate">车牌号</label><input class="inp" id="s_plate" value="' + esc(D.set.plate) + '"></div><div class="field"><label for="s_driver">司机</label><input class="inp" id="s_driver" value="' + esc(D.set.driver) + '"></div></div><button class="btn grey" data-act="saveset">保存</button></div>';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>备份（换手机前一定要做）</b><div class="small">现在一共 ' + n + ' 单、' + m + ' 笔支出。' + (D.set.lastBk ? '上次备份：' + md(D.set.lastBk.slice(0, 10)) : '还没备份过') + '</div>' +
-    '<button class="btn" data-act="backup">备份到微信</button><div class="small">点了以后选"微信"→"文件传输助手"发过去就存好了。' + (isApp ? '手机的"下载/货车记账"文件夹里也会自动留一份。' : '') + '</div>' +
+    '<button class="btn" data-act="backup">备份到微信</button><div class="small">点了以后选"微信"→"收藏"，存进微信收藏里。换手机登录同一个微信就能找到。' + (isApp ? '手机的"下载/货车记账"文件夹里也会自动留一份。' : '') + '</div>' +
     '<label class="btn ghost" for="s_file" style="display:block">从备份恢复</label><input type="file" id="s_file" accept=".json,application/json,text/plain,*/*" hidden>' +
-    '<div class="small">换了新手机：在微信里点开备份文件，选"用其他应用打开"→"货车记账"；或者点上面的按钮选备份文件。</div></div>';
+    '<div class="small">换了新手机：打开微信"我"→"收藏"，点开备份文件，选"用其他应用打开"→"货车记账"；或者点上面的按钮选备份文件。</div></div>';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>导出表格</b><button class="btn ghost" data-act="export">导出Excel表格</button><div class="small">导出全部订单和支出，WPS、Excel都能打开。</div></div>';
   if (!isApp) h += '<div class="card"><b>安卓手机装成App</b><div class="small" style="margin:6px 0">装成App以后没网也能用。</div><a class="btn ghost" href="jizhang.apk">下载安卓安装包</a></div>';
   h += '<div class="small" style="text-align:center">货车记账 · 数据只存在这部手机上</div></div>';
