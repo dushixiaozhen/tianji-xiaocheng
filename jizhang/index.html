@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>货车记账</title>
+<meta name="theme-color" content="#185FA5">
+<meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--blue:#185FA5;--blue2:#0C447C;--blueBg:#E6F1FB;--ink:#16181d;--mute:#5b616b;--line:#e4e6ea;--bg:#f2f3f5;--card:#fff;--warn:#8a5208;--warnBg:#FDF1DC;--good:#2f6b12;--goodBg:#EAF3DE;--bad:#b3261e;--badBg:#fdecea}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+.top{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.top h1{margin:0;font-size:19px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .back{background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 10px 4px 0;min-height:40px}
+.top .sub{font-size:14px;opacity:.85}
+.wrap{padding:14px;display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.big{font-size:36px;font-weight:700;line-height:1.1}
+.mute{color:var(--mute);font-size:14px}
+.small{font-size:13px;color:var(--mute)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.m{background:var(--bg);border-radius:10px;padding:10px 12px}
+.m b{display:block;font-size:19px}
+.m.hi{background:var(--blueBg)}.m.hi b{color:var(--blue2)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;background:var(--blue);color:#fff;text-align:center;min-height:50px}
+.btn.ghost{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
+.btn.grey{background:var(--bg);color:var(--ink);font-weight:500}
+.btn.red{background:var(--card);color:var(--bad);border:1.5px solid #e8b4b0;font-weight:500}
+.btn.red.sure{background:var(--bad);color:#fff}
+.btn.green{background:#3B6D11}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.tag.w{background:var(--warnBg);color:var(--warn)}.tag.b{background:var(--blueBg);color:var(--blue2)}.tag.g{background:var(--goodBg);color:var(--good)}
+.warn{background:var(--warnBg);color:var(--warn);border-radius:14px;padding:14px}
+.warn .row{color:var(--warn)}
+h2{font-size:16px;margin:4px 2px 0;font-weight:700}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;min-height:52px}
+.item:last-child{border-bottom:0}
+.item .l{flex:1}
+.item .amt{font-weight:700;white-space:nowrap}
+.dayh{background:var(--blueBg);color:var(--blue2);font-size:14px;font-weight:700;padding:7px 14px;display:flex;justify-content:space-between}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label,.lab{font-size:14px;color:var(--mute)}
+.inp{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font-size:17px;background:#fff;min-height:48px}
+.inp:focus{outline:none;border-color:var(--blue)}
+.inp.amt{font-size:30px;font-weight:700;padding:8px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:8px 14px;font-size:16px;min-height:42px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cats .chip{border-radius:10px;padding:10px 4px;text-align:center}
+.err{color:var(--bad);font-size:14px;min-height:0}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.nav a{flex:1;text-align:center;text-decoration:none;color:var(--mute);font-size:12px;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px}
+.nav a.on{color:var(--blue);font-weight:700}
+.nav svg{width:24px;height:24px}
+.bars{display:grid;grid-template-columns:5em minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px}
+.bar{height:12px;border-radius:6px;background:#378ADD;min-width:3px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:110px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}
+.cols i{display:block;width:100%;background:#85B7EB;border-radius:4px 4px 0 0;min-height:2px}
+.cols i.neg{background:#e8a29c}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,22,26,.9);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:9;max-width:88vw;text-align:center}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;gap:4px;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 6px;font-size:15px;white-space:nowrap;min-height:40px}
+.seg button.on{background:var(--blue);color:#fff;font-weight:700}
+.prog{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app"><div class="top"><h1>货车记账</h1></div><div class="wrap"><div class="empty">正在打开…</div></div></div>
+<nav class="nav" id="nav">
+<a href="#home" data-n="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>首页</a>
+<a href="#orders" data-n="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>订单</a>
+<a href="#stats" data-n="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>总结</a>
+<a href="#car" data-n="car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>车辆</a>
+<a href="#set" data-n="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>设置</a>
+</nav>
+<script>
+{
+/* ========== 基础工具 ========== */
+const KEY = 'hcz_data_v1';
+const CATS = ['柴油','过路费','吃饭','住宿','停车','尿素','装卸费','过磅费','保养维修','轮胎','罚款','信息费','洗车','日用品','保险','年检','车贷','其他'];
+const CAR_CATS = ['保险','年检','车贷'];
+const RC = {none:'回单未寄',sent:'回单已寄',got:'回单已到',na:'不用回单'};
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => (n < 10 ? '0' : '') + n;
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const pd = s => { const a = String(s).split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); };
+const dayDiff = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+const md = s => s ? (+s.slice(5, 7)) + '月' + (+s.slice(8, 10)) + '日' : '';
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[,，\s元]/g, '')); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round(n * 100) / 100;
+function money(n, noSign) {
+  n = r2(+n || 0);
+  const neg = n < 0; n = Math.abs(n);
+  let [i, d] = n.toFixed(2).split('.');
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + (noSign ? '' : '¥') + i + (d === '00' ? '' : '.' + d.replace(/0$/, ''));
+}
+const fix = (n, k) => (isFinite(n) ? (+n).toFixed(k) : '-');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const isApp = !!window.HczApp;
+
+/* ========== 数据 ========== */
+let D = load();
+function blank() { return { orders: [], exps: [], fixed: [], set: { plate: '', driver: '', lastBk: '' } }; }
+function load() {
+  try {
+    const t = localStorage.getItem(KEY);
+    if (t) { const d = JSON.parse(t); return Object.assign(blank(), d, { set: Object.assign(blank().set, d.set || {}) }); }
+  } catch (e) {}
+  return blank();
+}
+let autoTimer = 0;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); }
+  catch (e) { toast('保存失败：手机存储空间可能满了'); }
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(() => { try { if (isApp && window.HczApp.autoBackup) window.HczApp.autoBackup(backupText()); } catch (e) {} }, 1500);
+}
+const order = id => D.orders.find(o => o.id === id);
+const expsOf = id => D.exps.filter(e => e.oid === id);
+const sum = (arr, f) => arr.reduce((s, x) => s + (+f(x) || 0), 0);
+const running = () => D.orders.filter(o => o.st === 'run').sort((a, b) => b.start.localeCompare(a.start));
+function ostat(o) {
+  const ex = expsOf(o.id);
+  const cost = sum(ex, e => e.amt);
+  const end = o.st === 'done' ? (o.end || o.start) : today();
+  const days = Math.max(1, dayDiff(o.start, end) + 1);
+  const km = (+o.km || 0) + (+o.ekm || 0);
+  const lit = sum(ex, e => e.l);
+  return { ex, cost, profit: (+o.fee || 0) - cost, days, km, lit, perKm: km ? ((+o.fee || 0) - cost) / km : NaN, perDay: cost / days, owed: o.paid ? 0 : dayDiff(o.end || o.start, today()) };
+}
+const route = o => esc(o.from || '?') + ' → ' + esc(o.to || '?');
+
+/* 固定支出：到日子自动记一笔 */
+function genFixed() {
+  const t = today(); let added = 0;
+  for (const r of D.fixed) {
+    const st = r.start || t; const dates = [];
+    let y = +st.slice(0, 4), m = +st.slice(5, 7), guard = 0;
+    while (guard++ < 400) {
+      const mon = r.per === 'm' ? m : +r.mon;
+      const dim = new Date(y, mon, 0).getDate();
+      const ds = y + '-' + pad(mon) + '-' + pad(Math.min(+r.day || 1, dim));
+      if (ds > t) break;
+      if (ds >= st) dates.push(ds);
+      if (r.per === 'm') { m++; if (m > 12) { m = 1; y++; } } else y++;
+    }
+    for (const ds of dates) {
+      const id = 'fx_' + r.id + '_' + ds;
+      if ((r.skip || []).indexOf(ds) >= 0 || D.exps.some(e => e.id === id)) continue;
+      D.exps.push({ id, oid: '', date: ds, cat: r.cat, amt: +r.amt, l: 0, note: (r.name || r.cat) + '（自动记）', fx: r.id, ts: Date.now() });
+      added++;
+    }
+  }
+  if (added) save();
+  return added;
+}
+
+/* ========== 界面小工具 ========== */
+function toast(t) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+function top(title, back, sub) {
+  return '<div class="top">' + (back ? '<button class="back" data-act="back" aria-label="返回">‹</button>' : '') +
+    '<h1>' + esc(title) + '</h1>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div>';
+}
+function setNav(n) {
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.n === n));
+  $('#nav').style.display = n ? 'flex' : 'none';
+  document.body.style.paddingBottom = n ? '' : '20px';
+}
+function goBack(fallback) {
+  if (history.length > 1 && sessionStorage.getItem('hcz_nav')) history.back();
+  else location.replace('#' + (fallback || 'home'));
+}
+function twoStep(btn, text) {
+  if (btn.classList.contains('sure')) return true;
+  btn.classList.add('sure'); const old = btn.textContent; btn.textContent = text;
+  setTimeout(() => { btn.classList.remove('sure'); btn.textContent = old; }, 4000);
+  return false;
+}
+function shipperList() {
+  const c = {};
+  D.orders.forEach(o => { if (o.shipper) c[o.shipper] = (c[o.shipper] || 0) + 1; });
+  return Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 10);
+}
+function cityList(k) {
+  const c = {};
+  D.orders.forEach(o => { if (o[k]) c[o[k]] = (c[o[k]] || 0) + 1; });
+  return Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 30);
+}
+function expRow(e, showOrder) {
+  const o = showOrder && e.oid ? order(e.oid) : null;
+  const extra = [e.l ? fix(e.l, 0) + '升' + (e.amt && e.l ? ' · ' + fix(e.amt / e.l, 2) + '元/升' : '') : '', e.note ? esc(e.note) : '', o ? route(o) : ''].filter(Boolean).join(' · ');
+  return '<button class="item" data-go="exp/' + e.id + '"><span class="l">' + esc(e.cat) + (extra ? '<br><span class="small">' + extra + '</span>' : '') + '</span><span class="amt">' + money(e.amt) + '</span></button>';
+}
+function byDay(list, showOrder) {
+  const g = {};
+  list.forEach(e => { (g[e.date] = g[e.date] || []).push(e); });
+  return Object.keys(g).sort().reverse().map(d =>
+    '<div class="dayh"><span>' + md(d) + (d === today() ? ' 今天' : '') + '</span><span>' + money(sum(g[d], e => e.amt)) + '</span></div>' +
+    g[d].sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(e => expRow(e, showOrder)).join('')).join('');
+}
+
+/* ========== 页面 ========== */
+const pages = {};
+
+pages.home = () => {
+  setNav('home');
+  const t = today(), mon = t.slice(0, 7), yr = t.slice(0, 4);
+  const p = per => { const os = D.orders.filter(o => o.start.startsWith(per)); const ex = D.exps.filter(e => e.date.startsWith(per)); return { n: os.length, fee: sum(os, o => o.fee), cost: sum(ex, e => e.amt) }; };
+  const M = p(mon), Y = p(yr);
+  const run = running();
+  const due = D.orders.filter(o => o.st === 'done' && !o.paid).sort((a, b) => a.start.localeCompare(b.start));
+  const bkOld = (D.orders.length || D.exps.length) && (!D.set.lastBk || dayDiff(D.set.lastBk.slice(0, 10), t) >= 7);
+  let h = top('货车记账', false, D.set.plate) + '<div class="wrap">';
+  if (!D.set.plate && !D.orders.length) h += '<a class="warn" href="#set" style="text-decoration:none;display:block">第一次用？先到"设置"里填一下车牌号</a>';
+  h += '<div class="card"><div class="mute">' + (+mon.slice(5)) + '月利润</div><div class="big">' + money(M.fee - M.cost) + '</div>' +
+    '<div class="small" style="margin-top:4px">运费 ' + money(M.fee) + ' · 支出 ' + money(M.cost) + ' · ' + M.n + '单</div>' +
+    '<div class="small">' + yr + '年利润 ' + money(Y.fee - Y.cost) + ' · ' + Y.n + '单</div></div>';
+  run.forEach(o => {
+    const s = ostat(o);
+    h += '<div class="card" style="border:2px solid var(--blue)"><button class="item" style="padding:0 0 8px;border:0" data-go="order/' + o.id + '"><span class="l"><b>正在跑：' + route(o) + '</b><br><span class="small">第' + s.days + '天 · 运费 ' + money(o.fee) + ' · 已花 ' + money(s.cost) + '</span></span><span class="amt" style="color:var(--blue2)">' + money(s.profit) + '</span></button>' +
+      '<div class="btns"><button class="btn" data-go="exp/new?o=' + o.id + '">＋ 记支出</button><button class="btn ghost" data-go="order/' + o.id + '?finish=1">完成这一单</button></div></div>';
+  });
+  h += '<div class="btns"><button class="btn' + (run.length ? ' ghost' : '') + '" data-go="edit/new">＋ 新订单</button><button class="btn' + (run.length ? ' ghost' : ' grey') + '" data-go="exp/new">＋ 记支出</button></div>';
+  if (due.length) {
+    h += '<div class="warn"><div class="row" style="font-weight:700"><span>待收运费 ' + due.length + '笔</span><span style="font-size:20px">' + money(sum(due, o => o.fee)) + '</span></div>';
+    due.slice(0, 5).forEach(o => {
+      const s = ostat(o);
+      h += '<button class="item" style="padding:8px 0;border-color:#f0dcb8;color:var(--warn)" data-go="order/' + o.id + '"><span class="l">' + route(o) + (o.shipper ? ' · ' + esc(o.shipper) : '') + '<br><span style="font-size:13px">' + '欠了' + s.owed + '天 · ' + RC[o.rc || 'none'] + '</span></span><span class="amt">' + money(o.fee) + '</span></button>';
+    });
+    if (due.length > 5) h += '<a href="#orders?f=due" style="color:var(--warn);font-size:14px">查看全部' + due.length + '笔 ›</a>';
+    h += '</div>';
+  }
+  if (bkOld) h += '<div class="card row"><span class="mute">' + (D.set.lastBk ? '已经' + dayDiff(D.set.lastBk.slice(0, 10), t) + '天没备份了' : '还没备份过') + '，换手机前一定要备份</span><button class="chip on" data-act="backup">去备份</button></div>';
+  const recent = D.exps.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0)).slice(0, 6);
+  if (recent.length) h += '<h2>最近的支出</h2><div class="list">' + recent.map(e => expRow(e, true)).join('') + '</div>';
+  if (!D.orders.length && !D.exps.length) h += '<div class="empty">还没有记录。<br>接了活就点"新订单"，路上花了钱点"记支出"。</div>';
+  return h + '</div>';
+};
+
+pages.orders = q => {
+  setNav('orders');
+  const f = q.f || 'all';
+  let h = top('订单') + '<div class="wrap"><div class="seg">' +
+    [['all', '全部'], ['run', '在跑'], ['due', '待收'], ['done', '已完成']].map(x => '<button class="' + (f === x[0] ? 'on' : '') + '" data-rep="orders?f=' + x[0] + '">' + x[1] + '</button>').join('') +
+    '</div><input class="inp" id="oq" placeholder="搜地名、货主" autocomplete="off"><div id="olist"></div><button class="btn" data-go="edit/new">＋ 新订单</button></div>';
+  setTimeout(() => { const i = $('#oq'); if (i) { i.addEventListener('input', () => drawOrders(f, i.value)); drawOrders(f, ''); } });
+  return h;
+};
+function drawOrders(f, q) {
+  q = q.trim();
+  let os = D.orders.filter(o => f === 'all' || (f === 'run' && o.st === 'run') || (f === 'done' && o.st === 'done') || (f === 'due' && o.st === 'done' && !o.paid));
+  if (q) os = os.filter(o => [o.from, o.to, o.shipper, o.note].join(' ').indexOf(q) >= 0);
+  os.sort((a, b) => b.start.localeCompare(a.start));
+  const g = {};
+  os.forEach(o => { (g[o.start.slice(0, 7)] = g[o.start.slice(0, 7)] || []).push(o); });
+  const el = $('#olist'); if (!el) return;
+  if (!os.length) { el.innerHTML = '<div class="empty">没有符合的订单</div>'; return; }
+  el.innerHTML = Object.keys(g).sort().reverse().map(m => {
+    const list = g[m].map(o => [o, ostat(o)]);
+    return '<h2 class="row" style="margin:6px 2px"><span>' + m.slice(0, 4) + '年' + (+m.slice(5)) + '月</span><span class="small">' + list.length + '单 · 利润 ' + money(sum(list, x => x[1].profit)) + '</span></h2><div class="list">' +
+      list.map(([o, s]) => '<button class="item" data-go="order/' + o.id + '"><span class="l"><b>' + route(o) + '</b><br><span class="small">' + md(o.start) + (o.st === 'done' && o.end && o.end !== o.start ? '–' + md(o.end) : '') + ' · 运费 ' + money(o.fee) + ' · 支出 ' + money(s.cost) + '</span><br>' +
+        (o.st === 'run' ? '<span class="tag b">在跑</span> ' : '') + (o.st === 'done' && !o.paid ? '<span class="tag w">待收</span> ' : '') + (o.st === 'done' && o.rc && o.rc !== 'na' && o.rc !== 'got' ? '<span class="tag">' + RC[o.rc] + '</span>' : '') +
+        '</span><span class="amt" style="color:' + (s.profit < 0 ? 'var(--bad)' : 'var(--blue2)') + '">' + money(s.profit) + '</span></button>').join('') + '</div>';
+  }).join('');
+}
+
+pages.order = (q, id) => {
+  setNav('');
+  const o = order(id);
+  if (!o) return top('订单', true) + '<div class="wrap"><div class="empty">这一单找不到了</div></div>';
+  const s = ostat(o);
+  let h = top(o.from + ' → ' + o.to, true) + '<div class="wrap">';
+  h += '<div class="card"><div class="row"><span class="mute">' + md(o.start) + (o.st === 'done' ? ' – ' + md(o.end || o.start) + ' · 已完成' : ' 出发 · 第' + s.days + '天') + '</span>' + (o.st === 'run' ? '<span class="tag b">在跑</span>' : '<span class="tag g">已完成</span>') + '</div>' +
+    '<div class="g2" style="margin-top:10px"><div class="m"><span class="small">运费</span><b>' + money(o.fee) + '</b></div><div class="m"><span class="small">支出</span><b>' + money(s.cost) + '</b></div>' +
+    '<div class="m hi"><span class="small">' + (o.st === 'run' ? '目前利润' : '利润') + '</span><b>' + money(s.profit) + '</b></div><div class="m"><span class="small">每公里赚</span><b>' + (s.km ? money(s.perKm) : '-') + '</b></div>' +
+    '<div class="m"><span class="small">跑了</span><b>' + s.days + '天</b></div><div class="m"><span class="small">平均每天花</span><b>' + money(s.perDay) + '</b></div>';
+  if (s.lit && s.km) h += '<div class="m"><span class="small">百公里油耗</span><b>' + fix(s.lit / s.km * 100, 1) + '升</b></div><div class="m"><span class="small">加油</span><b>' + fix(s.lit, 0) + '升</b></div>';
+  h += '</div><div class="small" style="margin-top:8px">运输 ' + (+o.km || 0) + 'km · 空放 ' + (+o.ekm || 0) + 'km' + (o.shipper ? ' · 货主 ' + esc(o.shipper) : '') + (o.note ? '<br>' + esc(o.note) : '') + '</div></div>';
+  h += '<button class="btn' + (o.st === 'run' ? '' : ' ghost') + '" data-go="exp/new?o=' + o.id + '">' + (o.st === 'run' ? '＋ 记支出' : '＋ 补记支出') + '</button>';
+  if (o.st === 'run') {
+    h += '<div class="card" id="fin"' + (q.finish ? '' : ' hidden') + '><b>完成这一单</b><div class="g2" style="margin-top:8px">' +
+      '<div class="field"><label for="f_end">到达日期</label><input class="inp" type="date" id="f_end" value="' + today() + '"></div>' +
+      '<div class="field"><label for="f_km">运输距离 km</label><input class="inp" id="f_km" inputmode="decimal" value="' + esc(o.km || '') + '"></div>' +
+      '<div class="field"><label for="f_ekm">空放距离 km</label><input class="inp" id="f_ekm" inputmode="decimal" value="' + esc(o.ekm || '') + '"></div></div>' +
+      '<button class="btn green" style="margin-top:10px" data-act="finish" data-id="' + o.id + '">确认完成</button></div>' +
+      (q.finish ? '' : '<button class="btn ghost" data-act="showfin">完成这一单</button>');
+  }
+  h += o.paid
+    ? '<div class="card row"><span>运费已收' + (o.paidAt ? '（' + md(o.paidAt) + '）' : '') + '</span><button class="chip" data-act="unpaid" data-id="' + o.id + '">改成待收</button></div>'
+    : '<div class="warn"><div class="row"><b>运费待收 ' + money(o.fee) + '</b><span>' + (o.st === 'run' ? '还在跑' : '欠了' + s.owed + '天') + '</span></div><button class="btn green" style="margin-top:10px" data-act="paid" data-id="' + o.id + '">运费收到了</button></div>';
+  h += '<div class="card"><div class="lab" style="margin-bottom:6px">回单</div><div class="chips">' + Object.keys(RC).map(k => '<button class="chip' + ((o.rc || 'none') === k ? ' on' : '') + '" data-act="rc" data-id="' + o.id + '" data-v="' + k + '">' + RC[k].replace('回单', '') + '</button>').join('') + '</div></div>';
+  if (s.ex.length) {
+    const cg = {}; s.ex.forEach(e => { cg[e.cat] = (cg[e.cat] || 0) + e.amt; });
+    h += '<h2>这一单的支出</h2><div class="card small" style="line-height:1.9">' + Object.keys(cg).sort((a, b) => cg[b] - cg[a]).map(c => esc(c) + ' ' + money(cg[c]) + (c === '柴油' && s.lit ? '/' + fix(s.lit, 0) + '升' : '')).join(' · ') + '</div>' +
+      '<div class="list">' + byDay(s.ex) + '</div><div class="small" style="text-align:center">点一笔支出可以修改或删除</div>';
+  } else h += '<div class="empty">这一单还没有支出</div>';
+  h += '<div class="btns"><button class="btn grey" data-go="edit/' + o.id + '">修改订单</button><button class="btn red" data-act="delorder" data-id="' + o.id + '">删除订单</button></div></div>';
+  return h;
+};
+
+/* 新订单 / 修改订单 */
+let F = {};
+pages.edit = (q, id) => {
+  setNav('');
+  const o = id === 'new' ? null : order(id);
+  F = o ? Object.assign({}, o) : { id: '', from: '', to: '', fee: '', km: '', ekm: '', shipper: '', start: today(), end: '', st: 'run', paid: false, rc: 'none', note: '' };
+  const ships = shipperList();
+  let h = top(o ? '修改订单' : '新订单', true) + '<div class="wrap"><div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="g2"><div class="field"><label for="e_from">出发地</label><input class="inp" id="e_from" list="dl_from" value="' + esc(F.from) + '" autocomplete="off"></div>' +
+    '<div class="field"><label for="e_to">目的地</label><input class="inp" id="e_to" list="dl_to" value="' + esc(F.to) + '" autocomplete="off"></div></div>' +
+    '<datalist id="dl_from">' + cityList('from').concat(cityList('to')).map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+    '<datalist id="dl_to">' + cityList('to').concat(cityList('from')).map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+    '<div class="field"><label for="e_fee">运费（元）</label><input class="inp amt" id="e_fee" inputmode="decimal" value="' + esc(F.fee) + '" placeholder="0"></div>' +
+    '<div class="g2"><div class="field"><label for="e_km">运输距离 km</label><input class="inp" id="e_km" inputmode="decimal" value="' + esc(F.km) + '"></div>' +
+    '<div class="field"><label for="e_ekm">空放距离 km</label><input class="inp" id="e_ekm" inputmode="decimal" value="' + esc(F.ekm) + '"></div></div>' +
+    '<div class="field"><label for="e_ship">货主 / 平台</label>' + (ships.length ? '<div class="chips" id="shipchips" style="margin-bottom:6px">' + ships.map(x => '<button class="chip' + (x === F.shipper ? ' on' : '') + '" data-act="ship">' + esc(x) + '</button>').join('') + '</div>' : '') +
+    '<input class="inp" id="e_ship" value="' + esc(F.shipper) + '" placeholder="比如 王老板、满帮" autocomplete="off"></div>' +
+    '<div class="lab">运费</div><div class="btns"><button class="chip' + (F.paid ? ' on' : '') + '" data-act="pay" data-v="1">已经收了</button><button class="chip' + (!F.paid ? ' on' : '') + '" data-act="pay" data-v="0">待收</button></div>' +
+    '<div class="g2"><div class="field"><label for="e_start">出发日期</label><input class="inp" type="date" id="e_start" value="' + esc(F.start) + '"></div>' +
+    '<div class="field" id="endbox"' + (F.st === 'done' ? '' : ' hidden') + '><label for="e_end">到达日期</label><input class="inp" type="date" id="e_end" value="' + esc(F.end || F.start) + '"></div></div>' +
+    (o ? '' : '<label class="row" style="justify-content:flex-start;gap:8px;font-size:15px"><input type="checkbox" id="e_done" style="width:22px;height:22px"> 已经跑完了（补记以前的单）</label>') +
+    '<div class="field"><label for="e_note">备注</label><input class="inp" id="e_note" value="' + esc(F.note) + '" placeholder="货物、吨数等，可不填"></div>' +
+    '<div class="err" id="e_err"></div><button class="btn" data-act="saveorder">' + (o ? '保存' : (F.st === 'run' ? '开始这一单' : '保存')) + '</button></div></div>';
+  setTimeout(() => {
+    const c = $('#e_done'); if (c) c.addEventListener('change', () => { $('#endbox').hidden = !c.checked; $('[data-act=saveorder]').textContent = c.checked ? '保存' : '开始这一单'; });
+    if (!o) { const f = $('#e_from'); if (f) f.focus(); }
+  });
+  return h;
+};
+
+/* 记支出 */
+pages.exp = (q, id) => {
+  setNav('');
+  const e = id === 'new' ? null : D.exps.find(x => x.id === id);
+  if (id !== 'new' && !e) return top('支出', true) + '<div class="wrap"><div class="empty">这笔支出找不到了</div></div>';
+  let oid = e ? e.oid : (q.o === 'car' ? '' : (q.o || (running()[0] ? running()[0].id : '')));
+  const oo = oid ? order(oid) : null;
+  F = e ? Object.assign({}, e) : { id: '', oid, date: oo && oo.st === 'done' ? (oo.end || oo.start) : today(), cat: q.o === 'car' ? '保险' : '柴油', amt: '', l: '', note: '' };
+  const opts = running().concat(D.orders.filter(o => o.st === 'done').sort((a, b) => b.start.localeCompare(a.start)).slice(0, 15));
+  if (F.oid && !opts.some(o => o.id === F.oid) && order(F.oid)) opts.push(order(F.oid));
+  let h = top(e ? '修改支出' : '记支出', true) + '<div class="wrap"><div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="field"><label for="x_amt">金额（元）</label><input class="inp amt" id="x_amt" inputmode="decimal" value="' + esc(F.amt) + '" placeholder="0"></div>' +
+    '<div class="cats" id="cats">' + CATS.map(c => '<button class="chip' + (c === F.cat ? ' on' : '') + '" data-act="cat">' + c + '</button>').join('') + (CATS.indexOf(F.cat) < 0 ? '<button class="chip on" data-act="cat">' + esc(F.cat) + '</button>' : '') + '</div>' +
+    '<div class="field" id="litbox"' + (F.cat === '柴油' ? '' : ' hidden') + '><label for="x_l">加了多少升（算油耗用，可不填）</label><input class="inp" id="x_l" inputmode="decimal" value="' + esc(F.l || '') + '"><span class="small" id="x_price"></span></div>' +
+    '<div class="field"><label for="x_oid">记到哪一单</label><select class="inp" id="x_oid"><option value="">车辆支出（不算在某一单里）</option>' +
+    opts.map(o => '<option value="' + o.id + '"' + (o.id === F.oid ? ' selected' : '') + '>' + (o.st === 'run' ? '在跑：' : md(o.start) + ' ') + esc(o.from) + '→' + esc(o.to) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label for="x_date">日期</label><input class="inp" type="date" id="x_date" value="' + esc(F.date) + '"></div>' +
+    '<div class="field"><label for="x_note">备注</label><input class="inp" id="x_note" value="' + esc(F.note) + '" placeholder="可不填"></div>' +
+    '<div class="err" id="x_err"></div><button class="btn" data-act="saveexp">保存</button>' +
+    (e ? '<button class="btn red" data-act="delexp">删除这笔支出</button>' : '') + '</div></div>';
+  setTimeout(() => {
+    const a = $('#x_amt'), l = $('#x_l'), p = $('#x_price');
+    const up = () => { const A = num(a.value), L = num(l.value); p.textContent = A && L ? '约 ' + fix(A / L, 2) + ' 元/升' : ''; };
+    if (a) { a.addEventListener('input', up); l.addEventListener('input', up); up(); if (!e) a.focus(); }
+  });
+  return h;
+};
+
+/* 总结 */
+let SP = 'year';
+pages.stats = q => {
+  setNav('stats');
+  if (q.p) SP = q.p;
+  const t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7);
+  const lm = m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1);
+  const P = { month: [t.slice(0, 7), '本月'], last: [lm, '上月'], year: ['' + y, '今年'], lyear: ['' + (y - 1), '去年'], all: ['', '全部'] };
+  const pre = P[SP][0];
+  const os = D.orders.filter(o => o.start.startsWith(pre));
+  const ex = D.exps.filter(e => e.date.startsWith(pre));
+  const fee = sum(os, o => o.fee), cost = sum(ex, e => e.amt), profit = fee - cost;
+  const km = sum(os, o => o.km), ekm = sum(os, o => o.ekm), tkm = km + ekm;
+  const lit = sum(ex, e => e.l);
+  const done = os.filter(o => o.st === 'done');
+  const st = done.map(ostat);
+  const cat = {}; ex.forEach(e => { cat[e.cat] = (cat[e.cat] || 0) + e.amt; });
+  const cats = Object.keys(cat).sort((a, b) => cat[b] - cat[a]);
+  const shp = {}; os.forEach(o => { const k = o.shipper || '没填货主'; shp[k] = shp[k] || [0, 0]; shp[k][0]++; shp[k][1] += +o.fee || 0; });
+  const shps = Object.keys(shp).sort((a, b) => shp[b][1] - shp[a][1]).slice(0, 8);
+  const due = D.orders.filter(o => o.st === 'done' && !o.paid);
+  let h = top('总结') + '<div class="wrap"><div class="seg">' + Object.keys(P).map(k => '<button class="' + (k === SP ? 'on' : '') + '" data-rep="stats?p=' + k + '">' + P[k][1] + '</button>').join('') + '</div>';
+  h += '<div class="card"><div class="mute">' + P[SP][1] + '利润</div><div class="big">' + money(profit) + '</div><div class="small">' + os.length + '单 · 运费 ' + money(fee) + ' · 支出 ' + money(cost) + '</div></div>';
+  h += '<div class="g2">' +
+    '<div class="m" style="background:#fff"><span class="small">每公里净赚</span><b>' + (tkm ? money(profit / tkm) : '-') + '</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">百公里油耗</span><b>' + (tkm && lit ? fix(lit / tkm * 100, 1) + '升' : '-') + '</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">空放率</span><b>' + (tkm ? fix(ekm / tkm * 100, 1) + '%' : '-') + '</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">总里程</span><b>' + Math.round(tkm).toLocaleString() + 'km</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">平均每单利润</span><b>' + (st.length ? money(sum(st, s => s.profit) / st.length) : '-') + '</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">平均每单跑</span><b>' + (st.length ? fix(sum(st, s => s.days) / st.length, 1) + '天' : '-') + '</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">每公里油钱</span><b>' + (tkm ? money((cat['柴油'] || 0) / tkm) : '-') + '</b></div>' +
+    '<div class="m" style="background:#fff"><span class="small">每公里过路费</span><b>' + (tkm ? money((cat['过路费'] || 0) / tkm) : '-') + '</b></div></div>';
+  if (due.length) h += '<a class="warn row" href="#orders?f=due" style="text-decoration:none"><span>现在还有 ' + due.length + ' 笔运费没收</span><b>' + money(sum(due, o => o.fee)) + ' ›</b></a>';
+  if (cats.length) {
+    const mx = cat[cats[0]];
+    h += '<h2>钱花在哪</h2><div class="card bars">' + cats.map(c => '<span>' + esc(c) + '</span><div class="bar" style="width:' + (cat[c] / mx * 100).toFixed(1) + '%"></div><span>' + money(cat[c]) + '</span>').join('') + '</div>';
+  }
+  if (SP === 'year' || SP === 'lyear' || SP === 'all') {
+    const months = [];
+    if (SP === 'all') { for (let i = 11; i >= 0; i--) { const d = new Date(y, m - 1 - i, 1); months.push(d.getFullYear() + '-' + pad(d.getMonth() + 1)); } }
+    else for (let i = 1; i <= 12; i++) months.push(pre + '-' + pad(i));
+    const vals = months.map(mm => sum(D.orders.filter(o => o.start.startsWith(mm)), o => o.fee) - sum(D.exps.filter(e => e.date.startsWith(mm)), e => e.amt));
+    const mx = Math.max.apply(null, vals.map(Math.abs).concat([1]));
+    h += '<h2>每月利润' + (SP === 'all' ? '（最近12个月）' : '') + '</h2><div class="card"><div class="cols">' + months.map((mm, i) => '<div><span style="font-size:10px">' + (vals[i] ? Math.round(vals[i] / 1000 * 10) / 10 + 'k' : '') + '</span><i class="' + (vals[i] < 0 ? 'neg' : '') + '" style="height:' + (Math.abs(vals[i]) / mx * 80).toFixed(0) + '%"></i>' + (+mm.slice(5)) + '</div>').join('') + '</div></div>';
+  }
+  if (shps.length) h += '<h2>谁给的活多</h2><div class="list">' + shps.map(k => '<div class="item"><span class="l">' + esc(k) + '</span><span class="small">' + shp[k][0] + '单 · ' + money(shp[k][1]) + '</span></div>').join('') + '</div>';
+  if (!os.length && !ex.length) h += '<div class="empty">这段时间还没有记录</div>';
+  h += '<button class="btn ghost" data-act="export">导出Excel表格</button></div>';
+  return h;
+};
+
+/* 车辆 */
+pages.car = () => {
+  setNav('car');
+  const ex = D.exps.filter(e => !e.oid);
+  let h = top('车辆支出', false, D.set.plate) + '<div class="wrap">';
+  h += '<div class="card"><div class="row"><b>固定支出（到日子自动记）</b></div>';
+  h += D.fixed.length ? D.fixed.map(r => '<button class="item" style="padding:10px 0" data-go="fixed/' + r.id + '"><span class="l">' + esc(r.name || r.cat) + '<br><span class="small">' + (r.per === 'm' ? '每月' + r.day + '号' : '每年' + r.mon + '月' + r.day + '号') + '</span></span><span class="amt">' + money(r.amt) + '</span></button>').join('') : '<div class="small" style="margin:6px 0">比如保险每年9月29日交9800，设好以后到日子自动记一笔，不用自己记。</div>';
+  h += '<button class="btn ghost" style="margin-top:8px" data-go="fixed/new">＋ 添加固定支出</button></div>';
+  h += '<button class="btn" data-go="exp/new?o=car">＋ 记车辆支出</button>';
+  h += '<div class="small">保险、年检、车贷、大修这些不属于某一单的钱记在这里。总结里的利润会把它们算进去。</div>';
+  if (ex.length) {
+    const g = {}; ex.forEach(e => { (g[e.date.slice(0, 7)] = g[e.date.slice(0, 7)] || []).push(e); });
+    h += Object.keys(g).sort().reverse().map(mm => '<h2 class="row"><span>' + mm.slice(0, 4) + '年' + (+mm.slice(5)) + '月</span><span class="small">' + money(sum(g[mm], e => e.amt)) + '</span></h2><div class="list">' + g[mm].sort((a, b) => b.date.localeCompare(a.date)).map(e => expRow(e).replace('<span class="l">' + esc(e.cat), '<span class="l">' + esc(e.cat) + ' <span class="small">' + md(e.date) + '</span>')).join('') + '</div>').join('');
+  } else h += '<div class="empty">还没有车辆支出</div>';
+  return h + '</div>';
+};
+
+pages.fixed = (q, id) => {
+  setNav('');
+  const r = id === 'new' ? null : D.fixed.find(x => x.id === id);
+  F = r ? Object.assign({}, r) : { id: '', name: '', cat: '保险', amt: '', per: 'y', mon: new Date().getMonth() + 1, day: new Date().getDate(), start: today(), skip: [] };
+  let h = top(r ? '修改固定支出' : '添加固定支出', true) + '<div class="wrap"><div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="field"><label>分类</label><div class="chips" id="fcats">' + ['保险', '年检', '车贷', '其他'].map(c => '<button class="chip' + (c === F.cat ? ' on' : '') + '" data-act="fcat">' + c + '</button>').join('') + '</div></div>' +
+    '<div class="field"><label for="r_name">名称（可不填）</label><input class="inp" id="r_name" value="' + esc(F.name) + '" placeholder="比如 交强险、商业险"></div>' +
+    '<div class="field"><label for="r_amt">每次多少钱</label><input class="inp amt" id="r_amt" inputmode="decimal" value="' + esc(F.amt) + '" placeholder="0"></div>' +
+    '<div class="field"><label>多久一次</label><div class="btns"><button class="chip' + (F.per === 'y' ? ' on' : '') + '" data-act="fper" data-v="y">每年一次</button><button class="chip' + (F.per === 'm' ? ' on' : '') + '" data-act="fper" data-v="m">每月一次</button></div></div>' +
+    '<div class="g2"><div class="field" id="monbox"' + (F.per === 'y' ? '' : ' hidden') + '><label for="r_mon">几月</label><select class="inp" id="r_mon">' + [1,2,3,4,5,6,7,8,9,10,11,12].map(i => '<option value="' + i + '"' + (+F.mon === i ? ' selected' : '') + '>' + i + '月</option>').join('') + '</select></div>' +
+    '<div class="field"><label for="r_day">几号</label><select class="inp" id="r_day">' + Array.from({ length: 31 }, (_, i) => i + 1).map(i => '<option value="' + i + '"' + (+F.day === i ? ' selected' : '') + '>' + i + '号</option>').join('') + '</select></div></div>' +
+    '<div class="field"><label for="r_start">从哪天开始算</label><input class="inp" type="date" id="r_start" value="' + esc(F.start) + '"><span class="small">从这天以后，每到日子自动记一笔。以前交过的不会补记。</span></div>' +
+    '<div class="err" id="r_err"></div><button class="btn" data-act="savefixed">保存</button>' + (r ? '<button class="btn red" data-act="delfixed">删除这项（已记的不删）</button>' : '') + '</div></div>';
+  return h;
+};
+
+/* 设置 */
+pages.set = () => {
+  setNav('set');
+  const n = D.orders.length, m = D.exps.length;
+  let h = top('设置') + '<div class="wrap">';
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>车辆信息</b><div class="g2"><div class="field"><label for="s_plate">车牌号</label><input class="inp" id="s_plate" value="' + esc(D.set.plate) + '"></div><div class="field"><label for="s_driver">司机</label><input class="inp" id="s_driver" value="' + esc(D.set.driver) + '"></div></div><button class="btn grey" data-act="saveset">保存</button></div>';
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>备份（换手机前一定要做）</b><div class="small">现在一共 ' + n + ' 单、' + m + ' 笔支出。' + (D.set.lastBk ? '上次备份：' + md(D.set.lastBk.slice(0, 10)) : '还没备份过') + '</div>' +
+    '<button class="btn" data-act="backup">备份到微信</button><div class="small">点了以后选"微信"→"文件传输助手"发过去就存好了。' + (isApp ? '手机的"下载/货车记账"文件夹里也会自动留一份。' : '') + '</div>' +
+    '<label class="btn ghost" for="s_file" style="display:block">从备份恢复</label><input type="file" id="s_file" accept=".json,application/json,text/plain,*/*" hidden>' +
+    '<div class="small">换了新手机：在微信里点开备份文件，选"用其他应用打开"→"货车记账"；或者点上面的按钮选备份文件。</div></div>';
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>导出表格</b><button class="btn ghost" data-act="export">导出Excel表格</button><div class="small">导出全部订单和支出，WPS、Excel都能打开。</div></div>';
+  if (!isApp) h += '<div class="card"><b>安卓手机装成App</b><div class="small" style="margin:6px 0">装成App以后没网也能用。</div><a class="btn ghost" href="jizhang.apk">下载安卓安装包</a></div>';
+  h += '<div class="small" style="text-align:center">货车记账 · 数据只存在这部手机上</div></div>';
+  setTimeout(() => { const f = $('#s_file'); if (f) f.addEventListener('change', () => { const file = f.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => askRestore(String(rd.result)); rd.readAsText(file); f.value = ''; }); });
+  return h;
+};
+
+/* 恢复确认页 */
+let pendingRestore = null;
+pages.restore = () => {
+  setNav('');
+  const b = pendingRestore;
+  if (!b) return top('恢复备份', true) + '<div class="wrap"><div class="empty">没有要恢复的备份</div></div>';
+  return top('恢复备份', true) + '<div class="wrap"><div class="card"><b>这个备份里有</b><div style="font-size:20px;margin:6px 0">' + b.orders.length + ' 单、' + b.exps.length + ' 笔支出</div><div class="small">备份时间：' + esc(b._at || '不知道') + '</div></div>' +
+    '<div class="warn">恢复以后，这部手机上现在的记录（' + D.orders.length + ' 单、' + D.exps.length + ' 笔支出）会被备份里的替换掉。</div>' +
+    '<button class="btn" data-act="dorestore">确认恢复</button><button class="btn grey" data-act="back">不恢复了</button></div>';
+};
+function askRestore(text) {
+  let b;
+  try { const j = JSON.parse(text); b = j && j.app === 'hcz' ? j.data : null; if (b) b._at = j.at ? j.at.replace('T', ' ').slice(0, 16) : ''; } catch (e) {}
+  if (!b || !Array.isArray(b.orders) || !Array.isArray(b.exps)) { toast('这不是货车记账的备份文件'); return; }
+  pendingRestore = b; location.hash = '#restore';
+}
+window.hczIncoming = text => askRestore(text);
+
+/* ========== 备份、导出 ========== */
+function backupText() { return JSON.stringify({ app: 'hcz', v: 1, at: new Date().toISOString(), data: D }); }
+function stamp() { const d = new Date(); return ymd(d).replace(/-/g, '') + '-' + pad(d.getHours()) + pad(d.getMinutes()); }
+function saveFile(name, mime, text, share) {
+  if (isApp) { try { const r = window.HczApp.saveFile(name, mime, text, !!share); if (r) toast(r); return true; } catch (e) {} }
+  try {
+    const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+    if (share && navigator.canShare) { const f = new File([blob], name, { type: mime }); if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(() => {}); return true; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast('已下载：' + name); return true;
+  } catch (e) { toast('这个浏览器保存不了文件'); return false; }
+}
+function doBackup() {
+  if (saveFile('货车记账备份-' + stamp() + '.json', 'application/json', backupText(), true)) { D.set.lastBk = new Date().toISOString(); save(); render(); }
+}
+function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function doExport() {
+  const L = [];
+  L.push(['订单'].join(','));
+  L.push(['出发日期', '到达日期', '出发地', '目的地', '货主', '运费', '支出', '利润', '运输km', '空放km', '加油升数', '状态', '收款', '回单', '备注'].join(','));
+  D.orders.slice().sort((a, b) => a.start.localeCompare(b.start)).forEach(o => { const s = ostat(o); L.push([o.start, o.st === 'done' ? (o.end || o.start) : '', o.from, o.to, o.shipper, r2(+o.fee || 0), r2(s.cost), r2(s.profit), +o.km || 0, +o.ekm || 0, r2(s.lit), o.st === 'done' ? '已完成' : '在跑', o.paid ? '已收' : '待收', RC[o.rc || 'none'], o.note].map(csvCell).join(',')); });
+  L.push(''); L.push('支出');
+  L.push(['日期', '分类', '金额', '升数', '属于哪一单', '备注'].join(','));
+  D.exps.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(e => { const o = e.oid ? order(e.oid) : null; L.push([e.date, e.cat, r2(e.amt), e.l || '', o ? o.from + '→' + o.to + '(' + o.start + ')' : '车辆支出', e.note].map(csvCell).join(',')); });
+  saveFile('货车记账-' + stamp() + '.csv', 'text/csv', '\ufeff' + L.join('\r\n'), true);
+}
+
+/* ========== 点击处理 ========== */
+document.addEventListener('click', ev => {
+  const go = ev.target.closest('[data-go]');
+  if (go) { location.hash = '#' + go.dataset.go; return; }
+  const rep = ev.target.closest('[data-rep]');
+  if (rep) { location.replace('#' + rep.dataset.rep); return; }
+  const b = ev.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  const o = id ? order(id) : null;
+  const pick = (sel, el) => { document.querySelectorAll(sel).forEach(x => x.classList.remove('on')); el.classList.add('on'); };
+  switch (act) {
+    case 'back': goBack(); break;
+    case 'showfin': $('#fin').hidden = false; b.remove(); $('#f_km').focus(); break;
+    case 'finish': {
+      o.st = 'done'; o.end = $('#f_end').value || today();
+      if (o.end < o.start) o.end = o.start;
+      o.km = num($('#f_km').value); o.ekm = num($('#f_ekm').value);
+      save(); toast('这一单完成了，利润 ' + money(ostat(o).profit)); location.replace('#order/' + o.id); render(); break;
+    }
+    case 'paid': o.paid = true; o.paidAt = today(); save(); toast('已记为收到'); render(); break;
+    case 'unpaid': o.paid = false; o.paidAt = ''; save(); render(); break;
+    case 'rc': o.rc = b.dataset.v; save(); render(); break;
+    case 'delorder': {
+      const n = expsOf(o.id).length;
+      if (!twoStep(b, n ? '再点一次：连同' + n + '笔支出一起删除' : '再点一次确认删除')) break;
+      D.exps = D.exps.filter(e => e.oid !== o.id); D.orders = D.orders.filter(x => x !== o); save(); toast('已删除'); location.replace('#orders'); break;
+    }
+    case 'ship': pick('#shipchips .chip', b); $('#e_ship').value = b.textContent; break;
+    case 'pay': pick('[data-act=pay]', b); F.paid = b.dataset.v === '1'; break;
+    case 'saveorder': {
+      const from = $('#e_from').value.trim(), to = $('#e_to').value.trim(), fee = num($('#e_fee').value);
+      const err = $('#e_err');
+      if (!from || !to) { err.textContent = '出发地和目的地要填'; break; }
+      if (!(fee > 0)) { err.textContent = '运费要填'; $('#e_fee').focus(); break; }
+      const isNew = !F.id;
+      const doneBox = $('#e_done');
+      const x = isNew ? { id: uid(), ts: Date.now(), st: doneBox && doneBox.checked ? 'done' : 'run', rc: 'none' } : order(F.id);
+      Object.assign(x, { from, to, fee, km: num($('#e_km').value), ekm: num($('#e_ekm').value), shipper: $('#e_ship').value.trim(), start: $('#e_start').value || today(), paid: !!F.paid, note: $('#e_note').value.trim() });
+      if (x.paid && !x.paidAt) x.paidAt = today();
+      if (x.st === 'done') { const e2 = $('#e_end'); x.end = (e2 && e2.value) || x.end || x.start; if (x.end < x.start) x.end = x.start; }
+      if (isNew) D.orders.push(x);
+      save(); toast(isNew ? (x.st === 'run' ? '开始跑了，一路平安' : '已保存') : '已保存');
+      location.replace('#order/' + x.id); break;
+    }
+    case 'cat': {
+      pick('#cats .chip', b); F.cat = b.textContent; $('#litbox').hidden = F.cat !== '柴油';
+      if (!F.id && CAR_CATS.indexOf(F.cat) >= 0) $('#x_oid').value = '';
+      break;
+    }
+    case 'saveexp': {
+      const amt = num($('#x_amt').value);
+      if (!(amt > 0)) { $('#x_err').textContent = '金额要填'; $('#x_amt').focus(); break; }
+      const isNew = !F.id;
+      const x = isNew ? { id: uid(), ts: Date.now() } : D.exps.find(e => e.id === F.id);
+      Object.assign(x, { amt, cat: F.cat, oid: $('#x_oid').value, date: $('#x_date').value || today(), l: F.cat === '柴油' ? num($('#x_l').value) : 0, note: $('#x_note').value.trim() });
+      if (isNew) D.exps.push(x);
+      save(); toast('记好了：' + x.cat + ' ' + money(amt)); goBack(x.oid ? 'order/' + x.oid : 'car'); break;
+    }
+    case 'delexp': {
+      if (!twoStep(b, '再点一次确认删除')) break;
+      const e = D.exps.find(x => x.id === F.id);
+      if (e && e.fx) { const r = D.fixed.find(x => x.id === e.fx); if (r) { r.skip = r.skip || []; r.skip.push(e.date); } }
+      D.exps = D.exps.filter(x => x.id !== F.id); save(); toast('已删除'); goBack(); break;
+    }
+    case 'fcat': pick('#fcats .chip', b); F.cat = b.textContent; break;
+    case 'fper': pick('[data-act=fper]', b); F.per = b.dataset.v; $('#monbox').hidden = F.per !== 'y'; break;
+    case 'savefixed': {
+      const amt = num($('#r_amt').value);
+      if (!(amt > 0)) { $('#r_err').textContent = '金额要填'; break; }
+      const isNew = !F.id;
+      const x = isNew ? { id: uid(), skip: [] } : D.fixed.find(r => r.id === F.id);
+      Object.assign(x, { cat: F.cat, name: $('#r_name').value.trim(), amt, per: F.per, mon: +$('#r_mon').value, day: +$('#r_day').value, start: $('#r_start').value || today() });
+      if (isNew) D.fixed.push(x);
+      D.exps.forEach(e => { if (e.fx === x.id && e.date >= x.start) { e.amt = amt; e.cat = x.cat; } });
+      save(); const n = genFixed(); toast(n ? '已保存，补记了' + n + '笔' : '已保存，到日子会自动记'); goBack('car'); break;
+    }
+    case 'delfixed': if (!twoStep(b, '再点一次确认删除')) break; D.fixed = D.fixed.filter(r => r.id !== F.id); save(); toast('已删除'); goBack('car'); break;
+    case 'saveset': D.set.plate = $('#s_plate').value.trim(); D.set.driver = $('#s_driver').value.trim(); save(); toast('已保存'); break;
+    case 'backup': doBackup(); break;
+    case 'export': doExport(); break;
+    case 'dorestore': {
+      const b2 = pendingRestore; if (!b2) break;
+      const keepBk = D.set.lastBk;
+      try { if (isApp && window.HczApp.autoBackup) window.HczApp.saveFile('恢复前的数据-' + stamp() + '.json', 'application/json', backupText(), false); } catch (e) {}
+      delete b2._at;
+      D = Object.assign(blank(), b2, { set: Object.assign(blank().set, b2.set || {}) });
+      D.set.lastBk = keepBk || D.set.lastBk;
+      pendingRestore = null; save(); genFixed(); toast('恢复好了'); location.replace('#home'); break;
+    }
+  }
+});
+
+/* ========== 路由 ========== */
+function parse() {
+  const h = decodeURIComponent(location.hash.slice(1)) || 'home';
+  const [path, qs] = h.split('?');
+  const q = {}; (qs || '').split('&').forEach(p => { const [k, v] = p.split('='); if (k) q[k] = v || ''; });
+  const [name, id] = path.split('/');
+  return { name, id, q };
+}
+let lastName = '';
+function render() {
+  const r = parse();
+  const fn = pages[r.name] || pages.home;
+  let html;
+  try { html = fn(r.q, r.id); } catch (e) { html = top('出错了', true) + '<div class="wrap"><div class="empty">页面出错：' + esc(e.message) + '</div></div>'; }
+  $('#app').innerHTML = html;
+  const key = r.name + '/' + (r.id || '');
+  if (key !== lastName) window.scrollTo(0, 0);
+  lastName = key;
+}
+window.addEventListener('hashchange', () => { sessionStorage.setItem('hcz_nav', '1'); render(); });
+window.hczBack = () => { const r = parse(); if (r.name === 'home' || r.name === '') return false; if (['orders', 'stats', 'car', 'set'].indexOf(r.name) >= 0) { location.replace('#home'); return true; } goBack(); return true; };
+window.addEventListener('pageshow', render);
+genFixed();
+render();
+if (!isApp && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
