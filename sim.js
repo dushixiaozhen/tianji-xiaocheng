@@ -6,8 +6,8 @@
 /* ---------- 道路类型 ---------- */
 const RT={
  small:{n:'小路',d:'双向两车道',w:8,side:2.5,lanes:2,oneway:false,price:25,minR:8,speed:40},
- main:{n:'主干道',d:'双向四车道',w:15,side:3,lanes:4,oneway:false,price:60,minR:14,speed:60},
- big:{n:'大道',d:'双向六车道',w:22,side:3.5,lanes:6,oneway:false,price:100,minR:20,speed:70},
+ main:{n:'中路',d:'双向四车道',w:15,side:3,lanes:4,oneway:false,price:60,minR:14,speed:60},
+ big:{n:'大路',d:'双向六车道',w:22,side:3.5,lanes:6,oneway:false,price:100,minR:20,speed:70},
  exp:{n:'快速路',d:'双向八车道',w:29,side:3.5,lanes:8,oneway:false,price:160,minR:28,speed:80},
  one:{n:'单行道',d:'单向两车道',w:8,side:2.5,lanes:2,oneway:true,price:30,minR:8,speed:50},
  hwy:{n:'高速',d:'单向三车道',w:12,side:0,lanes:3,oneway:true,price:120,minR:35,speed:100,hw:1},
@@ -28,9 +28,9 @@ const RT={
  smallT:{n:'树荫小路',d:'双向两车道，两边种满树',w:8,side:3,lanes:2,oneway:false,price:32,minR:8,speed:40,tree:1},
  smallG:{n:'草坪小路',d:'双向两车道，人行道带草坪',w:8,side:3,lanes:2,oneway:false,price:30,minR:8,speed:40,grass:1},
  oneT:{n:'树荫单行道',d:'单向两车道，两边种满树',w:8,side:3,lanes:2,oneway:true,price:36,minR:8,speed:50,tree:1},
- mainT:{n:'树荫主干道',d:'双向四车道，两边种满树',w:15,side:3.5,lanes:4,oneway:false,price:70,minR:14,speed:60,tree:1},
- mainG:{n:'草坪主干道',d:'双向四车道，人行道带草坪',w:15,side:3.5,lanes:4,oneway:false,price:66,minR:14,speed:60,grass:1},
- mainBike:{n:'主干道+自行车',d:'四车道 + 两边自行车道',w:18,side:3,lanes:4,oneway:false,price:70,minR:14,speed:60,bike:1},
+ mainT:{n:'树荫中路',d:'双向四车道，两边种满树',w:15,side:3.5,lanes:4,oneway:false,price:70,minR:14,speed:60,tree:1},
+ mainG:{n:'草坪中路',d:'双向四车道，人行道带草坪',w:15,side:3.5,lanes:4,oneway:false,price:66,minR:14,speed:60,grass:1},
+ mainBike:{n:'中路+自行车',d:'四车道 + 两边自行车道',w:18,side:3,lanes:4,oneway:false,price:70,minR:14,speed:60,bike:1},
  bigT:{n:'树荫大道',d:'双向六车道，两边种满树',w:22,side:4,lanes:6,oneway:false,price:112,minR:20,speed:70,tree:1},
  bigG:{n:'草坪大道',d:'双向六车道，人行道带草坪',w:22,side:4,lanes:6,oneway:false,price:108,minR:20,speed:70,grass:1},
  bigBus:{n:'大道+公交道',d:'六车道，最外侧公交专用',w:22,side:3.5,lanes:6,oneway:false,price:110,minR:20,speed:70,bus:1},
