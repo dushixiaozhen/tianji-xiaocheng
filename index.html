@@ -226,7 +226,7 @@ if(!window.THREE||!window.SIM){$('#loadMsg').textContent='加载失败，请检�
 const {RT,Bz,V,Net,City,ZT,SV,fitFree,height,isWater,clamp,distPoly,rectPts}=SIM;
 
 /* ================= 状态 ================= */
-const SK='tianji-v3';try{window.__laxRoads=localStorage.getItem('tianji-lax')==='1'}catch(e){}window.__snapOpt={a:1,l:1,g:1,b:1};try{Object.assign(window.__snapOpt,JSON.parse(localStorage.getItem('tianji-snapopt')||'{}'))}catch(e){}let rich=false;/* 正式版：没有无限资金 */
+const SK='tianji-v3';try{window.__laxRoads=localStorage.getItem('tianji-lax')==='1'}catch(e){}window.__snapOpt={a:1,l:1,g:1,b:1,e:1,z:1};try{Object.assign(window.__snapOpt,JSON.parse(localStorage.getItem('tianji-snapopt')||'{}'))}catch(e){}let rich=false;/* 正式版：没有无限资金 */
 const richUp=()=>{if(rich&&city&&!(city.chal&&!city.chal.over))city.money=Math.max(city.money,99999999)};
 let vmul=1,smul=1;try{vmul=+localStorage.getItem('tianji-vmul')||1;smul=+localStorage.getItem('tianji-smul')||1}catch(e){}
 let city,net,undoStack=[],visiting=null,online=false,acct=null;try{acct=JSON.parse(localStorage.getItem('tianji-acct')||'null')}catch(e){}
@@ -2269,7 +2269,13 @@ function snapPt(p,from,ref){const pm=pxm(p);S.guides=[];S.ang=null;const sn=road
  if(!S.snap)return{x:p.x,z:p.z};
  const gs=guideSnap(p,pm);if(gs){S.guides=gs.G;return{x:gs.x,z:gs.z}}
  if(from){const a=angSnap(from,p,ref,pm,from===S.A&&midStart());if(a){S.ang=a.ang;if(a.ang!=null)S.guides=[[from,a]];return{x:a.x,z:a.z}}}
+ const zg=zoneGrid(p);if(zg)return zg;
  return{x:p.x,z:p.z}}
+/* 对齐分区网格：点落在旁边那条路的分区格子（8 米一格）的格线上 */
+function zoneGrid(p){if(!SN().z)return null;let best=null,bd=60;for(const g of net.segs.values()){if(g.lv||RT[g.type].rail)continue;if(g.bb.x1<p.x-60||g.bb.x0>p.x+60||g.bb.z1<p.z-60||g.bb.z0>p.z+60)continue;const r=SIM.distPoly(p,g.poly);if(r.d<bd){bd=r.d;best={g,r}}}
+ if(!best)return null;const Q=best.g.poly;let qi=0,qd=1e9;for(let i=0;i<Q.length;i++){const d=Math.hypot(Q[i].x-p.x,Q[i].z-p.z);if(d<qd){qd=d;qi=i}}const i0=Math.max(0,qi-1),i1=Math.min(Q.length-1,qi+1),ux0=Q[i1].x-Q[i0].x,uz0=Q[i1].z-Q[i0].z,ul=Math.hypot(ux0,uz0)||1,ux=ux0/ul,uz=uz0/ul;
+ const o=Q[0],dx=p.x-o.x,dz=p.z-o.z,a=dx*ux+dz*uz,b=dx*-uz+dz*ux,ra=Math.round(a/8)*8,rb=Math.round(b/8)*8,pm=pxm(p),th=Math.max(2.5,pm*14);
+ const na=Math.abs(ra-a)<th?ra:a,nb=Math.abs(rb-b)<th?rb:b;if(na===a&&nb===b)return null;return{x:o.x+ux*na-uz*nb,z:o.z+uz*na+ux*nb}}
 
 /* ---------- 曲线 ---------- */
 function arc(A,t,B){const dx=B.x-A.x,dz=B.z-A.z,n={x:-t.z,z:t.x},s=dx*n.x+dz*n.z,f=dx*t.x+dz*t.z,L2=dx*dx+dz*dz;
@@ -2644,8 +2650,8 @@ if(b.dataset.more){S.more=!S.more;if(!S.more&&(S.mode==='junc'||S.mode==='move')
 /* ================= 新修路：手指画路 ================= */
 /* 一根手指画一笔，路照着修；画完先显示，点「修建」才修。两根手指移动地图 */
 function drawOn(){return tool==='road'&&S.mode==='draw'&&!S.pf&&!S.kit&&!S.slipPick&&!S.A}
-function endSnap(p){const sn=roadSnap(p,pxm(p));if(sn&&(sn.node||sn.seg))return sn;return{x:p.x,z:p.z,h:S.h}}
-function drawStart(e){mnClose();const p=gp(e);if(!p)return;S.dualC=null;S.A=placeFor('A',p);S.B=null;S.C=null;S.path=[{x:S.A.x,z:S.A.z}];S.drawing=true;S.hUser=false;S.h=0;S.xmode=null;S.xs=[];S.dT=0;S.dsx=e.clientX;S.dsy=e.clientY;frame()}
+function endSnap(p){const sn=roadSnap(p,pxm(p));if(sn&&(sn.node||sn.seg))return sn;const zg=S.snap&&zoneGrid(p);if(zg)return{x:zg.x,z:zg.z,h:S.h};return{x:p.x,z:p.z,h:S.h}}
+function drawStart(e){mnClose();const p=gp(e);if(!p)return;S.dualC=null;S.A=placeFor('A',p);S.B=null;S.C=null;S.path=[{x:S.A.x,z:S.A.z}];S.drawing=true;S.hUser=false;S.h=0;S.xmode=null;S.xsel=[];S.xs=[];S.dT=0;S.dsx=e.clientX;S.dsy=e.clientY;frame()}
 function drawMove(e){if(!S.drawing)return;const p=gp(e);if(!p)return;const L=S.path[S.path.length-1];if(Math.hypot(p.x-L.x,p.z-L.z)>2.5)S.path.push({x:p.x,z:p.z});const now=performance.now();if(now-S.dT>90&&S.path.length>2){S.dT=now;S.B=endSnap(p);upd()}}
 function drawEnd(e){if(!S.drawing)return;S.drawing=false;const p=gp(e);let L=0;for(let i=1;i<S.path.length;i++)L+=Math.hypot(S.path[i].x-S.path[i-1].x,S.path[i].z-S.path[i-1].z);const moved=Math.hypot(e.clientX-S.dsx,e.clientY-S.dsy);
  if(L<10||moved<14){/* 只是点了一下：当成点（点路弹菜单、点路口……） */S.A=null;S.B=null;S.path=null;S.plan=null;render();frame();S.mode='straight';try{tap(e)}finally{S.mode='draw'}return}
@@ -2659,15 +2665,18 @@ function autoH(cs){const P=[];for(const c of cs)for(const q of Bz.poly(c,clamp(M
   for(let a=1;a<P.length;a++)for(let b=1;b<Q.length;b++){const p1=P[a-1],p2=P[a],p3=Q[b-1],p4=Q[b],d=(p2.x-p1.x)*(p4.z-p3.z)-(p2.z-p1.z)*(p4.x-p3.x);if(Math.abs(d)<1e-9)continue;const u=((p3.x-p1.x)*(p4.z-p3.z)-(p3.z-p1.z)*(p4.x-p3.x))/d,v=((p3.x-p1.x)*(p2.z-p1.z)-(p3.z-p1.z)*(p2.x-p1.x))/d;if(u<0||u>1||v<0||v>1)continue;
    const x={x:p1.x+(p2.x-p1.x)*u,z:p1.z+(p2.z-p1.z)*u};if(Math.hypot(x.x-A.x,x.z-A.z)<14||Math.hypot(x.x-B.x,x.z-B.z)<14)continue;if(X.some(o=>Math.hypot(o.x-x.x,o.z-x.z)<10))continue;
    const t=(b-1+v)/(Q.length-1),gh=hAt(g,t);X.push({x:x.x,z:x.z,gh,lv:g.lv||0})}}
- S.xs=X;const m=S.xmode||(rampish()?'over':'join');S.xm=m;if(S.hUser)return;let h=0;
- for(const x of X){if(x.lv>0&&x.gh>=CLEAR-0.1)continue;/* 那条路本来就在上面，从下面过 */if(x.lv<0)continue;if(m==='over')h=Math.max(h,(x.lv>0?x.gh:0)+CLEAR+0.5);else if(m==='under')h=Math.min(h,-(CLEAR+2))}
+ const m0=S.xmode||(rampish()?'over':'join');S.xm=m0;
+ /* 每个交叉口各选各的：点哪个圆圈只改哪个 */
+ for(const x of X){const o=(S.xsel||[]).find(o=>Math.hypot(o.x-x.x,o.z-x.z)<8);x.m=o?o.m:m0}
+ S.xs=X;S.xsplit=X.some(x=>x.m==='join')&&X.some(x=>x.m!=='join');if(S.hUser)return;let h=0;
+ for(const x of X){if(x.m==='join')continue;if(x.lv>0&&x.gh>=CLEAR-0.1)continue;/* 那条路本来就在上面，从下面过 */if(x.lv<0)continue;if(x.m==='over')h=Math.max(h,(x.lv>0?x.gh:0)+CLEAR+0.5);else if(x.m==='under')h=Math.min(h,-(CLEAR+2))}
  S.h=Math.round(h)}
 /* 交叉的地方：小圆圈，点一下换「接上 → 上面过 → 下面过」 */
 const xBox=document.createElement('div');xBox.id='rdxs';document.body.appendChild(xBox);
 xBox.addEventListener('pointerdown',e=>e.stopPropagation());
-xBox.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const order=['join','over','under'];const cur=S.xm||'join';S.xmode=order[(order.indexOf(cur)+1)%3];S.hUser=false;upd();toast({join:'接成路口',over:'从上面跨过去',under:'从下面钻过去'}[S.xmode])});
-function xFrame(){const on=tool==='road'&&S.mode==='draw'&&S.A&&S.B&&!S.drawing&&S.xs&&S.xs.length;if(!on){if(xBox.innerHTML)xBox.innerHTML='';return}const lab={join:'接',over:'上',under:'下'}[S.hUser?(S.h>0?'over':S.h<0?'under':'join'):(S.xm||'join')];
- xBox.innerHTML=S.xs.map(x=>{const q=scr(x.x,vy(x.gh)+1,x.z);return q.ok?`<button data-x="1" style="position:fixed;left:${q.x-17}px;top:${q.y-17}px;width:34px;height:34px;border-radius:50%;border:3px solid #f6c445;background:#fff;color:#412402;font:800 14px system-ui;z-index:7;box-shadow:0 2px 6px rgba(0,0,0,.3)">${lab}</button>`:''}).join('')}
+xBox.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const x=(S.xs||[])[+b.dataset.x];if(!x)return;const order=['join','over','under'],nm=order[(order.indexOf(x.m||'join')+1)%3];S.xsel=(S.xsel||[]).filter(o=>Math.hypot(o.x-x.x,o.z-x.z)>=8);S.xsel.push({x:x.x,z:x.z,m:nm});S.hUser=false;upd();toast({join:'这里接成路口',over:'这里从上面跨过去',under:'这里从下面钻过去'}[nm])});
+function xFrame(){const on=tool==='road'&&S.mode==='draw'&&S.A&&S.B&&!S.drawing&&S.xs&&S.xs.length;if(!on){if(xBox.innerHTML)xBox.innerHTML='';return}const LB={join:'接',over:'上',under:'下'},hu=S.hUser?(S.h>0?'over':S.h<0?'under':'join'):null;
+ xBox.innerHTML=S.xs.map((x,i)=>{const lab=LB[hu&&x.m!=='join'?hu:(x.m||'join')];const q=scr(x.x,vy(x.gh)+1,x.z);return q.ok?`<button data-x="${i}" style="position:fixed;left:${q.x-17}px;top:${q.y-17}px;width:34px;height:34px;border-radius:50%;border:3px solid #f6c445;background:#fff;color:#412402;font:800 14px system-ui;z-index:7;box-shadow:0 2px 6px rgba(0,0,0,.3)">${lab}</button>`:''}).join('')}
 /* 高度条：画完以后出现在右边；往上推中间变高，平时是「自动」 */
 const hBar=document.createElement('div');hBar.id='rdhbar';hBar.style.cssText='position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:7;display:none;flex-direction:column;align-items:center;gap:6px;background:rgba(22,30,40,.92);border-radius:14px;padding:8px 6px;color:#fff;font:600 12px system-ui;touch-action:none';
 hBar.innerHTML='<b id="rdhv" style="font-size:12px;min-width:52px;text-align:center">自动</b><div id="rdht" style="position:relative;width:10px;height:150px;border-radius:5px;background:#3a4656"><div id="rdhk" style="position:absolute;left:-9px;width:28px;height:28px;border-radius:50%;background:#f6c445;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div><div style="position:absolute;left:-6px;right:-6px;height:2px;background:#8fa3b8" id="rdh0"></div></div><button id="rdhauto" style="border:0;border-radius:8px;background:#2f3b4b;color:#cfd8e3;font:600 11px system-ui;padding:4px 6px">自动</button>';document.body.appendChild(hBar);
@@ -2804,7 +2813,17 @@ function tap(e){const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;
  S.hover=null;upd();
  /* 跟天际线一样：点终点就直接修好 */if(S.quick&&S.B&&S.plan&&S.plan.ok&&!S.pf&&S.mode!=='up'&&S.mode!=='move'&&S.mode!=='junc')build()}
 function hover(e){if(e.pointerType==='mouse')S.touchMouse=true;if(tool!=='road'||!S.A||S.B||S.drag||S.mode==='up')return;const p=gp(e);if(!p)return;S.cx=e.clientX;S.cy=e.clientY;if(S.mode==='curve'&&!S.C){S.hover=null;return}S.hover=placeFor('B',p);const now=performance.now();if(now-S.t>50){S.t=now;upd()}}
-function build(){if(dualOn()&&!S._inDual){buildDual();if(S.mode==='draw'){S.path=null;reset();tipUpd()}return}build1();if(S.mode==='draw'){S.path=null;reset();tipUpd()}}
+/* 一笔里有的「接」有的「上/下」：在「接」的地方断开，一段一段修 */
+function buildSplit(){const xs=S.xs.filter(x=>x.m==='join'),path=S.path.slice(),A0=S.A,B0=S.B,sel=(S.xsel||[]).slice(),m0=S.xmode;
+ const at=x=>{let bi=0,bd=1e9;for(let i=0;i<path.length;i++){const d=Math.hypot(path[i].x-x.x,path[i].z-x.z);if(d<bd){bd=d;bi=i}}return bi};
+ const cuts=xs.map(x=>({x,i:at(x)})).sort((a,b)=>a.i-b.i);const parts=[];let st=0;
+ for(const c of cuts){if(c.i<=st)continue;parts.push({p:[...path.slice(st,c.i),{x:c.x.x,z:c.x.z}],end:c.x});st=c.i}parts.push({p:[...(parts.length?[parts[parts.length-1].end]:[]),...path.slice(st)],end:null});
+ if(parts[0].p.length<2)return false;pushUndo();S._noUndo=true;let ok=true;
+ try{for(let k=0;k<parts.length;k++){const pt=parts[k];if(k>0){const b=parts[k-1].end;pt.p[0]={x:b.x,z:b.z}}
+   S.path=pt.p;S.h=0;S.cx=S.cy=null;S.A=k===0?A0:endSnap(pt.p[0]);S.B=pt.end?endSnap(pt.end):B0;S.xsel=sel;S.xmode=m0;S.hUser=false;S._force=null;upd();
+   if(!S.plan||!S.plan.ok){toast('第'+(k+1)+'段修不了：'+((S.plan&&S.plan.reason)||''),true);ok=false;break}build1()}}
+ finally{S._noUndo=false}return ok}
+function build(){if(S.mode==='draw'&&S.xsplit&&S.path&&!dualOn()){buildSplit();S.path=null;reset();tipUpd();return}if(dualOn()&&!S._inDual){buildDual();if(S.mode==='draw'){S.path=null;reset();tipUpd()}return}build1();if(S.mode==='draw'){S.path=null;reset();tipUpd()}}
 function build1(){fresh('A');fresh('B');const R0=S.plan;if(R0){plan();}const R=S.plan;if(!R)return;if(!R.ok){toast(R.reason||'不能修',true);return}
  if(!S._noUndo)pushUndo();clearHits(R);const before=new Set(net.nodes.keys()),pr=R.prof,P=R.pieces;let prev=null,err=null;
  if(P.length===1)net.applyPlan(P[0].q);
@@ -2826,7 +2845,7 @@ function upDrop(){const L=[...(S.upSet||[])].map(id=>net.segs.get(id)).filter(g=
  const keepT=rtype;rtype=S.type;let n=0;try{for(const g of todo){if(!net.segs.has(g.id))continue;const P=Bz.pt(net.curveOf(g),0.5);upgradeAt(P);n++}}finally{rtype=keepT}S.upSet=null;S.dmv=0;toast(`换好了 ${n} 段`)}
 function upgrade(p){const g=net.pick(p,4);if(S.style){if(!g){toast('点在一条路上',true);return}const bit=S.style==='wall'?1:S.style==='wide'?2:4,cost=bit===4?0:Math.round(g.len*(bit===1?20:12));if(!(g.st&bit)&&cost>city.money){toast('钱不够',true);return}pushUndo();g.st=(g.st||0)^bit;if(g.st&bit)city.money-=cost;if(!g.st)delete g.st;net.sver=(net.sver||0)+1;afterChange(false,true);toast(bit===4?(g.st&4?'这条路禁止货车了：货车会绕开走（送货到这条路上的除外）':'这条路放开了，货车可以走'):(g.st&bit?'加好了':'拆掉了')+(bit===1?'隔音墙':'宽人行道')+(g.st&bit?` · ¥${fmt(cost)}`:''));frame();return}if(!g||!ground(g)){toast('点在一条路上',true);return}const keepT=rtype;rtype=S.type;try{upgradeAt(p)}finally{rtype=keepT}}
 function reset(){mnClose();S.dualC=null;S.C2=null;S.gB=null;if(typeof gridClear==='function')gridClear();S._force=null;S._inDual=false;S._noUndo=false;if(hitM)hitM.visible=false;mvClear();pfClear();S.A=S.B=S.C=S.hover=null;S.lB=null;S.lAdd=0;S.dir=null;S.plan=null;S.drag=null;S.guides=[];S._chain=false;clearGhost();gmesh.visible=gpil.visible=false;drawGuides();frame()}
-function tip(){const n=T().n;if(S.kit==='kit:loop')return!S.A?`绕圈匝道（${n}）：先点过了路口的那条路（车从这里出去）`:!S.lB?'再点要开上去的那条路（离路口远一点）':S.lErr?S.lErr:`半径 ${S.lR} 米：拖黄色终点挪位置，「＋大 −小」调圈的大小，满意了点「✓ 修建」`;if(S.kit){const N=KITI[S.kit][0];return S.A?`${N}（${n}）：拖黄色的终点改大小（拖到另一边就往另一边拐），▲▼ 调高度；满意了点「✓ 修建」`:`${N}（${n}）：点一下放的位置；点在路上会顺着那条路接出去`}if(S.mode==='draw'&&!S.A&&!S.pf)return`${n}：一根手指在地图上画一笔，路照着显示出来；两根手指移动地图`;if(S.mode==='draw'&&S.drawing)return'画到想要的地方松手';if(S.mode==='draw'&&S.A&&S.B)return S.plan&&!S.plan.ok?'红色修不了：'+(S.plan.reason||''):(S.xs&&S.xs.length?'点「✓ 修建」修好；交叉处的圆圈点了换「接 / 上 / 下」':'点「✓ 修建」修好；要高一点就推右边的高度条');if(S.mode==='junc')return'路口设置：点一个路口，设红绿灯、停车让行、禁止左转、车道箭头、人行横道';if(S.pf){const N=PFI[S.pf][0];return S.pfR?(S.pfR.ok?`${N}：可以转方向、调大小，满意了点「✓ 修建」；点别处换位置`:'红色不能修：'+(S.pfR.reason||'')):`${N}：点一个路口（或者想放的位置）`}if(S.mode==='mark')return S.mkA?`${MKI[S.mk||'line'][0]}：按住拖到终点松手（或者再点一下）`:`画标线：选好上面一种，在路上点一下起点，再点一下终点${S.mk==='erase'?'（橡皮：点一下标线就擦掉）':''}`;if(S.mode==='move')return S.mv?(S.mv.sel?'下面按 ▲▼ 改这个点的高度；拖圆点改位置，拖中间的蓝点改弯度':'点一下两头的圆点选中它，就能按 ▲▼ 改高度；拖圆点改位置，拖中间的蓝点改弯度。连着路口的路可以按「路口跨过去」'):'拖动改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
+function tip(){const n=T().n;if(S.kit==='kit:loop')return!S.A?`绕圈匝道（${n}）：先点过了路口的那条路（车从这里出去）`:!S.lB?'再点要开上去的那条路（离路口远一点）':S.lErr?S.lErr:`半径 ${S.lR} 米：拖黄色终点挪位置，「＋大 −小」调圈的大小，满意了点「✓ 修建」`;if(S.kit){const N=KITI[S.kit][0];return S.A?`${N}（${n}）：拖黄色的终点改大小（拖到另一边就往另一边拐），▲▼ 调高度；满意了点「✓ 修建」`:`${N}（${n}）：点一下放的位置；点在路上会顺着那条路接出去`}if(S.mode==='draw'&&!S.A&&!S.pf)return`${n}：一根手指在地图上画一笔，路照着显示出来；两根手指移动地图`;if(S.mode==='draw'&&S.drawing)return'画到想要的地方松手';if(S.mode==='draw'&&S.A&&S.B)return S.plan&&!S.plan.ok?'红色修不了：'+(S.plan.reason||''):(S.xs&&S.xs.length?'点「✓ 修建」修好；每个交叉处的圆圈可以单独点，换「接 / 上 / 下」':'点「✓ 修建」修好；要高一点就推右边的高度条');if(S.mode==='junc')return'路口设置：点一个路口，设红绿灯、停车让行、禁止左转、车道箭头、人行横道';if(S.pf){const N=PFI[S.pf][0];return S.pfR?(S.pfR.ok?`${N}：可以转方向、调大小，满意了点「✓ 修建」；点别处换位置`:'红色不能修：'+(S.pfR.reason||'')):`${N}：点一个路口（或者想放的位置）`}if(S.mode==='mark')return S.mkA?`${MKI[S.mk||'line'][0]}：按住拖到终点松手（或者再点一下）`:`画标线：选好上面一种，在路上点一下起点，再点一下终点${S.mk==='erase'?'（橡皮：点一下标线就擦掉）':''}`;if(S.mode==='move')return S.mv?(S.mv.sel?'下面按 ▲▼ 改这个点的高度；拖圆点改位置，拖中间的蓝点改弯度':'点一下两头的圆点选中它，就能按 ▲▼ 改高度；拖圆点改位置，拖中间的蓝点改弯度。连着路口的路可以按「路口跨过去」'):'拖动改路：点一条修好的路';if(S.mode==='up')return`升级：点一条路，把它换成「${n}」。点同一种单行路会调转方向`;
  if(!S.A)return`${n}：点一下放起点（点在路上会接上）。拖动是移动地图`;
  if(S.mode==='curve'&&!S.C)return'点一下弯要往哪边拐（方向点）';
  if(!S.B&&S.h>0&&S.mode!=='up')return`高度 +${S.h} 米：点到下面的路上也不会接上，会从上面跨过去；要接地面的路先按 ▼ 降回地面`;
@@ -3102,7 +3121,7 @@ body.ui2 #stats .st{margin:0!important}
 body.ui2 #u2top{display:contents}
 .u2ib{position:fixed;top:calc(env(safe-area-inset-top) + 6px);z-index:6;width:34px;height:34px;border-radius:50%;background:rgba(22,30,40,.9);color:#fff;border:0;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .u2ib.on{background:#3b82c4}
-#u2speed{display:flex;align-items:center;gap:2px;margin-left:4px}#u2speed button{border:0;background:transparent;color:#cfd8e3;font-size:13px;padding:2px 5px;border-radius:6px}#u2speed button.on{background:#3b82c4;color:#fff}
+#u2speed{display:flex;align-items:center;gap:2px;margin-left:4px}#u2speed button{border:0;background:transparent;color:#cfd8e3;font:600 12px system-ui;padding:3px 6px;border-radius:6px;white-space:nowrap}#u2speed button.on{background:#3b82c4;color:#fff}
 #u2tag{display:none;align-items:center;gap:6px;margin-left:6px;padding:2px 4px 2px 10px;border-radius:12px;background:#3b82c4;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 #u2tag i{font-style:normal;padding:0 8px;border-left:1px solid rgba(255,255,255,.35);font-size:14px}
 body.ui2.u2tool #u2tag{display:flex}
@@ -3111,7 +3130,9 @@ body.ui2.u2open #u2build,body.ui2.u2tool #u2build{display:none}
 html body.ui2:not(.u2open) #bottom{display:none!important}
 html body.ui2.u2open #bottom{display:flex!important;position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;padding:0 8px calc(env(safe-area-inset-bottom) + 8px)!important}
 html body.ui2 #tools{display:flex!important;flex-direction:row!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;border-radius:16px!important;padding:4px!important;gap:2px!important}
-html body.ui2 #tools .tool[data-t="view"]{display:none!important}
+html body.ui2 #bottom .fbar{display:none!important}
+html body.ui2 #bottom .sub.fold>*:not(.fbar){display:revert}
+#u2close{flex:0 0 auto;width:54px;height:50px;border:0;border-radius:10px;background:#3a4452;color:#ffb4a8;font:700 11.5px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#u2close b{font-size:17px}
 html body.ui2 #tools .tool{width:54px!important;height:50px!important;font-size:11.5px!important;flex-direction:column!important}
 body.ui2 #tools .tool.on{background:#3b82c4!important;color:#fff!important;border-color:transparent!important}
 body.ui2 #bottom .sub,body.ui2 #bottom #sub{max-height:30vh!important}
@@ -3124,7 +3145,13 @@ body.ui2 #toast{pointer-events:none!important}
 html body.ui2 #rdact{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 12px)!important;transform:translateX(-50%)!important;z-index:8}
 html body.ui2.u2open #rdact{bottom:calc(env(safe-area-inset-bottom) + 190px)!important}
 #u2x{display:none}
-@media (orientation:portrait){html body.ui2 #hud{top:calc(env(safe-area-inset-top) + 48px)!important}html body.ui2 #hud>#stats{max-width:calc(100vw - 16px)}html body.ui2 #tip{top:calc(env(safe-area-inset-top) + 92px)!important}html body.ui2 #info{top:calc(env(safe-area-inset-top) + 92px)!important}}
+html body.ui2 #usub #svcs{display:flex!important;flex-direction:column!important;gap:6px!important}html body.ui2 #usub #svcs>.scat{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}
+html body.ui2 #usub .u2items{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;width:100%}html body.ui2 #usub .u2items::-webkit-scrollbar{display:none}
+html body.ui2 #usub .u2items>*{flex:0 0 auto!important;width:150px!important;min-height:0!important;height:58px!important;overflow:hidden;margin:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:flex-start!important;padding:7px 10px!important;text-align:left}
+html body.ui2 #bottom #usub{max-height:44vh!important}
+
+@media (orientation:landscape){html body.ui2 #hud{padding:0 52px 0 214px!important}}
+@media (orientation:portrait){html body.ui2 #hud{top:calc(env(safe-area-inset-top) + 48px)!important;padding:0 8px!important}html body.ui2 #hud>#stats{max-width:calc(100vw - 16px)}html body.ui2 #tip{top:calc(env(safe-area-inset-top) + 92px)!important}html body.ui2 #info{top:calc(env(safe-area-inset-top) + 92px)!important}}
 html body.ui2 #info{right:8px!important;top:calc(env(safe-area-inset-top) + 50px)!important;width:min(330px,38vw)!important;max-height:calc(100vh - 64px)!important;border-radius:14px!important}
 @media (orientation:portrait){html body.ui2 #info{width:min(330px,86vw)!important}}
 html body.ui2 #rsub .r1t{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
@@ -3142,11 +3169,11 @@ html body.ui2 #bottom .sub .zg>button{flex:0 0 auto!important;min-width:74px;hei
 const T=()=>window.__t,tool=()=>T()&&T().tool;
 /* 顶上：左边小图标、右边菜单；中间的统计里加快慢和正在用的工具 */
 const mk=(id,html,left,title)=>{const b=document.createElement('button');b.id=id;b.className='u2ib';b.innerHTML=html;b.title=title;b.style[left<0?'right':'left']=Math.abs(left)+'px';document.body.appendChild(b);return b};
-const bLayer=mk('u2layer','▦',8,'图层'),bFlow=mk('u2flow','🚗',48,'车流'),bNorth=mk('u2north','⌖',88,'视角回正'),bMenu=mk('u2menu','☰',-8,'菜单');
+const bLayer=mk('u2layer','▦',8,'图层'),bFlow=mk('u2flow','🚗',48,'车流'),bRotL=mk('u2rotl','↺',88,'向左转'),bRotR=mk('u2rotr','↻',128,'向右转'),bNorth=mk('u2north','⌖',168,'视角回正'),bMenu=mk('u2menu','☰',-8,'菜单');bRotL.onclick=()=>fire('rotL');bRotR.onclick=()=>fire('rotR');
 const fire=id=>{const e=document.getElementById(id);if(e)e.click()};
 bLayer.onclick=()=>fire('layer');bFlow.onclick=()=>{fire('flow');setTimeout(()=>{const f=document.getElementById('flow');bFlow.classList.toggle('on',!!(f&&f.classList.contains('on')))},50)};bNorth.onclick=()=>fire('north');bMenu.onclick=()=>fire('menuBtn');
 const stats=document.getElementById('stats');
-const sp=document.createElement('span');sp.id='u2speed';sp.innerHTML='<button data-s="0">⏸</button><button data-s="1">▶</button><button data-s="2">▶▶</button><button data-s="3">▶▶▶</button>';stats.appendChild(sp);
+const sp=document.createElement('span');sp.id='u2speed';sp.innerHTML='<button data-s="0">⏸ 暂停</button><button data-s="1">1倍速</button><button data-s="2">2倍</button><button data-s="3">3倍</button>';stats.appendChild(sp);
 const spBtn=document.getElementById('speed');
 function spState(){const t=(spBtn&&spBtn.textContent||'').trim();const k=/暂停|⏸/.test(t)?0:t==='1×'?1:t==='2×'?2:/[3-9]×|快/.test(t)?3:1;for(const b of sp.children)b.classList.toggle('on',+b.dataset.s===k)}
 sp.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!spBtn)return;const want=+b.dataset.s;for(let i=0;i<6;i++){spState();const cur=[...sp.children].findIndex(x=>x.classList.contains('on'));if(cur===want)break;spBtn.click()}spState()});
@@ -3157,6 +3184,15 @@ const build=document.createElement('button');build.id='u2build';build.innerHTML=
 const NAME={road:'道路',zone:'分区',svc:'设施',pt:'交通',bull:'拆除'};
 function setOpen(v){document.body.classList.toggle('u2open',!!v);if(v&&tool()==='road'&&window.__RD){__RD.S.open=true;__RD.panel()}}
 build.onclick=()=>setOpen(true);
+const toolsEl=document.getElementById('tools');const cls=document.createElement('button');cls.id='u2close';cls.innerHTML='<b>✕</b>收起';toolsEl.appendChild(cls);
+cls.onclick=e=>{e.stopPropagation();setOpen(false);sync()};
+/* 再点一下同一个按钮：收起来 */
+toolsEl.addEventListener('pointerdown',e=>{const b=e.target.closest('.tool');if(b)b._was=b.classList.contains('on')},true);
+toolsEl.addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;if(b.dataset.t==='view'){setTimeout(()=>{setOpen(false);sync()},0);return}if(b._was){setTimeout(()=>{T().setTool('view');setOpen(false);sync()},0)}},true);
+/* 点地图：面板收起来（正在用的工具不变） */
+document.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('u2open'))return;if(e.target&&e.target.tagName==='CANVAS'){setOpen(false);sync()}},true);
+/* 老的「已选 · 展开」那一行不用了 */
+setInterval(()=>{if(document.body.classList.contains('u2open'))for(const p of document.querySelectorAll('#bottom .sub.fold'))p.classList.remove('fold')},300);
 function tagText(){const t=tool();if(!t||t==='view')return'';let sel='';if(t==='road'&&window.__RD){const S=__RD.S;const NM={small:'小路',main:'中路',big:'大路',one:'单行道',hwy:'高速',hwy2:'高速',hwy4:'高速',ramp:'匝道',ramp2:'两车道匝道',path:'步行道',rail:'铁轨',mrail:'地铁'};const n=NM[S.type]||(window.SIM&&SIM.RT[S.type]||{}).n||'';sel=S.kit?'':n}else{const p=document.querySelector('#bottom .sub[style*="flex"] .on, #bottom .sub .on');if(p)sel=(p.innerText||'').split('\n')[0].trim().slice(0,8)}return(NAME[t]||'工具')+(sel?' · '+sel:'')}
 function sync(){const t=tool();document.body.dataset.tool=t||'';const active=t&&t!=='view';document.body.classList.toggle('u2tool',active&&!document.body.classList.contains('u2open'));if(active){const tn=document.getElementById('u2tn');if(tn)tn.textContent=tagText()}}
 setInterval(sync,300);
@@ -3170,7 +3206,7 @@ bottom.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
  let pick=false;
  if(inRoad)pick=!!(b.dataset.k||b.dataset.m||b.dataset.mk||b.dataset.st||b.dataset.cut||['move','move2','junc'].includes(b.dataset.x))&&!b.dataset.back;
  else if(inZone)pick=!!b.closest('#zones');
- else if(inSvc)pick=!!b.closest('#svcs')&&!b.closest('.rcat');
+ else if(inSvc)pick=!!b.closest('#svcs,#decor,#terr')&&!b.closest('.rcat,.scat');
  else if(inPt)pick=!!b.closest('#pts');
  else if(inBull)pick=!!b.closest('#bmode,#bfil');
  if(pick)setTimeout(()=>{setOpen(false);sync()},120)},true);
@@ -3235,6 +3271,8 @@ function u2set(body){const kids=[...body.children].slice(1);const help=body.quer
 new MutationObserver(()=>{try{u2menu()}catch(e){console.warn(e)}}).observe(document.getElementById('mbox'),{childList:true});
 new MutationObserver(()=>{const md=document.getElementById('modal');if(md&&getComputedStyle(md).display==='none')md.classList.remove('u2menu')}).observe(document.getElementById('modal'),{attributes:true,attributeFilter:['style']});
 bMenu.onclick=()=>{if(T()&&T().openMenu){u2sub='set';T().openMenu('stat')}else fire('menuBtn')};
+/* 设施：上面一行分类，下面一行东西左右滑 */
+{const sv=document.getElementById('svcs');if(sv){const wrap=()=>{if(sv.querySelector(':scope>.u2items'))return;const items=[...sv.children].filter(c=>c.tagName==='BUTTON');if(items.length<2)return;const box=document.createElement('div');box.className='u2items';sv.insertBefore(box,items[0]);for(const c of items)box.appendChild(c)};new MutationObserver(wrap).observe(sv,{childList:true});wrap()}}
 window.__ui2={setOpen,sync};
 })();
 
