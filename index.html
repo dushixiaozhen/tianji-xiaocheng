@@ -216,7 +216,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12181714"></script>
+<script src="sim.js?v=12181937"></script>
 <script>
 {
 function main(){
@@ -1178,7 +1178,9 @@ let goalT=0;const goalQ=[];function checkGoals(){const now=performance.now();if(
  city.tut=city.tut||0;while(city.tut<TUT.length){let ok=false;try{ok=TUT[city.tut][1]()}catch(e){}if(!ok)break;const[n,,m]=TUT[city.tut];city.money+=m;city.tut++;goalQ.push(`✅ 任务完成：${n}　奖励 ¥${fmt(m)}`);ch=true}
  if(ch)save();if(goalQ.length)toast(goalQ.shift());guideUpd();chalTick()}
 const GROWN={nozone:'还没人来：选“分区”，沿着道路刷住宅区',noconn:'还没人来：刷了分区的路没连到城际公路（地图边上那条），车进不来。把路接上',pwconn:'电厂没连到城际公路，电送不出去：电厂门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',wtconn:'水泵站没连到城际公路，水送不出去：水泵站门前的路和城际公路之间断开了。点这条提示，带你看断开的地方',nopower:'没人来是因为没电：选“设施”，在路边建风力发电机或电厂',power:'电不够了，新居民不来：再建发电设施',nowater:'没人来是因为没水：在挨着河边或海边的路旁建水泵站',water:'水不够了，新居民不来：再建水泵站',sewage:'污水处理不够，新居民不来：在水边建污水排放口（离水泵站远一点）',garb:'垃圾处理不够，新居民不来：建垃圾填埋场',noR:'没有住宅区，所以没人搬来：选“分区”→ 低密住宅，沿路刷一片。商业区和工业区只提供工作，不住人',rfull:'住宅区都盖满了，新居民没地方住：再刷一些住宅区',rdeep:'住宅区的格子离路太远（要挨着路边那一排才会盖房子）：沿着路边刷住宅区',demR:'工作岗位不够，住宅需求是 0：商业区、工业区、办公区正在盖楼，盖好就会来人；空着的工作分区不多的话，再多刷一些',nojobzone:'工作岗位不够，而且商业区、工业区、办公区都没有空地了：再刷一些工业区或商业区，盖起来就有工作，人就会来',traffic:'路太堵，通勤太慢，居民不想搬来：点“车流”找红色的路段，拓宽、修立交或建公交地铁'};
-function viewTip(){if(city.st.pop<50||city.bld.size<5||(city.popHist||[]).length<2||city.popHist.slice(-1)[0]<=city.popHist.slice(-2)[0]){const g=city.growWhy();if(g)return GROWN[g]}const pw=popWhy();if(pw)return pw;const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
+/* 水不够时说清楚：差多少、去哪里看、怎么补 */
+function waterMsg(){const st=city.st,u=Math.round(st.wtU||0),sp=Math.round(st.wtS||0);let n=0;for(const v of city.svc.values())if(SV[v.type]&&SV[v.type].water)n++;return `供水不够：用水 ${u}，供水 ${sp}（还差 ${Math.max(1,u-sp)}，现有 ${n} 个水泵站）。点左上角 ▦ 图层 →「水」看哪里缺水；再到「设施 → 水」在河边挨着路的地方建水泵站，每个供水 60`}
+function viewTip(){if(city.st.pop<50||city.bld.size<5||(city.popHist||[]).length<2||city.popHist.slice(-1)[0]<=city.popHist.slice(-2)[0]){const g=city.growWhy();if(g)return g==='water'?waterMsg():GROWN[g]}const pw=popWhy();if(pw)return pw;const a=advise();if(!city||(city.tut||0)>=TUT.length)return a;const t=`任务 ${city.tut+1}/${TUT.length}：${TUT[city.tut][0]}（点这里看全部）`;return(performance.now()/7000|0)%2?a:t}
 const WHYN={flood:'被水淹了',workers:'招不到工人',crime:'犯罪太多',bankrupt:'经营亏损倒闭',garbcap:'垃圾处理能力不够',power:'没电',water:'没水',sewage:'污水没处理',garbage:'垃圾没人收',noroad:'没连上城际公路',dead:'逝者没人接',goods:'商店缺货',fire:'被火烧毁',disaster:'灾害',roads:'修路或建设施时拆掉',other:'其他'};
 const WHYF0=0,WHYF={workers:'附近住的人太少或学历不对：在旁边多划住宅区，修公交让人能来上班',crime:'附近没有警察局：在旁边建警察局，警察会来巡逻',flood:'房子泡在水里：等水退下去，或者挖沟把水引走、修堤坝挡住；淹超过 30 天会废弃',bankrupt:'商店：附近住户和游客太少或商店太多；工厂：缺原料或出口价跌；写字楼：员工学历低（多建学校）',garbcap:'垃圾场的处理量不够了：升级垃圾场或多建一个（菜单 → 预算里能看到用量）',power:'再建发电设施（风力或电厂）',water:'再建水泵站',sewage:'再建污水排放口，离水泵站远一点',garbage:'垃圾车没赶到：点垃圾场加车，或在附近多建一个；路太堵也会耽误',noroad:'把这些房子门前的路接到城际公路',dead:'建墓地或火葬场；墓地满了要再建',goods:'修好工业区到商业区的路，货车才能送货',fire:'多建消防局，保持路通畅',disaster:'把灾害后空出来的地方重新刷分区',roads:'修路时绕开房子',other:'点一下带标记的建筑看原因'};
 function popWhy(){const r=city.risk(),top=Object.entries(r).sort((a,b)=>b[1].n-a[1].n)[0];if(top&&top[1].soon)return `⚠️ ${top[1].b} 栋住宅${WHYN[top[0]]}，快要废弃（${fmt(top[1].n)} 人会搬走）：${WHYF[top[0]]}`;
@@ -1205,8 +1207,8 @@ function advise(){const st=city.st;let ab=0,np=0,nw=0,nc=0;for(const b of city.b
  {const D=city.day,r=k=>city[k]&&D-city[k]<6;if(r('dumpFull'))return '垃圾填埋场满了，垃圾车不出车：点填埋场选“清空”，或者建垃圾焚化厂（不会满）';if(r('hospFull'))return '医院病床满了，救护车不出车：升级医院或者再建一家';if(r('jailFull'))return '警察局拘留室满了，警车不出警：建一座监狱';if(r('cemFull'))return '墓地满了：点墓地选“清空”，或者建火葬场';if((city.spread||0)>0&&city.fires>1)return `火势蔓延到了隔壁（${city.fires} 栋着火）：多建消防局，或建消防直升机场`}
  if((city.peak||0)>=120&&!(st.swS>0))return '城市变大了，需要“污水排放口”（设施里，建在水边，离水泵站远一点）';
  if((city.peak||0)>=120&&!(st.gbS>0))return '城市变大了，需要“垃圾填埋场”，放在离住宅远的地方';
- if(st.pwS-st.pwU<0.6)return '电力不够了，新建筑停止增长，再建发电设施';
- if(st.wtS-st.wtU<0.6)return '供水不够了，新建筑停止增长，再建水泵站';
+ if(st.pwS-st.pwU<0.6)return `电不够：用电 ${Math.round(st.pwU||0)}，发电 ${Math.round(st.pwS||0)} 兆瓦（还差 ${Math.max(1,Math.round((st.pwU||0)-(st.pwS||0)))}）。点左上角 ▦ 图层 →「电力」看哪里没电，再建发电设施`;
+ if(st.wtS-st.wtU<0.6)return waterMsg();
  if((st.swS||0)>0&&st.swS-st.swU<0.6)return '污水处理不够了，再建一个污水排放口';
  if((st.gbS||0)>0&&st.gbS-st.gbU<0.6)return '垃圾处理不够了，再建一个垃圾填埋场';
  if(city.wpoll)return '水泵站离污水排放口太近（300 米内），喝的是脏水，地价下降：把其中一个挪远';
