@@ -116,21 +116,121 @@ const isApp = !!window.HczApp;
 
 /* ========== 数据 ========== */
 let D = load();
-function blank() { return { orders: [], exps: [], fixed: [], set: { plate: '', driver: '', lastBk: '' } }; }
+function blank() { return { orders: [], exps: [], fixed: [], del: {}, set: { plate: '', driver: '', lastBk: '' } }; }
+function norm(d) { return Object.assign(blank(), d, { del: Object.assign({}, d.del || {}), set: Object.assign(blank().set, d.set || {}) }); }
 function load() {
-  try {
-    const t = localStorage.getItem(KEY);
-    if (t) { const d = JSON.parse(t); return Object.assign(blank(), d, { set: Object.assign(blank().set, d.set || {}) }); }
-  } catch (e) {}
+  try { const t = localStorage.getItem(KEY); if (t) return norm(JSON.parse(t)); } catch (e) {}
   return blank();
 }
+/* 每次保存时，找出改动过的记录打上时间，删掉的记下来。同步时按时间合并，两部手机也不会互相覆盖 */
+const COLL = [['orders', 'o:'], ['exps', 'e:'], ['fixed', 'f:']];
+const noUp = (k, v) => (k === 'up' ? undefined : v);
+const setSig = s => JSON.stringify([s.plate, s.driver]);
+let snap = {};
+function snapshot() { const m = {}; COLL.forEach(([c, p]) => D[c].forEach(x => { m[p + x.id] = JSON.stringify(x, noUp); })); m.set = setSig(D.set); return m; }
+function stampChanges() {
+  const now = Date.now(), cur = snapshot();
+  COLL.forEach(([c, p]) => D[c].forEach(x => { if (snap[p + x.id] !== cur[p + x.id]) x.up = now; }));
+  Object.keys(snap).forEach(k => { if (k !== 'set' && !(k in cur)) D.del[k] = now; });
+  if (snap.set !== cur.set) D.set.up = now;
+  snap = snapshot();
+}
 let autoTimer = 0;
-function save() {
+function save(fromSync) {
+  if (fromSync) snap = snapshot(); else stampChanges();
   try { localStorage.setItem(KEY, JSON.stringify(D)); }
   catch (e) { toast('保存失败：手机存储空间可能满了'); }
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => { try { if (isApp && window.HczApp.autoBackup) window.HczApp.autoBackup(backupText()); } catch (e) {} }, 1500);
+  if (!fromSync && GH.key) { GH.dirty = true; ghSave(); clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 3000); drawSync(); }
 }
+
+/* ========== 同步到自己的 GitHub 私有仓库 ========== */
+const GHK = 'hcz_gh', GFILE = '/contents/hcz-data.json';
+let GH = (() => { try { return JSON.parse(localStorage.getItem(GHK) || '{}'); } catch (e) { return {}; } })();
+function ghSave() { try { localStorage.setItem(GHK, JSON.stringify(GH)); } catch (e) {} }
+let syncing = false, syncErr = '', syncCfgErr = false, syncTimer = 0;
+const b64e = s => btoa(unescape(encodeURIComponent(s)));
+const b64d = s => decodeURIComponent(escape(atob(String(s).replace(/\s/g, ''))));
+function gh(path, opt, cfg) {
+  cfg = cfg || GH; opt = opt || {};
+  const h = { 'Authorization': 'Bearer ' + cfg.key, 'Accept': opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' };
+  if (opt.body) h['Content-Type'] = 'application/json';
+  return fetch('https://api.github.com/repos/' + cfg.repo + path + (opt.method ? '' : (path.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now()), { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+}
+function ghErr(st, what) {
+  if (st === 401) return '钥匙不对，或者过期了。到"设置→云同步"里重新填';
+  if (st === 403) return '钥匙没有写入权限。生成钥匙时 Contents 要选 Read and write';
+  if (st === 404) return '找不到仓库。检查仓库名，或者生成钥匙时没选这个仓库';
+  return '同步出错（' + st + '）' + (what || '');
+}
+const tOf = x => x.up || x.ts || 0;
+function pack(d) {
+  const by = a => a.slice().sort((x, y) => (x.id < y.id ? -1 : 1));
+  return { orders: by(d.orders), exps: by(d.exps), fixed: by(d.fixed), del: d.del || {}, set: { plate: d.set.plate || '', driver: d.set.driver || '', up: d.set.up || 0 } };
+}
+function merge(a, b) {
+  b = norm(b);
+  const del = Object.assign({}, a.del);
+  Object.keys(b.del).forEach(k => { del[k] = Math.max(del[k] || 0, b.del[k]); });
+  const out = { del, set: Object.assign({}, a.set) };
+  COLL.forEach(([c, p]) => {
+    const m = {};
+    a[c].concat(b[c]).forEach(x => { const k = p + x.id; if (!m[k] || tOf(x) > tOf(m[k])) m[k] = x; });
+    out[c] = Object.keys(m).filter(k => !(del[k] && del[k] >= tOf(m[k]))).map(k => m[k]);
+  });
+  if ((b.set.up || 0) > (a.set.up || 0)) { out.set.plate = b.set.plate; out.set.driver = b.set.driver; out.set.up = b.set.up; }
+  return norm(out);
+}
+async function syncNow(manual) {
+  if (!GH.repo || !GH.key || syncing) return;
+  syncing = true; syncErr = ''; syncCfgErr = false; drawSync();
+  try {
+    let done = false;
+    for (let tries = 0; tries < 3 && !done; tries++) {
+      const r = await gh(GFILE);
+      let remote = null, sha;
+      if (r.status === 200) {
+        const j = await r.json(); sha = j.sha;
+        let txt = j.content ? b64d(j.content) : '';
+        if (!txt) { const r2 = await gh(GFILE, { raw: true }); txt = await r2.text(); }
+        const p = JSON.parse(txt); remote = p && p.data;
+      } else if (r.status === 404) {
+        const rr = await gh(''); if (rr.status !== 200) throw { msg: ghErr(rr.status) };
+      } else throw { msg: ghErr(r.status) };
+      const before = JSON.stringify(pack(D));
+      const merged = remote ? merge(D, remote) : D;
+      const after = JSON.stringify(pack(merged));
+      if (after !== before) { D = merged; save(true); }
+      if (!remote || after !== JSON.stringify(pack(norm(remote)))) {
+        const pr = await gh(GFILE, { method: 'PUT', body: { message: '记账同步', content: b64e(JSON.stringify({ app: 'hcz', v: 1, at: new Date().toISOString(), data: pack(D) })), sha } });
+        if (pr.status === 409 || pr.status === 422) continue;
+        if (!pr.ok) throw { msg: ghErr(pr.status) };
+      }
+      done = true;
+      GH.dirty = false; GH.last = new Date().toISOString(); ghSave();
+      if (after !== before) render();
+    }
+    if (!done) throw { msg: '同步没成功，等会儿会再试' };
+  } catch (e) { syncCfgErr = !!(e && e.msg && /钥匙|仓库/.test(e.msg)); syncErr = (e && e.msg) || '连不上GitHub。账已经存在手机上了，有网了会自动再传'; }
+  syncing = false; drawSync();
+  if (manual) toast(syncErr || '同步好了');
+}
+function syncText() {
+  if (!GH.key) return '';
+  if (syncing) return '同步中…';
+  if (syncErr) return '没同步上';
+  if (GH.dirty) return '等待同步';
+  if (!GH.last) return '';
+  const d = new Date(GH.last);
+  return '已同步 ' + (ymd(d) === today() ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function drawSync() {
+  const t = syncText();
+  const a = document.getElementById('syncst'); if (a) a.textContent = [D.set.plate, t].filter(Boolean).join(' · ');
+  const b = document.getElementById('syncinfo'); if (b) b.textContent = t + (syncErr ? '：' + syncErr : '');
+}
+snap = snapshot();
 const order = id => D.orders.find(o => o.id === id);
 const expsOf = id => D.exps.filter(e => e.oid === id);
 const sum = (arr, f) => arr.reduce((s, x) => s + (+f(x) || 0), 0);
@@ -229,7 +329,8 @@ pages.home = () => {
   const run = running();
   const due = D.orders.filter(o => o.st === 'done' && !o.paid).sort((a, b) => a.start.localeCompare(b.start));
   const bkOld = (D.orders.length || D.exps.length) && (!D.set.lastBk || dayDiff(D.set.lastBk.slice(0, 10), t) >= 7);
-  let h = top('货车记账', false, D.set.plate) + '<div class="wrap">';
+  let h = '<div class="top"><h1>货车记账</h1><span class="sub" id="syncst"></span></div><div class="wrap">';
+  if (GH.key && syncCfgErr) h += '<a class="warn" href="#set" style="text-decoration:none;display:block;font-size:14px">' + esc(syncErr) + '</a>';
   if (!D.set.plate && !D.orders.length) h += '<a class="warn" href="#set" style="text-decoration:none;display:block">第一次用？先到"设置"里填一下车牌号</a>';
   h += '<div class="card"><div class="mute">' + (+mon.slice(5)) + '月利润</div><div class="big">' + money(M.fee - M.cost) + '</div>' +
     '<div class="small" style="margin-top:4px">运费 ' + money(M.fee) + ' · 支出 ' + money(M.cost) + ' · ' + M.n + '单</div>' +
@@ -465,16 +566,58 @@ pages.set = () => {
   const n = D.orders.length, m = D.exps.length;
   let h = top('设置') + '<div class="wrap">';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>车辆信息</b><div class="g2"><div class="field"><label for="s_plate">车牌号</label><input class="inp" id="s_plate" value="' + esc(D.set.plate) + '"></div><div class="field"><label for="s_driver">司机</label><input class="inp" id="s_driver" value="' + esc(D.set.driver) + '"></div></div><button class="btn grey" data-act="saveset">保存</button></div>';
-  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>备份（换手机前一定要做）</b><div class="small">现在一共 ' + n + ' 单、' + m + ' 笔支出。' + (D.set.lastBk ? '上次备份：' + md(D.set.lastBk.slice(0, 10)) : '还没备份过') + '</div>' +
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>云同步（存到你自己的GitHub）</b>' + (GH.key
+    ? '<div class="small">仓库：' + esc(GH.repo) + '<br>状态：<span id="syncinfo"></span></div><div class="btns"><button class="btn" data-act="syncnow">马上同步</button><button class="btn grey" data-go="sync">修改</button></div>'
+    : '<div class="small">设好以后，每记一笔都自动传到你自己的GitHub私有仓库。换手机时填上钥匙，账就自动回来了。</div><button class="btn" data-go="sync">设置云同步</button>') + '</div>';
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>备份到微信（多一份保险）</b><div class="small">现在一共 ' + n + ' 单、' + m + ' 笔支出。' + (D.set.lastBk ? '上次备份：' + md(D.set.lastBk.slice(0, 10)) : '还没备份过') + '</div>' +
     '<button class="btn" data-act="backup">备份到微信</button><div class="small">点了以后选"微信"→"收藏"，存进微信收藏里。换手机登录同一个微信就能找到。' + (isApp ? '手机的"下载/货车记账"文件夹里也会自动留一份。' : '') + '</div>' +
     '<label class="btn ghost" for="s_file" style="display:block">从备份恢复</label><input type="file" id="s_file" accept=".json,application/json,text/plain,*/*" hidden>' +
     '<div class="small">换了新手机：打开微信"我"→"收藏"，点开备份文件，选"用其他应用打开"→"货车记账"；或者点上面的按钮选备份文件。</div></div>';
   h += '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>导出表格</b><button class="btn ghost" data-act="export">导出Excel表格</button><div class="small">导出全部订单和支出，WPS、Excel都能打开。</div></div>';
   if (!isApp) h += '<div class="card"><b>安卓手机装成App</b><div class="small" style="margin:6px 0">装成App以后没网也能用。</div><a class="btn ghost" href="jizhang.apk">下载安卓安装包</a></div>';
-  h += '<div class="small" style="text-align:center">货车记账 · 数据只存在这部手机上</div></div>';
+  h += '<div class="small" style="text-align:center">货车记账 · ' + (GH.key ? '账存在手机上，并同步到你的GitHub' : '账只存在这部手机上') + '</div></div>';
   setTimeout(() => { const f = $('#s_file'); if (f) f.addEventListener('change', () => { const file = f.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => askRestore(String(rd.result)); rd.readAsText(file); f.value = ''; }); });
   return h;
 };
+
+/* 云同步设置页 */
+pages.sync = () => {
+  setNav('');
+  let h = top('云同步', true) + '<div class="wrap">';
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="field"><label for="g_repo">仓库名（你的用户名/仓库名）</label><input class="inp" id="g_repo" value="' + esc(GH.repo || 'dushixiaozhen/jizhang-data') + '" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+    '<div class="field"><label for="g_key">钥匙（github_pat_ 开头的一长串）</label><input class="inp" id="g_key" type="password" value="' + esc(GH.key || '') + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴到这里"></div>' +
+    '<div class="err" id="g_err"></div><button class="btn" data-act="synctest">连接</button>' +
+    (GH.key ? '<button class="btn red" data-act="syncoff">断开云同步</button>' : '') + '</div>';
+  h += '<div class="card small" style="line-height:1.8"><b style="color:var(--ink);font-size:15px">第一次怎么设置（在手机浏览器或电脑上做，大约5分钟）</b><br>' +
+    '1. 建私有仓库：打开 <a href="https://github.com/new">github.com/new</a>，Repository name 填 <b>jizhang-data</b>，下面选 <b>Private</b>（私有），点 Create repository。<br>' +
+    '2. 生成钥匙：打开 <a href="https://github.com/settings/personal-access-tokens/new">github.com/settings/personal-access-tokens/new</a>。Token name 随便填，比如"货车记账"；Expiration 选最长的；Repository access 选 <b>Only select repositories</b>，再选 jizhang-data；Permissions 里找到 <b>Contents</b>，选 <b>Read and write</b>；最后点 Generate token。<br>' +
+    '3. 复制钥匙：页面上会出现一串 github_pat_ 开头的字，<b>只显示这一次</b>。复制下来，粘贴到上面"钥匙"里，点"连接"。<br>' +
+    '4. <b>把钥匙也存进微信收藏</b>。换手机时装好App，把仓库名和钥匙填进来，账就全回来了。<br>' +
+    '钥匙就像密码，不要发给别人。</div></div>';
+  return h;
+};
+async function testSync(btn) {
+  const cfg = { repo: $('#g_repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '').replace(/\.git$/, ''), key: $('#g_key').value.trim() };
+  const err = $('#g_err');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) { err.textContent = '仓库名的格式是：用户名/仓库名'; return; }
+  if (cfg.key.length < 20) { err.textContent = '钥匙要把整串都粘贴进来'; return; }
+  btn.disabled = true; btn.textContent = '正在连接…'; err.textContent = '';
+  try {
+    const r = await gh('', {}, cfg);
+    if (r.status !== 200) throw { msg: ghErr(r.status) };
+    const j = await r.json();
+    if (j.private === false) throw { msg: '这个仓库是公开的，谁都能看到你的账。请换一个私有（Private）仓库' };
+    if (j.permissions && j.permissions.push === false) throw { msg: ghErr(403) };
+    GH = { repo: cfg.repo, key: cfg.key, dirty: true }; ghSave();
+    await syncNow();
+    if (syncErr) throw { msg: syncErr };
+    toast('连接好了，以后会自动同步'); goBack('set');
+  } catch (e) {
+    err.textContent = (e && e.msg) || '连不上GitHub，检查一下网络再试';
+    btn.disabled = false; btn.textContent = '连接';
+  }
+}
 
 /* 恢复确认页 */
 let pendingRestore = null;
@@ -601,13 +744,16 @@ document.addEventListener('click', ev => {
     case 'delfixed': if (!twoStep(b, '再点一次确认删除')) break; D.fixed = D.fixed.filter(r => r.id !== F.id); save(); toast('已删除'); goBack('car'); break;
     case 'saveset': D.set.plate = $('#s_plate').value.trim(); D.set.driver = $('#s_driver').value.trim(); save(); toast('已保存'); break;
     case 'backup': doBackup(); break;
+    case 'syncnow': syncNow(true); break;
+    case 'synctest': testSync(b); break;
+    case 'syncoff': if (!twoStep(b, '再点一次：断开（手机上的账不删）')) break; GH = {}; ghSave(); syncErr = ''; toast('已断开'); goBack('set'); break;
     case 'export': doExport(); break;
     case 'dorestore': {
       const b2 = pendingRestore; if (!b2) break;
       const keepBk = D.set.lastBk;
       try { if (isApp && window.HczApp.autoBackup) window.HczApp.saveFile('恢复前的数据-' + stamp() + '.json', 'application/json', backupText(), false); } catch (e) {}
       delete b2._at;
-      D = Object.assign(blank(), b2, { set: Object.assign(blank().set, b2.set || {}) });
+      D = norm(b2);
       D.set.lastBk = keepBk || D.set.lastBk;
       pendingRestore = null; save(); genFixed(); toast('恢复好了'); location.replace('#home'); break;
     }
@@ -629,6 +775,7 @@ function render() {
   let html;
   try { html = fn(r.q, r.id); } catch (e) { html = top('出错了', true) + '<div class="wrap"><div class="empty">页面出错：' + esc(e.message) + '</div></div>'; }
   $('#app').innerHTML = html;
+  drawSync();
   const key = r.name + '/' + (r.id || '');
   if (key !== lastName) window.scrollTo(0, 0);
   lastName = key;
@@ -638,6 +785,10 @@ window.hczBack = () => { const r = parse(); if (r.name === 'home' || r.name === 
 window.addEventListener('pageshow', render);
 genFixed();
 render();
+setTimeout(() => syncNow(), 800);
+window.addEventListener('online', () => syncNow());
+setInterval(() => { if (GH.key && (GH.dirty || syncErr)) syncNow(); }, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
 if (!isApp && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
