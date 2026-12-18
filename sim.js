@@ -1366,7 +1366,7 @@ class Traffic{
    if(v.type==='bus'){v.lane=0;if(this.busLegRaw(v,A))keep.push(v);return}
    if(v.type==='svc'){const C=this.city,g2=v.tseg&&net.segs.get(v.tseg),tg=v.phase==='go'?(g2?{seg:g2.id,s:g2.len/2}:C.bld.get(v.dst)&&this.posOnSeg(C.bld.get(v.dst))):C.svc.get(v.home)&&this.posOnSeg(C.svc.get(v.home));const path=tg&&this.route(A,tg,true);if(path){Object.assign(v,{path,i:0,s:path[0].s0,lane:0});keep.push(v)}return}
    const d=v.dst?this.city.bld.get(v.dst):null,B=v.dst?(d&&this.posOnSeg(d)):{node:this.entFor(this.pos(v))};if(!B)return;const path=this.route(A,B,v.type==='truck');if(!path)return;Object.assign(v,{path,i:0,s:path[0].s0,lane:0});keep.push(v)});this.veh=keep;for(const v of this.veh){const L=this.arc.get(v.path[v.i].seg).len;if(v.s>L)v.s=L;v.lane=Math.min(v.lane,lanesDir(net.segs.get(v.path[v.i].seg).type)-1)}this.pickT=-99}
- spd(s){const c=s.cond??100,sn=s.snow||0;return(s.vmax||RT[s.type].speed)/3.6*SIMSPD*(this.wxf||1)*(this.smul||1)*(c<25?0.6:c<50?0.8:1)*(1-sn*0.4)}
+ spd(s){if(!s)return 5;const c=s.cond??100,sn=s.snow||0;return(s.vmax||RT[s.type].speed)/3.6*SIMSPD*(this.wxf||1)*(this.smul||1)*(c<25?0.6:c<50?0.8:1)*(1-sn*0.4)}
  turnType(sa,node,sb){const net=this.city.net,o=net.outDir(sa,node),d=net.outDir(sb,node),rt=d.x*o.z-d.z*o.x;return rt>0.4?'R':rt<-0.4?'L':'S'}
  /* 提前选车道：左转靠左、右转靠右；有车道箭头就按箭头；公交专用道只给公交 */
  /* 智能车道：按实际转弯车流分配车道箭头 */
@@ -1456,7 +1456,7 @@ class Traffic{
   this.laneCnt=new Map();for(const[k,q]of Q)this.laneCnt.set(k,q.length);const jq=new Map();
   const seg=new Map(),nq=new Map(),aq=new Map();
   const gone=new Set();
-  for(const q of Q.values())for(let k=0;k<q.length;k++){const v=q[k],p=v.path[v.i],s=net.segs.get(p.seg),L=this.arc.get(p.seg).len,last=v.i===v.path.length-1,vmax=this.spd(s);
+  for(const q of Q.values())for(let k=0;k<q.length;k++){const v=q[k],p=v.path&&v.path[v.i];/* 路刚被改掉/拆掉：车所在的那段路没了，这辆车直接去掉，不报错 */if(!p||!net.segs.get(p.seg)||!this.arc.get(p.seg)||(v.i<v.path.length-1&&!net.segs.get(v.path[v.i+1].seg))){gone.add(v);continue}const s=net.segs.get(p.seg),L=this.arc.get(p.seg).len,last=v.i===v.path.length-1,vmax=this.spd(s);
    let gap=k?q[k-1].s-q[k-1].len-v.s:Infinity;v.wr=k&&gap<8?'follow':'';
    if(!k&&!last){const nx=v.path[v.i+1],ns=net.segs.get(nx.seg),nl=v.nl??Math.min(v.lane,lanesDir(ns.type)-1),nq=Q.get(nx.seg+'|'+nx.dir+'|'+nl);let room=Infinity;if(nq&&nq.length)room=nq[nq.length-1].s-nq[nq.length-1].len;
     /* 要去的那条车道排满了，等了一会儿就换一条同方向、还有空的车道 */
