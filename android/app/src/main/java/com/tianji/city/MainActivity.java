@@ -6,6 +6,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
+import android.webkit.WebResourceResponse;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -13,9 +20,53 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/* 天际小城：全屏横屏的壳，里面打开网页版游戏（网上更新后，打开就是新版） */
+/* 天际小城：全屏横屏的壳。模型、贴图、three.js 都装在安装包里，直接从手机里读（打开快、不费流量）；
+   游戏代码有网时用网上最新的，没网时用安装包里的，没网也能玩。存档跟以前同一个地址，不会丢。 */
 public class MainActivity extends Activity {
     private WebView web;
+    private volatile boolean forceLocal = false;
+    private static final String BASE = "https://dushixiaozhen.github.io/tianji-xiaocheng/";
+    private static final String CDN3 = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+
+    private boolean online() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Exception e) { return true; }
+    }
+
+    private static String mime(String p) {
+        String q = p.toLowerCase();
+        if (q.endsWith(".html") || q.endsWith("/") || q.isEmpty()) return "text/html";
+        if (q.endsWith(".js")) return "application/javascript";
+        if (q.endsWith(".json")) return "application/json";
+        if (q.endsWith(".png")) return "image/png";
+        if (q.endsWith(".jpg") || q.endsWith(".jpeg")) return "image/jpeg";
+        if (q.endsWith(".webp")) return "image/webp";
+        if (q.endsWith(".glb")) return "model/gltf-binary";
+        if (q.endsWith(".gltf")) return "model/gltf+json";
+        if (q.endsWith(".css")) return "text/css";
+        return "application/octet-stream";
+    }
+
+    /* 装在安装包里的固定素材：一直从手机里读 */
+    private static boolean isStatic(String rel) {
+        String q = rel.toLowerCase();
+        return q.startsWith("models/") || q.equals("three.min.js") || q.equals("gltfloader.js")
+            || q.endsWith(".glb") || q.endsWith(".png") || q.endsWith(".jpg") || q.endsWith(".jpeg") || q.endsWith(".webp") || q.endsWith(".bin");
+    }
+
+    private WebResourceResponse fromAssets(String rel) {
+        try {
+            if (rel.isEmpty() || rel.endsWith("/")) rel = rel + "index.html";
+            InputStream in = getAssets().open("www/" + rel);
+            Map<String, String> h = new HashMap<>();
+            h.put("Access-Control-Allow-Origin", "*");
+            h.put("Cache-Control", "no-cache");
+            return new WebResourceResponse(mime(rel), mime(rel).startsWith("text") || mime(rel).contains("javascript") ? "utf-8" : null, 200, "OK", h, in);
+        } catch (Exception e) { return null; }
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -37,12 +88,25 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                String u = req.getUrl().toString();
+                if (u.startsWith(CDN3)) return fromAssets("three.min.js");
+                if (!u.startsWith(BASE)) return null;
+                String rel = u.substring(BASE.length());
+                int k = rel.indexOf('?'); if (k >= 0) rel = rel.substring(0, k);
+                k = rel.indexOf('#'); if (k >= 0) rel = rel.substring(0, k);
+                if (rel.startsWith("api/")) return null;
+                try { rel = java.net.URLDecoder.decode(rel, "UTF-8"); } catch (Exception e) { }
+                if (forceLocal || isStatic(rel) || !online()) return fromAssets(rel);
+                return null;
+            }
+
+            @Override
             public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) {
-                    v.loadDataWithBaseURL(null,
-                        "<html><body style='background:#1b2430;color:#fff;font-size:20px;text-align:center;padding-top:30vh;font-family:sans-serif'>"
-                        + "连不上网络<br><br><a style='color:#f6c445' href='" + getString(R.string.game_url) + "'>点这里重试</a></body></html>",
-                        "text/html", "utf-8", null);
+                if (req.isForMainFrame() && !forceLocal) {
+                    /* 网上那份打不开（网不好）：改用安装包里的那份 */
+                    forceLocal = true;
+                    v.loadUrl(getString(R.string.game_url));
                 }
             }
         });

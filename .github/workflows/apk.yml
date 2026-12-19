@@ -1,7 +1,7 @@
 name: 打包安卓安装包
 on:
   push:
-    paths: ['android/**', '.github/workflows/apk.yml']
+    paths: ['android/**', 'models/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,15 +14,22 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: 把游戏和素材装进安装包
+        run: |
+          W=android/app/src/main/assets/www
+          mkdir -p $W
+          cp index.html sim.js GLTFLoader.js manifest.json icon-192.png icon-512.png $W/
+          cp -r models $W/models
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o $W/three.min.js
+          du -sh $W
       - name: 编译
         working-directory: android
         run: gradle assembleRelease --no-daemon
-      - name: 放到网站上
+      - name: 发布到下载页
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk tianji.apk
-          git config user.name "apk-bot"
-          git config user.email "apk-bot@users.noreply.github.com"
-          git add tianji.apk
-          git commit -m "Build Android APK [skip ci]" || exit 0
-          git pull --rebase -q origin ${GITHUB_REF_NAME}
-          git push origin HEAD:${GITHUB_REF_NAME}
+          ls -la tianji.apk
+          gh release view app >/dev/null 2>&1 || gh release create app --title "天际小城 安卓安装包" --notes "素材全部装在安装包里，打开快，没网也能玩。有网时游戏自动用最新版。"
+          gh release upload app tianji.apk --clobber
