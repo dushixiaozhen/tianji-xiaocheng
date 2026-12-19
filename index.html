@@ -714,7 +714,7 @@ const GLASS=['#7fb0dc','#6cc0c4','#9ab8d8','#d0b386','#88b59a','#a9c8ea','#6f97c
 roofMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
 const pools={};
 function pool(key,geo,mat,need){let p=pools[key];if(p&&p.cap>=need)return p.m;if(p){scene.remove(p.m);p.m.dispose&&p.m.dispose()}
- const cap=Math.max(16,need*2),m=new THREE.InstancedMesh(geo,mat,cap);for(let k=0;k<cap;k++)m.setColorAt(k,new THREE.Color(1,1,1));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;scene.add(m);pools[key]={m,cap,geo};return m}
+ const cap=Math.max(16,need*2),m=new THREE.InstancedMesh(geo,mat,cap);for(let k=0;k<cap;k++)m.setColorAt(k,new THREE.Color(1,1,1));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;if(/^(b_|r_|k_|km_|roof|prop|stTree|stLamp|lot|pad)/.test(key)){m.userData.cull=true;if(/^(roof|prop|stTree|stLamp|lot)/.test(key))m.userData.far=650}scene.add(m);pools[key]={m,cap,geo};return m}
 /* 第 5、6 种楼型：按分区和等级自动生成（别墅带车库、带裙楼的塔楼、带雨棚的商店、阶梯式写字楼、锯齿屋顶厂房） */
 function genArch(zn,lv,v){let sd=(zn.charCodeAt(0)*31+zn.length*7+lv*13+v*101)%9973;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*r();
  if(zn==='rl'){const f=lv>=2?2:1,a=rr(.28,.38),H=3.1*f,rh=rr(2,2.8);const bd=[B(-a,a,0,H,-.1,rr(.3,.4))],rf=[RF(-a-.03,a+.03,H,rh,-.13,.43)];if(v===4){bd.push(B(a,a+.16,0,2.7,-.05,.3));rf.push(RF(a-.01,a+.18,2.7,1.2,-.08,.33))}else{bd.push(B(-a,-a+.22,0,H*0.9,-.38,-.1));rf.push(RF(-a-.03,-a+.25,H*0.9,1.5,-.41,-.07))}return[bd,rf,H+rh]}
@@ -729,13 +729,30 @@ const cellM=pool('cell',new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THR
 const markM=pool('mark',new THREE.OctahedronGeometry(2.2),new THREE.MeshBasicMaterial({color:0xffffff}),500);markM.castShadow=false;
 const col3=new THREE.Color();
 function putI(m,n,x,y,z,ang,sx,sy,sz,c){qt.setFromAxisAngle(UP,ang);m4.compose(pv3.set(x,y,z),qt,sv3.set(sx,sy,sz));m.setMatrixAt(n,m4);if(c)m.setColorAt(n,col3.set(c))}
-function doneI(m,n){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+function doneI(m,n){if(m.userData.cull){/* 记下全部的，画的时候只挑镜头里看得见的画 */const U=m.userData;U.M=m.instanceMatrix.array.slice(0,n*16);U.C=m.instanceColor?m.instanceColor.array.slice(0,n*3):null;U.n=n;U.dirty=true;CULL.dirty=true}m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+/* 只画镜头里看得见的楼和小东西：屏幕外的跳过，远处的小物件（路灯、行道树、空调、车位）不画 */
+/* 远处的楼换成一个简单的盒子（看不出区别，省很多） */
+let lodM=null;const LM4=new THREE.Matrix4(),LM5=new THREE.Matrix4(),LCOL=new THREE.Color();function lodPool(){if(!lodM){lodM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:0xffffff}),24000);lodM.frustumCulled=false;lodM.castShadow=lodM.receiveShadow=true;for(let k=0;k<24000;k++)lodM.setColorAt(k,LCOL.setRGB(1,1,1));lodM.count=0;scene.add(lodM);window.__lodM=lodM}return lodM}
+/* 手机吃力时自动降画质：连续几秒每帧都太慢，就关阴影、远处更早换成盒子 */
+const AQ={t0:0,last:0,slow:0,n:0,done:false};function autoQ(now){if(AQ.done||lowQ||document.hidden||window.__noAQ){AQ.last=now;return}if(!AQ.t0){AQ.t0=now;AQ.last=now;return}const dt=now-AQ.last;AQ.last=now;if(now-AQ.t0<6000||dt>400)return;AQ.n++;if(dt>48)AQ.slow++;if(AQ.n>=150){if(AQ.slow/AQ.n>0.6){AQ.done=true;window.__lodD=240;sun.castShadow=false;CULL.dirty=true;toast('画面有点卡，已经自动调低画质（设置里可以改）')}AQ.n=0;AQ.slow=0}}
+const CULL={dirty:true,fr:new THREE.Frustum(),pm:new THREE.Matrix4(),last:new THREE.Matrix4(),sph:new THREE.Sphere(),tick:0};
+function cullPools(force){const cm=camera.matrixWorld;let moved=false;const a=cm.elements,b=CULL.last.elements;for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>0.5){moved=true;break}if(!moved&&!CULL.dirty&&!force)return;CULL.last.copy(cm);CULL.dirty=false;
+ camera.updateMatrixWorld();CULL.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CULL.fr.setFromProjectionMatrix(CULL.pm);const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,fr=CULL.fr,sp=CULL.sph;
+ const LD=window.__lodD!=null?window.__lodD:(lowQ?260:500),lm=lodPool(),la=lm.instanceMatrix.array,lc=lm.instanceColor.array;let ln=0;
+ for(const k in pools){const P=pools[k],m=P.m,U=m.userData;if(!U.cull||!U.M)continue;const isB=/^(b_|k_|km_)/.test(k),isR=/^r_/.test(k);if(isB&&!U.bb){if(!g0(m).boundingBox)g0(m).computeBoundingBox();const bb=g0(m).boundingBox;U.bb={cx:(bb.min.x+bb.max.x)/2,cz:(bb.min.z+bb.max.z)/2,y0:bb.min.y,sx:bb.max.x-bb.min.x,sy:bb.max.y-bb.min.y,sz:bb.max.z-bb.min.z};const mt=Array.isArray(m.material)?m.material[0]:m.material;U.tint=mt&&mt.map?(/^k/.test(k)?[0.42,0.44,0.5]:[0.8,0.8,0.8]):(mt&&mt.color?[mt.color.r,mt.color.g,mt.color.b]:[0.7,0.7,0.7])}const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const br=g.boundingSphere.radius,bc=g.boundingSphere.center,M=U.M,C=U.C,dst=m.instanceMatrix.array,dc=m.instanceColor?m.instanceColor.array:null,far=U.far||0;let n=0;
+  for(let i=0;i<U.n;i++){const o=i*16,sx=Math.hypot(M[o],M[o+1],M[o+2]),sy=Math.hypot(M[o+4],M[o+5],M[o+6]),sz=Math.hypot(M[o+8],M[o+9],M[o+10]),s=Math.max(sx,sy,sz),x=M[o+12]+bc.x*sx,y=M[o+13]+bc.y*sy,z=M[o+14]+bc.z*sz;
+   if(far){const dx=x-cx,dy=y-cy,dz=z-cz;if(dx*dx+dy*dy+dz*dz>far*far)continue}sp.center.set(x,y,z);sp.radius=br*s+2;if(!fr.intersectsSphere(sp))continue;
+   if((isB||isR)&&LD>0){const dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>LD*LD){if(isB&&ln<24000){const B=U.bb;LM4.fromArray(M,o);LM5.makeTranslation(B.cx,B.y0,B.cz);LM4.multiply(LM5);LM5.makeScale(Math.max(0.5,B.sx),Math.max(0.5,B.sy),Math.max(0.5,B.sz));LM4.multiply(LM5);LM4.toArray(la,ln*16);const t=U.tint;if(C){lc[ln*3]=C[i*3]*t[0];lc[ln*3+1]=C[i*3+1]*t[1];lc[ln*3+2]=C[i*3+2]*t[2]}else{lc[ln*3]=t[0];lc[ln*3+1]=t[1];lc[ln*3+2]=t[2]}ln++}continue}}
+   if(n!==i){for(let j=0;j<16;j++)dst[n*16+j]=M[o+j];if(dc&&C){dc[n*3]=C[i*3];dc[n*3+1]=C[i*3+1];dc[n*3+2]=C[i*3+2]}}else if(U.shuf){for(let j=0;j<16;j++)dst[o+j]=M[o+j];if(dc&&C){dc[i*3]=C[i*3];dc[i*3+1]=C[i*3+1];dc[i*3+2]=C[i*3+2]}}n++}
+  U.shuf=n<U.n;m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+ lm.count=ln;lm.instanceMatrix.needsUpdate=true;lm.instanceColor.needsUpdate=true}
+const g0=m=>m.geometry;
 const bTop=new Map(),jitC=new THREE.Color();
 const distM=pool('dist',new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35,depthWrite:false}),400);distM.castShadow=distM.receiveShadow=false;distM.renderOrder=1;
 function drawDist(){const show=(tool==='zone'&&zsel==='dist')||layer==='dist',dm=pool('dist',pools.dist.geo,distM.material,show?city.dgrid.size:0);let n=0;if(show)for(const[k,id]of city.dgrid){const d=city.dists.get(id);if(!d)continue;const[a,b]=k.split(',').map(Number);putI(dm,n++,a*24+12,0.5,b*24+12,0,23,1,23,d.color)}doneI(dm,n)}
 function drawCells(){let n=0;const show=tool==='zone';
  if(cellM.count===undefined)return;const need=city.cells.length;const cm=pool('cell',pools.cell.geo,cellM.material,need);
- const rs=show&&zsel==='i';cellM.material.opacity=show?0.5:0.42;for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;if(rs&&c.res===undefined)c.res=SIM.resAt(c.x,c.z)||'';putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:rs&&c.res?SIM.RES[c.res].c:'#ffffff')}
+ const rs=show&&zsel==='i';cellM.material.opacity=show?0.5:((city.st.pop||0)<1000?0.36:0.16);for(const c of city.cells){if(c.b)continue;if(!c.zone&&!show)continue;if(rs&&c.res===undefined)c.res=SIM.resAt(c.x,c.z)||'';putI(cm,n++,c.x,0.08,c.z,c.ang,7.2,1,7.2,c.zone?ZT[c.zone].c:rs&&c.res?SIM.RES[c.res].c:'#ffffff')}
  doneI(cm,n)}
 const noCW=id=>{const nd=net.nodes.get(id);if(!nd)return true;if(nd.nocw)return true;for(const sid of nd.segs){const g=net.segs.get(sid);if(g&&RT[g.type].rail)return true}/* 平交道口不画斑马线 */let ow=0,n=0;for(const sid of nd.segs){const g=net.segs.get(sid);if(!g)continue;n++;if(g.type==='ramp'||RT[g.type].hw)return true;if(RT[g.type].oneway)ow++}return n>0&&ow===n};
 const pkOf=b=>b.D<12?0:b.zn==='rl'?2.6:b.zn==='i'?5:4;
@@ -988,9 +1005,9 @@ const ICO={fire:['🔥','#e8452f'],ab:['🏚','#6f6b66'],noroad:['🚧','#e8452f
 function icoTex(k){if(icoMat[k])return icoMat[k];const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle=ICO[k][1];x.beginPath();x.arc(48,44,38,0,Math.PI*2);x.fill();x.beginPath();x.moveTo(36,76);x.lineTo(60,76);x.lineTo(48,92);x.fill();x.lineWidth=5;x.strokeStyle='#fff';x.beginPath();x.arc(48,44,38,0,Math.PI*2);x.stroke();x.font='44px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ICO[k][0],48,46);const t=new THREE.CanvasTexture(c);return icoMat[k]=new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})}
 const icoPool=[];let icoT=0,icoList=[];
 function bIssue(b){if(b.cons>0)return null;if(b.fire>0)return'fire';if(b.flood)return'flood';if(b.ab)return'ab';if(!b.conn)return'noroad';if(!b.pw)return'power';if(!b.wt)return b.wtOK?'sewage':'water';if((b.trash||0)>=60||!b.gb)return'garbage';if(b.dead&&(b.deadT||0)>15)return'dead';if(b.sick)return'sick';if(b.crime)return'crime';if(b.short&&b.goods<-30)return'goods';if((b.noWk||0)>30)return'workers';if(b.dep)return'dep';return null}
-function drawIcons(now){if(now-icoT>600){icoT=now;const L=[];for(const b of city.bld.values()){const k=bIssue(b);if(k){const d=Math.hypot(b.x-cam.tx,b.z-cam.tz);if(d<cam.dist*2.2)L.push([d,b,k])}}L.sort((a,b)=>a[0]-b[0]);icoList=L.slice(0,90)}
+function drawIcons(now){if(now-icoT>600){icoT=now;const L=[];for(const b of city.bld.values()){const k=bIssue(b);if(k&&!(cam.dist>380&&(k==='workers'||k==='dep'||k==='goods'))){const d=Math.hypot(b.x-cam.tx,b.z-cam.tz);if(d<cam.dist*2.2)L.push([d,b,k])}}L.sort((a,b)=>a[0]-b[0]);icoList=L.slice(0,cam.dist>600?30:60)}
  while(icoPool.length<icoList.length){const sp=new THREE.Sprite(icoTex('fire'));sp.renderOrder=9;scene.add(sp);icoPool.push(sp)}
- const sc=clamp(cam.dist*0.035,5,26);icoPool.forEach((sp,i)=>{const it=icoList[i];sp.visible=!!it&&tool!=='zone';if(!it)return;const[,b,k]=it;if(sp.material!==icoTex(k))sp.material=icoTex(k);sp.scale.set(sc,sc,1);sp.position.set(b.x,(bTop.get(b.id)||8)+sc*0.7+Math.sin(now/300+b.id)*sc*0.08,b.z)})}
+ const sc=clamp(cam.dist*0.028,4.5,20);icoPool.forEach((sp,i)=>{const it=icoList[i];sp.visible=!!it&&tool!=='zone';if(!it)return;const[,b,k]=it;if(sp.material!==icoTex(k))sp.material=icoTex(k);sp.scale.set(sc,sc,1);sp.position.set(b.x,(bTop.get(b.id)||8)+sc*0.7+Math.sin(now/300+b.id)*sc*0.08,b.z)})}
 /* 特效：房子升级时冒一个上升的箭头；节日期间放烟花 */
 const fxL=[],lvSeen=new Map();let upMat=null,fwT=0;
 function upTex(){if(upMat)return upMat;const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#3fbf5f';x.beginPath();x.arc(48,48,40,0,Math.PI*2);x.fill();x.lineWidth=5;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.beginPath();x.moveTo(48,18);x.lineTo(74,50);x.lineTo(58,50);x.lineTo(58,76);x.lineTo(38,76);x.lineTo(38,50);x.lineTo(22,50);x.closePath();x.fill();return upMat=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true})}
@@ -1052,7 +1069,7 @@ function updCam(){cam.dist=clamp(cam.dist,14,3600);cam.tx=clamp(cam.tx,-2700,270
 /* 昼夜 */
 let dayOn=true,clock=60;try{dayOn=localStorage.getItem('tianji-day')!=='0'}catch(e){}
 const DAYC=new THREE.Color('#b9d9ea'),DUSK=new THREE.Color('#e9a77a'),NIGHT=new THREE.Color("#1a2a40"),skyC=new THREE.Color();let hemiL=null;scene.traverse(o=>{if(o.isHemisphereLight)hemiL=o});
-let wx={k:'sun',left:4},fogK=1;const WXN={sun:'晴',cloud:'多云',rain:'雨',fog:'雾',snow:'雪'},GREY=new THREE.Color('#8e979e');
+let wx={k:'sun',left:4},fogK=1;window.__setWx=(k,ph)=>{wx.k=k;wx.left=99;fogK=k==='fog'?0.35:k==='rain'||k==='snow'?0.7:1;if(ph!=null){window.__ph=ph}};const WXN={sun:'晴',cloud:'多云',rain:'雨',fog:'雾',snow:'雪'},GREY=new THREE.Color('#8e979e');
 function wxDay(){if(--wx.left>0)return;const m=Math.floor(city.day%360/30),win=m===11||m<=1,r=Math.random();
  const thm=SIM.MAPC.theme;/* 跟天际线一样：只有冬季地图下雪（一年到头都冷），其他气候只下雨 */wx.k=thm==='winter'?(r<(win?0.6:0.35)?'snow':r<0.7?'cloud':r<0.82?'fog':'sun'):(r<0.45?'sun':r<0.7?'cloud':r<0.9?'rain':'fog');wx.left=3+Math.floor(Math.random()*6);
  city.traffic.wxf={rain:0.85,snow:0.75,fog:0.9}[wx.k]||1;city.snowing=wx.k==='snow';fogK=wx.k==='fog'?0.35:wx.k==='rain'||wx.k==='snow'?0.7:1;updCam();
@@ -1064,9 +1081,12 @@ function precip(dt){const key=wx.k==='snow'?'snow':'rain',on=wx.k==='rain'||wx.k
  const m=pool(key,key==='rain'?rainGeo:snowGeo,precipMat,N),sc=clamp(cam.dist/120,1,7);m.castShadow=false;let n=0;
  for(let i=0;i<N;i++){const d=drops[i];d.y-=dt*(key==='rain'?1.4:0.18);if(d.y<0){d.y+=1;d.x=Math.random()*2-1;d.z=Math.random()*2-1}
   putI(m,n++,cam.tx+d.x*Rr+(key==='snow'?Math.sin(d.y*12+i)*Rr*0.02:0),d.y*Rr*0.7,cam.tz+d.z*Rr,0,sc,sc,sc)}doneI(m,n)}
-function dayNight(){const ph=dayOn?(clock%240)/240:0.35,el=Math.sin((ph-0.25)*Math.PI*2),day=clamp(el*2.2+0.35,0,1),dusk=clamp(1-Math.abs(el)*4,0,1)*(dayOn?1:0);
- const wk={cloud:0.75,rain:0.55,fog:0.7,snow:0.8}[wx.k]||1;skyC.copy(NIGHT).lerp(DAYC,day).lerp(DUSK,dusk*0.45).lerp(GREY,(1-wk)*1.3*day);scene.background=skyC;scene.fog.color.copy(skyC);
- sun.intensity=(0.16+0.66*day)*wk;if(hemiL)hemiL.intensity=0.3+0.26*day;sun.color.setHSL(0.09,0.62,0.6+0.29*day);
+/* 天空：头顶深蓝、地平线发白的渐变（以前是一整片平的颜色） */
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(4800,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color('#5b8fc9')},hor:{value:new THREE.Color('#dbe9f2')}},vertexShader:'varying float h;void main(){vec4 w=modelMatrix*vec4(position,1.0);h=normalize(w.xyz-cameraPosition).y;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'uniform vec3 top;uniform vec3 hor;varying float h;void main(){float t=clamp(h*2.2,0.0,1.0);t=pow(t,0.75);gl_FragColor=vec4(mix(hor,top,t),1.0);}'}));skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
+const SKT=new THREE.Color(),SKH=new THREE.Color(),SKW=new THREE.Color('#ffffff'),SKB=new THREE.Color('#2f6fb8');
+function dayNight(){const ph=window.__ph!=null?window.__ph:(dayOn?(clock%240)/240:0.35),el=Math.sin((ph-0.25)*Math.PI*2),day=clamp(el*2.2+0.35,0,1),dusk=clamp(1-Math.abs(el)*4,0,1)*(dayOn?1:0);
+ const wk={cloud:0.75,rain:0.55,fog:0.7,snow:0.8}[wx.k]||1;skyC.copy(NIGHT).lerp(DAYC,day).lerp(DUSK,dusk*0.45).lerp(GREY,(1-wk)*1.3*day);scene.background=skyC;SKH.copy(skyC).lerp(SKW,0.22*day*wk);SKT.copy(skyC).lerp(SKB,0.5*day*wk);skyDome.material.uniforms.top.value.copy(SKT);skyDome.material.uniforms.hor.value.copy(SKH);skyDome.position.copy(camera.position);scene.fog.color.copy(SKH);
+ sun.intensity=(0.16+0.84*day)*wk;if(hemiL)hemiL.intensity=0.3+0.22*day;sun.color.setHSL(0.09,0.62,0.6+0.29*day);
  {const ei=clamp(1-day*1.6,0,0.9);for(const k in bodyMats)bodyMats[k].emissiveIntensity=ei}const h=Math.floor(ph*24),m=Math.floor((ph*24-h)*60/10)*10;{const nt=dayOn&&(h>=21||h<6);if(nt!==!!city.night){city.night=nt;try{if($('#lines').offsetParent)drawLinesList()}catch(e){}}}return dayOn?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`:''}
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(UP,0),ndc=new THREE.Vector2();
 function groundAt(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const v=ray.ray.intersectPlane(plane,new THREE.Vector3());return v?{x:v.x,z:v.z}:null}
@@ -3008,7 +3028,7 @@ return{w2s:(x,z,h)=>scr(x,vy(h||0),z),jmenu,drawOn,drawStart,drawMove,drawEnd,dr
 window.__RD=RD;
 
 /*RD-END*/
-updCam();afterChange(true);updUndo();setTool('view');window.__newGameUI=f=>newGameUI(f);window.__assetGeo=a=>assetGeo(a);window.__sfx=(k)=>sfx(k,true);window.__audio=()=>({ac:!!AC,state:AC&&AC.state,mus:musOn,st:station,amb:AMB.traffic?[AMB.traffic.g.gain.value,AMB.wind.g.gain.value,AMB.water.g.gain.value]:null});window.__setLayer=k=>setLayer(k);window.__editorOn=()=>editorOn();window.__edAct=(m,p)=>{edMode=m;edAct(p)};window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__scene=scene;window.__t={cam:camera,openMenu:k=>openMenu(k),get pools(){return pools},legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
+updCam();afterChange(true);updUndo();setTool('view');window.__newGameUI=f=>newGameUI(f);window.__assetGeo=a=>assetGeo(a);window.__sfx=(k)=>sfx(k,true);window.__audio=()=>({ac:!!AC,state:AC&&AC.state,mus:musOn,st:station,amb:AMB.traffic?[AMB.traffic.g.gain.value,AMB.wind.g.gain.value,AMB.water.g.gain.value]:null});window.__setLayer=k=>setLayer(k);window.__editorOn=()=>editorOn();window.__edAct=(m,p)=>{edMode=m;edAct(p)};window.__renderer=renderer;window.__scene=scene;window.__view=(x,z,d,yaw,tilt)=>{cam.tx=x;cam.tz=z;if(d)cam.dist=d;if(yaw!=null)cam.yaw=yaw;if(tilt!=null)cam.tilt=tilt;updCam()};window.__redraw=()=>afterChange(true);window.__scene=scene;window.__t={cam:camera,openMenu:k=>openMenu(k),get pools(){return pools},legacy:k=>{dmode=k;lvShow();resetDraw()},scr:(x,z)=>{const v=new THREE.Vector3(x,0,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},setTool,setBmode:k=>setBmode(k),bullAt,bullUp,showInfo,get tool(){return tool}};
 titleUI(had);
 /* 离开后城市继续发展：按离开的时间补算（每离开 1 分钟算半天，最多 180 天），补算时只算城市、不算路上的车 */
 let offOn=true;try{offOn=localStorage.getItem('tianji-offline')!=='0'}catch(e){}
@@ -3029,6 +3049,7 @@ let acc=0,prevT=performance.now();
  city.traffic.update(dt*Math.min(4,SPD[spd]));drawVehicles();drawHelis();followTick();walkTick(dt*Math.min(4,SPD[spd])*2,now);precip(dt);if(flowOn&&(now|0)%500<20)drawFlow();
  for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
  try{drawIcons(now);fxTick(now)}catch(e){if(!window.__fxe){window.__fxe=1;console.error('fx',e&&e.message)}}
+ skyDome.position.copy(camera.position);autoQ(now);try{cullPools()}catch(e){if(!window.__cle){window.__cle=1;console.error('cull',e&&e.message)}}
  renderer.render(scene,camera);requestAnimationFrame(loop)})();
 }
 const showErr=(m)=>{let e=document.getElementById('errbox');if(!e){e=document.createElement('div');e.id='errbox';e.style.cssText='position:fixed;left:8px;right:8px;top:40%;z-index:99;background:#7a1f1f;color:#fff;padding:12px;border-radius:12px;font:13px/1.4 monospace;white-space:pre-wrap;word-break:break-all';document.body.appendChild(e)}e.textContent='出错了（请截图发给 Claude）：\n'+m};
