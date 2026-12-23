@@ -433,6 +433,24 @@ const roadMeshes={};for(const k in mats){const m=new THREE.Mesh(new THREE.Buffer
 /* 桥面单独一套：修路、拆路时变半透明，能看见桥下面的路和车 */const roadMeshesH={};for(const k in mats){const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({color:mats[k],side:THREE.DoubleSide}));m.receiveShadow=true;if(k==='conc')m.castShadow=true;m.frustumCulled=false;m.renderOrder=2;scene.add(m);roadMeshesH[k]=m}
 try{window.__noSide=localStorage.getItem('tianji-noside')!=='0'}catch(e){window.__noSide=true}
 try{window.__allMap=localStorage.getItem('tianji-allmap')!=='0'}catch(e){window.__allMap=true}
+/* 匝道没接上：单行路走到头是断头，旁边就是一条同方向的路，就顺着并进去（往前 35 米接上），不留断头 */
+function danglers(){const out=[];if(!net)return out;for(const g of net.segs.values()){const T=RT[g.type];if(!T||!T.oneway||T.ped||T.rail||g.locked)continue;const nd=net.nodes.get(g.b);if(!nd||nd.segs.size!==1)continue;
+ const c=net.curveOf(g),d=SIM.Bz.tan(c,1),P={x:nd.x,z:nd.z},lv=g.lv||0;let best=null,bd=Infinity;
+ for(const h of net.segs.values()){if(h===g||!h.poly||!h.bb)continue;const H=RT[h.type];if(!H||H.ped||H.rail||(h.lv||0)!==lv||h.a===g.b||h.b===g.b)continue;const m=H.w/2+T.w/2+12;if(P.x<h.bb.x0-m||P.x>h.bb.x1+m||P.z<h.bb.z0-m||P.z>h.bb.z1+m)continue;const r=SIM.distPoly(P,h.poly);if(r.d>m)continue;
+  const t=Math.max(0,Math.min(1,(r.i+r.f)/(h.poly.length-1))),hc=net.curveOf(h),td=SIM.Bz.tan(hc,t),dot=td.x*d.x+td.z*d.z;let dir=1;if(H.oneway){if(dot<0.6)continue}else{if(Math.abs(dot)<0.6)continue;dir=dot>0?1:-1}
+  const fx=td.x*dir,fz=td.z*dir,Q=SIM.Bz.pt(hc,t);if((P.x-Q.x)*(-fz)+(P.z-Q.z)*fx<0)continue;if(r.d<bd){bd=r.d;best={g,h,t,dir}}}
+ if(best)out.push(best)}return out}
+function fixDangling(){if(visiting||!city||!net)return 0;let L=danglers();if(!L.length)return 0;pushUndo();let n=0;
+ for(let rep=0;rep<8&&L.length;rep++,L=danglers()){const it=L[0];let h=net.segs.get(it.h.id);const g=net.segs.get(it.g.id);if(!h||!g)continue;const A=net.nodes.get(g.b),Q0=SIM.Bz.pt(net.curveOf(h),it.t),off=Math.hypot(A.x-Q0.x,A.z-Q0.z);
+  /* 往前走够远再并进去（离主路越远走得越长），这样是斜着慢慢并，不是直角插进去 */let need=Math.max(40,off*4),t=it.t,dir=it.dir,nid=null;
+  for(let k=0;k<6&&h;k++){const left=dir>0?(1-t)*h.len:t*h.len;if(need<left-6){const tt=t+dir*need/h.len;nid=net.splitKeepH(h.id,tt);break}
+   need-=left;const endN=dir>0?h.b:h.a,nd=net.nodes.get(endN);if(!nd||nd.segs.size!==2){if(left>10){nid=net.splitKeepH(h.id,dir>0?Math.max(t,1-6/h.len):Math.min(t,6/h.len))}break}
+   const nx=net.segs.get([...nd.segs].find(id=>id!==h.id));if(!nx||(nx.lv||0)!==(h.lv||0)){nid=endN;break}if(need<8){nid=endN;break}h=nx;dir=nx.a===endN?1:-1;t=dir>0?0:1}
+  if(nid==null)continue;const N2=net.nodes.get(nid),d=SIM.Bz.tan(net.curveOf(g),1),L2=Math.hypot(N2.x-A.x,N2.z-A.z),ctrl={x:A.x+d.x*L2*0.55,z:A.z+d.z*L2*0.55};
+  const ns=net.addSeg(g.b,nid,ctrl,g.type,false,g.lv||0);if(net.inh)net.inh(ns,g);n++}
+ if(n){net.sver=(net.sver||0)+1;try{afterChange(false,true)}catch(e){}toast(n+' 条匝道走到头没接上，已经顺着并进旁边的路（不想要可以撤销）')}return n}
+window.__fixDangling=fixDangling;
+{let dgV=-1;setInterval(()=>{try{if(!net||visiting||typeof tool==='undefined')return;if(net.sver===dgV)return;if(window.__RD&&__RD.S&&(__RD.S.A||__RD.S.drag))return;dgV=net.sver;fixDangling();dgV=net.sver}catch(e){console.warn(e)}},2500)}
 /* 整张地图全开：不用买地块，也不看人口，整张图都能修 */setInterval(()=>{try{if(!window.__allMap||visiting||typeof city==='undefined'||!city||!city.net)return;let add=0;for(let i=-1;i<4;i++)for(let j=-1;j<4;j++){const k=i+','+j;if(!city.net.unlocked.has(k)){city.net.unlocked.add(k);add++}}if(add){city.regen&&city.regen();window.__redraw&&window.__redraw()}}catch(e){}},1500);
 let seeOn=null;try{window.__seeUnder=localStorage.getItem('tianji-see')==='1'}catch(e){}function seeUnderTick(){const on=!!(window.__seeUnder||tool==='road'||tool==='bull');if(on===seeOn)return;seeOn=on;for(const k in roadMeshesH){const mt=roadMeshesH[k].material;mt.transparent=on;mt.opacity=on?0.3:1;mt.depthWrite=!on;mt.needsUpdate=true;roadMeshesH[k].castShadow=!on&&k==='conc'}for(const m of[capM,colM,pillarM])if(m&&m.material){m.material.transparent=on;m.material.opacity=on?0.45:1;m.material.needsUpdate=true}}
 const capM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,-0.5,0),new THREE.MeshLambertMaterial({color:'#b4b2ab'}),1500),colM=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1.08,1,14).translate(0,0.5,0),new THREE.MeshLambertMaterial({color:'#b9b7b0'}),1500);for(const m of[capM,colM]){m.castShadow=m.receiveShadow=true;m.count=0;m.frustumCulled=false;scene.add(m)}let nCap=0,nPier=0;
