@@ -217,7 +217,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12232230"></script>
+<script src="sim.js?v=12232300"></script>
 <script>
 {
 function main(){
@@ -442,7 +442,7 @@ function splitOf(nd){const ids=[...nd.segs];if(ids.length!==3)return null;const 
 function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
  if(ids.length<3)return 0;/* 跟天际线一样：路口拐角留出一段圆弧路沿，不是一刀切的斜角 */let r=mh+4.5;const dirs=ids.map(id=>net.outDir(id,nd.id));
  for(let a=0;a<dirs.length;a++)for(let b=a+1;b<dirs.length;b++){const ang=Math.acos(clamp(dirs[a].x*dirs[b].x+dirs[a].z*dirs[b].z,-1,1))/2;if(ang>0.05&&ang<1.5)r=Math.max(r,mh/Math.tan(ang))}
- /* 斜交路口不要做成一大片空地：半径最多是路宽的 1.4 倍左右，尖角那边用路沿圆弧收 */return Math.min(r,32,mh*1.4+3)}
+ /* 斜交路口不要做成一大片空地：半径最多是路宽的 1.4 倍左右，尖角那边用路沿圆弧收 */r=Math.min(r,32,mh*1.4+3);/* 路口卡片里调的大小 */if(nd.jsz)r=Math.max(mh+0.6,Math.min(48,r*nd.jsz));return r}
 /* 跟天际线一样：桥墩不立在下面的路上，挪到路旁边再立 */
 function pierBlocked(q,s,spread){const my=s.lv||0;for(const g of net.segs.values()){if(g===s||(g.lv||0)>=my||g.lv<0)continue;const m=RT[g.type].w/2+RT[g.type].side+spread+1;if(q.x<g.bb.x0-m||q.x>g.bb.x1+m||q.z<g.bb.z0-m||q.z>g.bb.z1+m)continue;if(SIM.distPoly(q,g.poly).d<m)return true}return false}
 /* 修在山坡上的路：把路下面和两边的地铲平或填平到路的高度，跟天际线一样 */
@@ -527,7 +527,7 @@ function buildRoads(){nCap=0;nPier=0;
   const c=corn.get(nd.id),nl=net.nodeLv(nd.id);if(nl===-1)continue;const ny=nodeY(nd.id);
   /* 路口拐角做成真正的路沿圆弧：相邻两条路的边线之间用一段弧连起来，不再是一块多边形或大圆盘 */
   if(c&&rad.get(nd.id)&&c.arms.length>=3){const A=c.arms.map(r=>{const ux=r.x-nd.x,uz=r.z-nd.z,l=Math.hypot(ux,uz);return l>0.3?{...r,dx:ux/l,dz:uz/l}:null}).filter(Boolean).sort((p,q)=>Math.atan2(p.dz,p.dx)-Math.atan2(q.dz,q.dx));
-   const arcPts=(P0,d0,P1,d1,k)=>{const den=d0.x*d1.z-d0.z*d1.x,rx=P1.x-P0.x,rz=P1.z-P0.z;let C={x:(P0.x+P1.x)/2,z:(P0.z+P1.z)/2};if(Math.abs(den)>1e-3){const t=(rx*d1.z-rz*d1.x)/den,X={x:P0.x+d0.x*t,z:P0.z+d0.z*t};if((X.x-P0.x)*d0.x+(X.z-P0.z)*d0.z<0.5&&(X.x-P1.x)*d1.x+(X.z-P1.z)*d1.z<0.5)C=X;else if(Math.hypot(X.x-nd.x,X.z-nd.z)<60)return[[X.x,X.z]]/* 路口太紧：拐角直接用两条路边线的交点，路面铺满，不露出人行道 */}const o=[];for(let i=1;i<k;i++){const t=i/k,u=1-t;o.push([u*u*P0.x+2*u*t*C.x+t*t*P1.x,u*u*P0.z+2*u*t*C.z+t*t*P1.z])}return o};
+   const arcPts=(P0,d0,P1,d1,k)=>{const den=d0.x*d1.z-d0.z*d1.x,rx=P1.x-P0.x,rz=P1.z-P0.z;let C={x:(P0.x+P1.x)/2,z:(P0.z+P1.z)/2};if(Math.abs(den)>1e-3){const t=(rx*d1.z-rz*d1.x)/den,X={x:P0.x+d0.x*t,z:P0.z+d0.z*t};if((X.x-P0.x)*d0.x+(X.z-P0.z)*d0.z<0.5&&(X.x-P1.x)*d1.x+(X.z-P1.z)*d1.z<0.5)C=X;else if(Math.hypot(X.x-nd.x,X.z-nd.z)<60)return[[X.x,X.z]]/* 路口太紧：拐角直接用两条路边线的交点，路面铺满，不露出人行道 */}const o=[],rd=nd.jrd!=null?nd.jrd:1;for(let i=1;i<k;i++){const t=i/k,u=1-t,px=u*u*P0.x+2*u*t*C.x+t*t*P1.x,pz=u*u*P0.z+2*u*t*C.z+t*t*P1.z;/* 拐角调尖：圆弧往拐角点收 */o.push([px+(C.x-px)*(1-rd),pz+(C.z-pz)*(1-rd)])}return o};
    for(let i=0;i<A.length&&A.length>=3;i++){const a=A[i],b=A[(i+1)%A.length],na={x:-a.dz,z:a.dx},nb={x:-b.dz,z:b.dx},da={x:a.dx,z:a.dz},db={x:b.dx,z:b.dz};
     const L2=[];for(const w of[0,1]){const ha=a.hw+(w?a.sd:0),hb=b.hw+(w?b.sd:0),P0={x:a.x+na.x*ha,z:a.z+na.z*ha},P1={x:b.x-nb.x*hb,z:b.z-nb.z*hb},m=arcPts(P0,da,P1,db,8);if(!w)c.a.push(...m);L2.push([[P0.x,P0.z],...m,[P1.x,P1.z]])}
      if(a.sd||b.sd){/* 拐角人行道：内外两条边按长度各取 12 个点连成一条带子，不再整块铺在路口上 */const rs=P=>{const d=[0];for(let i=1;i<P.length;i++)d.push(d[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=d[d.length-1]||1,o=[];for(let k=0;k<=12;k++){const t=T*k/12;let i=1;while(i<P.length-1&&d[i]<t)i++;const f=clamp((t-d[i-1])/((d[i]-d[i-1])||1),0,1);o.push([P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f])}return o};(c.rib=c.rib||[]).push([rs(L2[0]),rs(L2[1])])}}}
@@ -1647,7 +1647,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sa],[data-
 function nodeNear(p){let best=null,bd=Infinity;for(const n of net.nodes.values()){if(n.segs.size<3)continue;let w=0;for(const id of n.segs){const g=net.segs.get(id);if(g)w=Math.max(w,RT[g.type].w)}const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<Math.max(9,w/2+5)&&d<bd){bd=d;best=n}}return best}
 let jxOpen=false;
 function showJunc(nd){showInfo(null);lastInfo={node:nd};const e=$('#info'),on=k=>nd[k]?' class="on"':'';setGhost([],0,'#fff',[{x:nd.x,z:nd.z,r:12}]);
- e.innerHTML=`<h3>路口</h3><p class="hint" style="margin-top:6px">开关（亮 = 打开）</p><div class="acts"><button data-ja="over2">⤴ 变上下两层</button><button data-ja="light"${on('light')}>红绿灯</button><button data-ja="noLeft"${on('noLeft')}>禁止左转</button><button data-ja="prio"${on('prio')}>主路优先</button><button data-ja="stop"${on('stop')}>停车让行</button><button data-ja="nobl"${on('nobl')}>禁止堵塞</button><button data-ja="nocw"${nd.nocw?'':' class="on"'}>人行横道</button>${nd.light?`<button data-ja="ror"${on('ror')}>红灯右转</button>`:''}</div><p class="hint">车道</p><div class="acts"><button data-ja="autoar">智能车道</button><button data-ja="arrows">手动箭头</button><button data-ja="lconn"${nd.lc?' class="on"':''}>车道连接</button>${nd.light?`<button data-ja="ltime"${nd.lt?' class="on"':''}>红绿灯时长</button>`:''}</div>`;e.style.display='block'}
+ e.innerHTML=`<h3>路口</h3><p class="hint" style="margin-top:6px">开关（亮 = 打开）</p><div class="acts"><button data-ja="over2">⤴ 变上下两层</button><button data-ja="light"${on('light')}>红绿灯</button><button data-ja="noLeft"${on('noLeft')}>禁止左转</button><button data-ja="prio"${on('prio')}>主路优先</button><button data-ja="stop"${on('stop')}>停车让行</button><button data-ja="nobl"${on('nobl')}>禁止堵塞</button><button data-ja="nocw"${nd.nocw?'':' class="on"'}>人行横道</button>${nd.light?`<button data-ja="ror"${on('ror')}>红灯右转</button>`:''}</div><p class="hint">车道</p><div class="acts"><button data-ja="autoar">智能车道</button><button data-ja="arrows">手动箭头</button><button data-ja="lconn"${nd.lc?' class="on"':''}>车道连接</button>${nd.light?`<button data-ja="ltime"${nd.lt?' class="on"':''}>红绿灯时长</button>`:''}</div><p class="hint">形状</p><div class="acts"><button data-ja="jsz-">路口 −小</button><button data-ja="jsz+">路口 ＋大</button><button data-ja="jrd-">拐角 −尖</button><button data-ja="jrd+">拐角 ＋圆</button>${nd.jsz||nd.jrd!=null?'<button data-ja="jdef">恢复默认</button>':''}</div>`;e.style.display='block'}
 const JTXT={light:['装上红绿灯','拆掉红绿灯'],noLeft:['这个路口禁止左转了，车会绕路','恢复左转'],prio:['主路优先：宽的那条路直接过，小路要让行','取消主路优先'],stop:['停车让行：每辆车到路口都要先停一下','取消停车让行'],nobl:['禁止堵塞路口：对面堵着就不进路口','取消禁止堵塞路口'],nocw:['取消了人行横道','恢复人行横道'],ror:['红灯可以右转了：右转的车看路口没车就直接走','红灯不能右转了']};
 /* 定时红绿灯：两个方向各亮多少秒（像天际线的交通管理模组） */
 function ltimeUI(nd){const lt=nd.lt?nd.lt.slice():[8,8];const draw=()=>{modal(`<h2>🚦 红绿灯时长</h2><p style="font-size:13px;color:#cfdbe6">车多的方向绿灯给长一点。两个方向轮流放行。</p>${[0,1].map(i=>`<div class="brow" style="align-items:center;gap:8px;margin:8px 0"><b style="flex:1">${i?'方向二（横着的）':'方向一（竖着的）'}</b><button class="big sec" data-lt="${i}" data-d="-2" style="width:52px">−</button><b style="width:70px;text-align:center">${lt[i]} 秒</b><button class="big sec" data-lt="${i}" data-d="2" style="width:52px">＋</button></div>`).join('')}<div class="brow"><button class="big sec" id="ltDef">恢复默认（各 8 秒）</button><button class="big" id="ltOk">好了</button></div>`);
@@ -1660,6 +1660,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ja],[data-
  if(b.dataset.jic){ctxStart(b.dataset.jic,p);return}
  const k=b.dataset.ja;
  if(JTXT[k]){pushUndo();nd[k]=nd[k]?0:1;afterChange();city.traffic.rebuild();toast(JTXT[k][nd[k]?0:1]);showJunc(nd);return}
+ if(k&&/^j(sz|rd)[-+]$|^jdef$/.test(k)){pushUndo();if(k==='jdef'){delete nd.jsz;delete nd.jrd;toast('路口形状恢复默认')}else if(k.startsWith('jsz')){const v=clamp(+((nd.jsz||1)+(k.endsWith('+')?0.15:-0.15)).toFixed(2),0.55,1.9);if(Math.abs(v-1)<0.01)delete nd.jsz;else nd.jsz=v;toast(`路口大小 ${Math.round((nd.jsz||1)*100)}%`)}else{const v=clamp(+((nd.jrd!=null?nd.jrd:1)+(k.endsWith('+')?0.25:-0.25)).toFixed(2),0,1);if(v>=1)delete nd.jrd;else nd.jrd=v;toast(v<=0?'拐角：直角':v>=1?'拐角：最圆':`拐角圆度 ${Math.round(v*100)}%`)}afterChange(false,true);showJunc(nd);return}
  if(k==='over2'){showInfo(null);setTool('road');if(window.__ui2)__ui2.setOpen(false);__RD.jmenu(nd.id);return}
  if(k==='lconn'){showInfo(null);__RD.laneConn(nd);return}if(k==='ltime'){ltimeUI(nd);return}if(k==='autoar'){autoArUI(nd);return}if(k==='arrows'){showInfo(null);arrowsUI(nd);return}
  if(k==='ic'){jxOpen=!jxOpen;showJunc(nd);return}
