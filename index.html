@@ -477,6 +477,8 @@ function flattenRoad(G){const cells=new Map();let hw=0;for(const g of(Array.isAr
   /* 路面那几格完全铲平；再往外慢慢过渡回原来的地形 */const inner=o.d<=hw+4,w=o.d<=hw?1:Math.max(0,1-(o.d-hw)/12),want=inner?Math.min(o.y,SIM.FLAT.has(k)?now+0.12:1e9)-0.15:now+(o.y-0.2-now)*w,nv=want-bh;if(inner&&!SIM.FLAT.has(k)){SIM.FLAT.add(k);ch++;bx0=Math.min(bx0,o.x);bx1=Math.max(bx1,o.x);bz0=Math.min(bz0,o.z);bz1=Math.max(bz1,o.z)}if(Math.abs(nv-cur)<0.05)continue;if(Math.abs(nv)<0.02)SIM.TERR.delete(k);else SIM.TERR.set(k,nv);ch++;bx0=Math.min(bx0,o.x);bx1=Math.max(bx1,o.x);bz0=Math.min(bz0,o.z);bz1=Math.max(bz1,o.z)}
  if(ch)window.__reground(bx0-20,bz0-20,bx1+20,bz1+20,false);return ch}
 /* 加速/减速车道在哪：先算好，画主路边线时把这一段让出来，画成顺着加速车道外侧走的边线 */
+/* 匝道接的是普通马路（不是高速）：路面颜色跟马路一样，接缝处不出现一块浅色 */
+function rampOnStreet(s){if(!/^ramp/.test(s.type))return false;for(const n of[s.a,s.b]){const nd=net.nodes.get(n);if(!nd)continue;for(const id of nd.segs){const g=net.segs.get(id);if(g&&!/^ramp/.test(g.type)&&!RT[g.type].hw&&!RT[g.type].ped)return true}}return false}
 function accelList(){const out=[];
  for(const nd of net.nodes.values()){if(nd.segs.size!==3&&!(nd.segs.size===4&&net.mergeNode(nd.id)))continue;for(const rid of nd.segs){const R=net.segs.get(rid);if(!R||RT[R.type].ped)continue;const W=net.rampEnd(rid,nd.id);if(!W)continue;{let tw=0;for(const id of nd.segs)if(id!==rid)tw=Math.max(tw,RT[net.segs.get(id).type].w);if(Math.abs(W)<tw/2-0.01)continue}const merge=R.b===nd.id,dR=net.outDir(rid,nd.id);
    let T=null,best=0.6;for(const id of nd.segs){if(id===rid)continue;const d=net.outDir(id,nd.id),c=-(d.x*dR.x+d.z*dR.z);if(c>best){best=c;T=net.segs.get(id)}}if(!T)continue;const TT=RT[T.type],S=offS(sampler(net.curveOf(T),T.len),T),L=S.L,fromA=T.a===nd.id;
@@ -497,7 +499,7 @@ function buildRoads(){nCap=0;nPier=0;
   if(T.rail){strip(B.grav,S,s0,s1,0,T.w,yf(Y.side));for(const tr of(T.tracks===2?[-1.9,1.9]:[0])){dashed(B.dark,S,s0,s1,tr,2.6,0.45,0.75,yf(Y.side+0.03));for(const o of[-0.72,0.72])strip(B.rail,S,0,L,tr+o,0.16,yf(Y.asph+0.08),3)}continue}/* 钢轨一直画到路口中心：穿过平交道口 */
   if(T.side){const ma=net.mergeNode(s.a)?Math.min(L*0.45,30):0,mb=net.mergeNode(s.b)?Math.min(L*0.45,30):0;strip(B.side,S,s0+ma,s1-mb,0,T.w+2*T.side+(s.st&2?3:0),yf(Y.side))}
   /* 隔音墙：路两边各一道 3 米高的墙 */if(s.st&1&&!T.ped){const yy=yf(Y.side),off=T.w/2+(T.side||0)+(s.st&2?1.5:0)+0.25;for(let u=s0;u<s1-0.5;u+=3){const a=S.at(u),b=S.at(Math.min(s1,u+3)),ya=typeof yy==='function'?yy(u):yy,yb=typeof yy==='function'?yy(Math.min(s1,u+3)):yy;for(const o of[off,-off]){wall(B.conc,{...a,y:ya},{...b,y:yb},o,ya+3,ya);wall(B.conc,a,b,o*1.0+(o>0?0.3:-0.3),ya+3,ya)}}}
-  strip(T.ped||T.pz?(T.gravelP?B.grav:T.bike?B.bikeg:B.side):T.hw?B.hasph:s.type==='gravel'?B.grav:B.asph,S,s0,s1,0,T.w,yf(T.ped?Y.side+0.04:Y.asph));
+  strip(T.ped||T.pz?(T.gravelP?B.grav:T.bike?B.bikeg:B.side):T.hw&&!rampOnStreet(s)?B.hasph:s.type==='gravel'?B.grav:B.asph,S,s0,s1,0,T.w,yf(T.ped?Y.side+0.04:Y.asph));
   if(!T.ped&&!T.pz){const cw=T.side?4.5:0,m0=s0+(ra?cw:0),m1=s1-(rb?cw:0),y=yf(Y.mark),md=T.med||0,n2=T.lanes/2;
    if(s.type==='gravel'){}
    else if(!T.oneway){
@@ -544,7 +546,7 @@ function buildRoads(){nCap=0;nPier=0;
  const sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
  for(const A of ACC){const nd=A.nd,R=A.R,T=A.T,TT=A.TT,S=A.S,L=A.L,fromA=A.fromA,sg=A.sg,lw=A.lw,La=A.La;{const tp=0.45,hw=TT.w/2,sd=(T.st&8)?0:TT.side;
    const f=sv=>{const d=fromA?sv:L-sv;if(d<0||d>La)return 0;const u=d/La;return u<1-tp?1:1-sm((u-(1-tp))/tp)};const yAt=T.lv>0||hasG(T)?(b=>sv=>segY(T,sv)+b):(b=>b),a0=fromA?0:L-La,a1=fromA?La:L;
-   vband(B.asph,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw-0.3,hw+lw*k]:[-hw-lw*k,-hw+0.3]},yAt(Y.asph+0.01),2);
+   vband(TT.hw?B.hasph:B.asph,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw-0.3,hw+lw*k]:[-hw-lw*k,-hw+0.3]},yAt(Y.asph+0.01),2);
    if(sd)vband(B.side,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw+lw*k,hw+lw*k+sd]:[-hw-lw*k-sd,-hw-lw*k]},yAt(Y.side+0.01),2);
    if(TT.hw||TT.lanes>=4||TT.oneway)vband(B.white,S,a0,a1,sv=>{const o=hw-0.5+lw*f(sv);return sg>0?[o-0.08,o+0.08]:[-o-0.08,-o+0.08]},yAt(Y.mark+0.012),2);
    /* 车道分隔虚线（只在平行段），分岔处一小段实线 */const par0=fromA?4:L-La*(1-tp),par1=fromA?La*(1-tp):L-4;dashed(B.white,S,par0,par1,sg*(hw),0.15,3,4,yAt(Y.mark+0.01));if(RT[R.type].oneway)strip(B.white,S,fromA?0:L-6,fromA?6:L,sg*(hw+lw*0.5),0.12,yAt(Y.mark+0.01),3)}}
@@ -2386,9 +2388,13 @@ function kitResize(p){const A=S.A;if(!A)return;const t=kitDir(),dx=p.x-A.x,dz=p.
 function kitDir(){const A=S.A;let t=null;if(A){t=endDir(A);if(!t){t=midTan(A);if(t){const an=6*D2R*S.kSide,c=Math.cos(an),s2=Math.sin(an);t={x:t.x*c-t.z*s2,z:t.x*s2+t.z*c}}}}if(!t)t={x:Math.cos(S.kRot),z:Math.sin(S.kRot)};else if(S.kRot){const c=Math.cos(S.kRot),s2=Math.sin(S.kRot);t={x:t.x*c-t.z*s2,z:t.x*s2+t.z*c}}return t}
 /* 绕圈匝道：起点在过了路口的那条路上，终点在要去的那条路上；中间是一个正圆的大半圈，两头各斜出 6°，不会贴着老路 */
 function roadTan(q){if(q.node){const nd=net.nodes.get(q.node);if(nd&&nd.segs.size>=3){/* 路口或已经接了匝道的点：找穿过去的那条主路 */const L=[...nd.segs].map(id=>({o:net.outDir(id,q.node),r:/^ramp/.test(net.segs.get(id).type)}));let bp=null,bs=9;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const d=L[i].o.x*L[j].o.x+L[i].o.z*L[j].o.z+(L[i].r||L[j].r?1:0);if(d<bs){bs=d;bp=L[i].o}}if(bp&&bs<-0.8)return{x:-bp.x,z:-bp.z}}}let t=midTan(q)||endDir(q);if(!t&&q.node){const nd=net.nodes.get(q.node);if(nd&&nd.segs.size){const o=net.outDir([...nd.segs][0],q.node);t={x:-o.x,z:-o.z}}}return t}
+/* 点在单行路（比如分开走的高速）上时，这条路上车往哪开 */
+function oneDir(q){const near=[];if(q.seg)near.push(net.segs.get(q.seg));else if(q.node){const nd=net.nodes.get(q.node);if(nd)for(const id of nd.segs)near.push(net.segs.get(id))}else{let bd=12,bg=null;for(const g of net.segs.values()){if(!g.poly)continue;const r=SIM.distPoly(q,g.poly);if(r.d<bd){bd=r.d;bg=g}}if(bg)near.push(bg)}
+ for(const g of near){if(!g||!RT[g.type].oneway||/^ramp/.test(g.type))continue;const r=SIM.distPoly(q,g.poly),t=clamp((r.i+r.f)/(g.poly.length-1),0,1);return Bz.tan(net.curveOf(g),t)}return null}
 function loopFit(A,B,add,anySide){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return{err:'两头都要点在路上'};const den=tA.x*tB.z-tA.z*tB.x;if(Math.abs(den)<0.2)return{err:'两条路要是交叉的（差不多十字形）才能绕圈'};
  const u=((B.x-A.x)*tB.z-(B.z-A.z)*tB.x)/den,X={x:A.x+tA.x*u,z:A.z+tA.z*u},nm=v=>{const l=Math.hypot(v.x,v.z)||1;return{x:v.x/l,z:v.z/l}},dot=(a,b)=>a.x*b.x+a.z*b.z;
  if(Math.hypot(A.x-X.x,A.z-X.z)<8||Math.hypot(B.x-X.x,B.z-X.z)<8)return{err:'两个点都离路口远一点（至少 20 米）'};
+ {/* 单行路：起点那条路的车要是开过路口、离开路口的方向；终点那条路的车要是正开向路口。反了的话圈会从左边出去、横穿对面的车道 */const oA=oneDir(A),oB=oneDir(B);if(oA&&dot(oA,{x:A.x-X.x,z:A.z-X.z})<0)return{err:'起点那条路上的车是往路口开的：起点要点在车开过路口以后的那一边（或者点对面那条反方向的路）'};if(oB&&dot(oB,{x:X.x-B.x,z:X.z-B.z})<0)return{err:'终点那条路上的车是离开路口的：终点要点在车开向路口的那一边（或者点对面那条反方向的路）'}}
  const d1=dot({x:A.x-X.x,z:A.z-X.z},tA)>0?tA:{x:-tA.x,z:-tA.z},d2=dot({x:X.x-B.x,z:X.z-B.z},tB)>0?tB:{x:-tB.x,z:-tB.z},e=Math.tan(6*D2R),minR=Math.max(T().minR*1.5,18);let best=null;
  for(const sg of(anySide?[1,-1]:[1])){/* 靠右行驶：圈只能从行车方向的右边出去、从右边并进来 */const pp=d=>({x:-d.z*sg,z:d.x*sg}),n1=pp(d1),n2=pp(d2),D1=nm({x:d1.x+n1.x*e,z:d1.z+n1.z*e}),D2=nm({x:d2.x-n2.x*e,z:d2.z-n2.z*e}),N1=pp(D1),N2=pp(D2);
   const cen=r=>{const c1=r+dot(A,N1),c2=r+dot(B,N2),dd=N1.x*N2.z-N1.z*N2.x;if(Math.abs(dd)<1e-6)return null;return{x:(c1*N2.z-c2*N1.z)/dd,z:(N1.x*c2-N2.x*c1)/dd}};
@@ -2404,6 +2410,8 @@ function loopFit(A,B,add,anySide){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)
  /* 圈不能压到别的路口上：压上去会被接进那个路口、或者变成桥从路中间长出来 */
  {const jn=[...net.nodes.values()].filter(n=>n.segs.size>=3&&!net.mergeNode(n.id));let worst=null;for(const c of cs)for(let k=0;k<=16;k++){const P=Bz.pt(c,k/16);if(Math.hypot(P.x-A.x,P.z-A.z)<20||Math.hypot(P.x-B.x,P.z-B.z)<20)continue;for(const n of jn){let mw=0;for(const id of n.segs){const g=net.segs.get(id);if(g)mw=Math.max(mw,RT[g.type].w/2+RT[g.type].side)}if(Math.hypot(P.x-n.x,P.z-n.z)<mw+T().w/2+6){worst=n;break}}if(worst)break}
   if(worst&&Math.hypot(worst.x-X.x,worst.z-X.z)<12)return{err:'圈会从中间这个路口上面穿过去：起点要点在过了路口的那一边（车开过路口以后），终点点在要开上去的那条路上、路口前面'};if(worst){const nm=[...worst.segs].map(id=>net.segs.get(id)).map(g=>g&&g.cn).find(Boolean);return{err:'圈会压到旁边'+(nm?'「'+nm+'」':'另一个')+'路口上：两个点都往中间那个路口挪近一点，圈就小了'}}}
+ {const own=new Set();for(const q of[A,B]){if(q.seg)own.add(q.seg);if(q.node){const nd=net.nodes.get(q.node);if(nd)for(const id of nd.segs)own.add(id)}}const pts=[];for(const c of cs)for(let k=0;k<=16;k++)pts.push(Bz.pt(c,k/16));
+  for(const g of net.segs.values()){if(own.has(g.id)||!g.poly||(g.lv||0)!==0||RT[g.type].ped||RT[g.type].rail)continue;const q=g.poly;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(Math.hypot(a.x-A.x,a.z-A.z)<15||Math.hypot(b.x-B.x,b.z-B.z)<15)continue;for(let j=1;j<q.length;j++){const c=q[j-1],d=q[j],den=(b.x-a.x)*(d.z-c.z)-(b.z-a.z)*(d.x-c.x);if(Math.abs(den)<1e-9)continue;const u=((c.x-a.x)*(d.z-c.z)-(c.z-a.z)*(d.x-c.x))/den,v=((c.x-a.x)*(b.z-a.z)-(c.z-a.z)*(b.x-a.x))/den;if(u>=0&&u<=1&&v>=0&&v<=1)return{err:'圈会在地面上横穿'+(g.cn?'「'+g.cn+'」':'另一条路')+'：换个位置，或者两个点都往中间路口挪近一点'}}}}}
  return{cs,r:Math.round(best.r)}}
 /* 终点放错了一头（圈会从左边出去插进对面车道）：挪到同一条路、路口另一头对称的位置 */
 function loopMirror(A,B){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return null;const den=tA.x*tB.z-tA.z*tB.x;if(Math.abs(den)<0.2)return null;const u=((B.x-A.x)*tB.z-(B.z-A.z)*tB.x)/den,X={x:A.x+tA.x*u,z:A.z+tA.z*u},P={x:2*X.x-B.x,z:2*X.z-B.z};
