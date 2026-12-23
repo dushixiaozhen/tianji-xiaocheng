@@ -217,7 +217,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12232045"></script>
+<script src="sim.js?v=12232230"></script>
 <script>
 {
 function main(){
@@ -413,6 +413,15 @@ function hasG(s){if(s.lv)return false;const a=net.nodes.get(s.a),b=net.nodes.get
 function gY(s,sv){const a=net.nodes.get(s.a),b=net.nodes.get(s.b),ga=a&&a.gy||0,gb=b&&b.gy||0;if(!ga&&!gb)return 0;return ga+(gb-ga)*clamp(sv/(s.len||1),0,1)}
 function segY(s,sv){if(!(s.lv>0))return s.lv<0?0:gY(s,sv);const na=net.nodes.get(s.a),nb=net.nodes.get(s.b);if((na&&na.h!=null)||(nb&&nb.h!=null)){const ya=nodeY(s.a),yb=nodeY(s.b);return ya+(yb-ya)*clamp(sv/(s.len||1),0,1)}const L=s.len||1,R=Math.min(RT[s.type].ped?14:60,L/2.2),f=d=>{const t=clamp(d/R,0,1);return t*t*(3-2*t)};const H=LVH*s.lv,ya=Math.min(H,nodeY(s.a)),yb=Math.min(H,nodeY(s.b));return Math.min(ya+(H-ya)*f(sv),yb+(H-yb)*f(L-sv))}
 function hiddenAt(s,sv){if(s.lv!==-1)return false;const ga=net.nodeLv(s.a)!==-1,gb=net.nodeLv(s.b)!==-1;return!((ga&&sv<TUN)||(gb&&s.len-sv<TUN))}
+/* 转向箭头：k 是 'L'/'S'/'R' 的组合；sg=1 顺着路的方向开，-1 反着开 */
+function tArrow(gb,q,off,y,sg,k){if(typeof y==='function')y=y(q.sv||0);const fx=q.tx*sg,fz=q.tz*sg,rx=-q.tz*sg,rz=q.tx*sg,cx=q.x-q.tz*off,cz=q.z+q.tx*off;
+ const V=(f,r)=>gb.vert(cx+fx*f+rx*r,y,cz+fz*f+rz*r,0,1,0),T3=(a,b,c)=>gb.tri(V(...a),V(...b),V(...c)),R4=(f0,f1,r0,r1)=>{const a=V(f0,r0),b=V(f1,r0),c=V(f1,r1),d=V(f0,r1);gb.tri(a,b,c);gb.tri(a,c,d)};
+ const S=k.includes('S'),top=S?0.3:0.8;R4(-2.6,top,-0.25,0.25);
+ if(S){T3([2.4,0],[0.3,0.9],[0.3,-0.9])}
+ for(const[c,sd]of[['L',-1],['R',1]]){if(!k.includes(c))continue;const f0=S?-0.9:0.3,f1=f0+0.5;R4(f0,f1,0,sd*1.3);T3([(f0+f1)/2,sd*2.4],[f0-0.55,sd*1.3],[f1+0.55,sd*1.3])}}
+/* 每条车道能去哪：跟车选车道的规则一样（左转最里面、右转最外面、直行都行；有手动箭头就按箭头） */
+function laneTurns(g,nid){const nd=net.nodes.get(nid),n=SIM.lanesDir(g.type),av={L:0,S:0,R:0};if(!nd)return[];for(const o of nd.segs){if(o===g.id)continue;const og=net.segs.get(o);if(!og||RT[og.type].ped||RT[og.type].rail)continue;if(RT[og.type].oneway&&og.a!==nid)continue;av[city.traffic.turnType(g.id,nid,o)]=1}
+ const ar=nd.arrows&&nd.arrows[g.id],out=[];for(let l=0;l<n;l++){let k='';if(ar)k=[...(ar[l]||'LSR')].filter(c=>av[c]).join('');else{if(av.L&&(l===0||(n>=4&&l===1)))k+='L';if(av.S)k+='S';if(av.R&&(l===n-1||(n>=4&&l===n-2)))k+='R'}out.push(k)}return out}
 function arrow(gb,q,off,y){if(typeof y==='function')y=y(q.sv||0);const nx=-q.tz,nz=q.tx,cx=q.x+nx*off,cz=q.z+nz*off;
  const v=[[0,2.6],[-0.9,0.6],[-0.3,0.6],[-0.3,-2],[0.3,-2],[0.3,0.6],[0.9,0.6]].map(([l,f])=>gb.vert(cx+q.tx*f+nx*l,y,cz+q.tz*f+nz*l,0,1,0));
  gb.tri(v[0],v[1],v[6]);gb.tri(v[2],v[3],v[4]);gb.tri(v[2],v[4],v[5])}
@@ -471,6 +480,12 @@ function buildRoads(){nCap=0;nPier=0;
     for(let d=m0+12;d<m1-8;d+=s.len<90?18:45)for(let l=0;l<n;l++){const q=S.at(d);q.sv=d;arrow(B.white,q,(l+0.5-n/2)*3.6,y)}}
    /* 草坪路：人行道中间一条草 */if(T.grass&&T.side&&!(lv>0))for(const sg of[1,-1])strip(B.green,S,m0,m1,sg*(hw+T.side*0.4),T.side*0.42,yf(Y.side+0.02),3);
    if(T.side){for(const[on,a,b,nid]of[[ra,s0+0.8,s0+3.8,s.a],[rb,s1-3.8,s1-0.8,s.b]]){if(!on||noCW(nid))continue;for(let o=-hw+0.9;o<=hw-0.9;o+=1.4)strip(B.white,S,a,b,o,0.7,y,3)}}
+   /* 路口进口：停止线、最后 30 米实线分道（不准变道）、每条车道的转向箭头 */
+   for(const[on,end]of[[rb,1],[ra,0]]){if(!on)continue;const nid=end?s.b:s.a;if(T.oneway&&!end)continue;const ndj=net.nodes.get(nid);if(!ndj||ndj.segs.size<3||net.mergeNode(nid))continue;
+    const n=SIM.lanesDir(s.type),cwd=T.side&&!noCW(nid)?4.6:0.8,sb=end?s1-cwd:s0+cwd,sg=end?1:-1,base=l=>T.oneway?(l+0.5-n/2)*3.6:sg*((l+0.5)*3.6+md),half=T.oneway?[-hw+0.3,hw-0.3]:(end?[md+0.1,hw-0.3]:[-hw+0.3,-md-0.1]);
+    if(Math.abs(sb-(end?s0:s1))<10)continue;strip(B.white,S,end?sb-0.5:sb,end?sb:sb+0.5,(half[0]+half[1])/2,half[1]-half[0],y,1);
+    if(n<2&&!ndj.arrows)continue;const z0=end?Math.max(m0,sb-30):sb,z1=end?sb:Math.min(m1,sb+30);for(let k=1;k<n;k++)strip(B.white,S,z0,z1,T.oneway?(k-n/2)*3.6:sg*(k*3.6+md),0.18,y,3);
+    const K=laneTurns(s,nid),sv=end?sb-7:sb+7;if((end?sv-s0:s1-sv)<6)continue;const q=S.at(sv);q.sv=sv;for(let l=0;l<n;l++)if(K[l])tArrow(B.white,q,base(l),y,sg,K[l])}
    if(s.toll){const mid=L/2;strip(B.conc,S,mid-3,mid+3,0,T.w+4,yf(5.5),3);strip(B.red,S,mid-3.2,mid+3.2,0,T.w+4.4,yf(6),3);for(const o of[-hw-1.2,hw+1.2]){const q=S.at(mid),nx=-q.tz,nz=q.tx;qt.setFromAxisAngle(UP,Math.atan2(q.tx,q.tz));m4.compose(pv3.set(q.x+nx*o,0,q.z+nz*o),qt,sv3.set(1.2,5.5,4));pillarM.setMatrixAt(pc++,m4)}}}
   else if(!(lv>0))continue;
   const P=S.P,tw=hw+T.side;let lastP=-99;
@@ -2014,9 +2029,9 @@ function arrowsUI(nd){const segs=[...nd.segs].map(id=>net.segs.get(id)).filter(g
    <div style="display:flex;gap:6px">${[...Array(n)].map((_,l)=>{const a=ar[l]||'LSR';return`<button class="big ${ar[l]&&ar[l]!=='LSR'?'':'sec'}" data-ln="${l}" style="height:56px;flex:1;font-size:20px;line-height:1.1;padding:0">${GL[a]}<br><small style="font-size:10px;font-weight:400">${GN[a]}</small></button>`}).join('')}</div></div></div>
    <div class="brow" style="margin-top:8px;gap:6px">${segs.length>1?'<button class="big sec" id="arnx" style="height:38px">下一个方向</button>':''}<button class="big sec" id="arauto" style="height:38px">自动</button><button class="big sec" id="arclr" style="height:38px">全部恢复</button><button class="big" id="ardone" style="height:38px">完成</button></div>`;
   el.style.display='block';
-  el.querySelectorAll('[data-ln]').forEach(bn=>bn.onclick=()=>{const l=+bn.dataset.ln;nd.arrows=nd.arrows||{};const a=nd.arrows[g.id]=nd.arrows[g.id]||[];a[l]=ARS[(ARS.indexOf(a[l]||'LSR')+1)%ARS.length];for(let i=0;i<n;i++)if(!a[i])a[i]='LSR';if(a.every(x=>x==='LSR'))delete nd.arrows[g.id];if(nd.arrows&&!Object.keys(nd.arrows).length)delete nd.arrows;render()});
+  el.querySelectorAll('[data-ln]').forEach(bn=>bn.onclick=()=>{const l=+bn.dataset.ln;nd.arrows=nd.arrows||{};const a=nd.arrows[g.id]=nd.arrows[g.id]||[];a[l]=ARS[(ARS.indexOf(a[l]||'LSR')+1)%ARS.length];for(let i=0;i<n;i++)if(!a[i])a[i]='LSR';if(a.every(x=>x==='LSR'))delete nd.arrows[g.id];if(nd.arrows&&!Object.keys(nd.arrows).length)delete nd.arrows;render();try{buildRoads()}catch(e){}});
   const nx=el.querySelector('#arnx');if(nx)nx.onclick=()=>{cur=(cur+1)%segs.length;render()};
-  el.querySelector('#arclr').onclick=()=>{delete nd.arrows;render()};el.querySelector('#arauto').onclick=()=>{city.traffic.autoArrows(nd);render()};
+  el.querySelector('#arclr').onclick=()=>{delete nd.arrows;render();try{buildRoads()}catch(e){}};el.querySelector('#arauto').onclick=()=>{city.traffic.autoArrows(nd);render();try{buildRoads()}catch(e){}};
   el.querySelector('#ardone').onclick=()=>{el.style.display='none';clearGhost();city.traffic.rebuild();afterChange();drawLights();toast('车道箭头已保存，车会提前并到对的车道')}};
  render()}
 let rplan=null,splan=null;
