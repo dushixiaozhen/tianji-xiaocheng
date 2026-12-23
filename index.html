@@ -170,6 +170,7 @@ body.mini #tip.calm{display:none}
 #info h3{margin:0 0 6px;font-size:16px}
 #info p{margin:3px 0;display:flex;justify-content:space-between;gap:10px;font-size:13px}
 #info p span{color:var(--mute)}
+#abn{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 50px);z-index:8;display:none;width:max-content;max-width:min(92vw,520px);background:rgba(24,28,36,.93);border-left:4px solid #ffcc33;border-radius:10px;padding:6px 10px;color:#fff;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3)}#abn .at{display:flex;align-items:center;gap:6px}#abn .tx{flex:1}#abn .more{color:#ffcc33;font-size:12px;white-space:nowrap}#abn .ax{opacity:.7;padding:0 2px 0 6px;font-size:14px}#abn .ad{display:none;font-weight:400;font-size:12.5px;color:#d6dee6;margin-top:5px}#abn.open .ad{display:block}#abn.open .more{display:none!important}@media (orientation:portrait){#abn{top:calc(env(safe-area-inset-top) + 128px);left:8px;transform:none;max-width:calc(100vw - 72px)}}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 156px);padding:8px 16px;font-weight:600;display:none;z-index:7;max-width:calc(100% - 16px);text-align:center}
 #modal{position:fixed;inset:0;background:rgba(8,14,20,.5);display:none;place-items:center;z-index:9;padding:16px}
 #mbox{max-width:400px;width:100%;padding:22px;max-height:90vh;overflow:auto}
@@ -216,7 +217,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12181937"></script>
+<script src="sim.js?v=12231945"></script>
 <script>
 {
 function main(){
@@ -1138,6 +1139,14 @@ function ambient(){if(!AC||!AMB.traffic)return;const now=performance.now(),zoom=
 addEventListener('pointerdown',()=>{audioInit();if(AC&&AC.state==='suspended')AC.resume()},{passive:true});
 let directOn=false;try{directOn=localStorage.getItem('tianji-direct2')!=='0'}catch(e){}
 const htxt=s=>directOn&&typeof s==='string'?s.replace(/按住不动等圈缩小，?再?/g,'').replace(/按住等圈缩小，?再?/g,'').replace(/，?不能单指/g,''):s;
+
+/* 提醒横幅：顶上一行小字，几秒后自己收起；点一下展开看怎么办，不挡游戏 */
+let abnT=0,abnUntil=0;function abnBusy(){return performance.now()<abnUntil}
+function abnShow(a){let e=$('#abn');if(!e){e=document.createElement('div');e.id='abn';e.innerHTML='<div class="at"><span class="ai">⚠️</span><span class="tx"></span><span class="more">详情</span><span class="ax">✕</span></div><div class="ad"></div>';document.body.appendChild(e);
+ e.onclick=ev=>{ev.stopPropagation();if(ev.target.classList.contains('ax')){abnHide();return}const op=e.classList.toggle('open');clearTimeout(abnT);if(!op)abnT=setTimeout(abnHide,4000)}}
+ e.querySelector('.tx').textContent=a.t.replace(/[。！]$/,'');e.querySelector('.ad').textContent=a.d||'';e.querySelector('.more').style.display=a.d?'':'none';e.classList.remove('open');e.style.display='block';sfx('bad');
+ abnUntil=performance.now()+9000;clearTimeout(abnT);abnT=setTimeout(abnHide,8000)}
+function abnHide(){const e=$('#abn');if(e){e.style.display='none';e.classList.remove('open')}clearTimeout(abnT);abnUntil=performance.now()+1500}
 let toastT;function toast(s,bad){s=htxt(s);{const t=$('#tip');if(t){t.classList.add('hide');clearTimeout(tipHT)}}sfx(bad?'bad':/拆|撤销|删除/.test(s)?'del':'ok');const e=$('#toast');e.textContent=s;e.style.color=bad?'var(--bad)':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',bad?4500:2400)}
 function chirpShow(c){if(tool!=='view')return;let e=$('#chirp');if(!e){e=document.createElement('div');e.id='chirp';e.className='pn';e.style.cssText='position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:6;max-width:62%;padding:8px 12px;font-size:13px;pointer-events:auto';document.body.appendChild(e);e.onclick=()=>openMenu('chirp')}e.innerHTML=`🐦 <b>${c.w}</b>：${c.t}`;e.style.display='block';clearTimeout(window.__chT);window.__chT=setTimeout(()=>{e.style.display='none'},6000)}
 function hud(){richUp();const st=city.st;{const m=Math.abs(city.money),nar=innerWidth<430;$('#money').textContent=(city.money<0?'-¥':'¥')+(nar&&m>=99995000?(m/1e8).toFixed(2)+'亿':nar&&m>=1e6?Math.round(m/1e4)+'万':fmt(m))}$('#money').style.color=city.money<0?'var(--bad)':'';
@@ -2810,7 +2819,7 @@ mnEl.addEventListener('click',e=>{const b=e.target.closest('[data-mn]');if(!b||!
  if(k==='from'){mnClose();S.dualC=null;S.A=placeFor('A',p);S.dir=endDir(S.A);S._chain=false;S.guides=[];S.hover=null;upd();frame();tipUpd();toast('起点放好了，再点终点');return}
  if(m.cross){const c=m.cross;mnClose();if(k==='both'||k==='right'||k==='left')addTurns(c,k);return}
  if(m.node){const nd=net.nodes.get(m.node);mnClose();if(!nd)return;
-  if(k.startsWith('ov:')){const q=jRoads(nd)[+k.slice(3)];if(!q)return;setMode('move');S.open=false;panel();mvPick(q.p);if(mvPts()){overAt();toast(`${q.n}抬起来了。再点一下这个路口，可以一键加左转、右转匝道`)}return}
+  if(k.startsWith('ov:')){const q=jRoads(nd)[+k.slice(3)];if(!q)return;setMode('move');S.open=false;panel();mvPick(q.p);if(mvPts()){overAt();toast(`${q.n}抬起来了，从上面跨过去。要上下来往的话，用「画路」或「🔄 绕圈」自己修匝道`)}return}
   if(k==='slip'){S.slipPick=1;toast('点路口的一个角（两条路中间），就在那里加右转专用道');return}
   if(k==='jset'){showJunc(nd);return}
   if(k==='over'){setMode('move');S.overPick=true;S.open=false;panel();tipUpd();toast('点一下要从上面过的那条路（点在路口旁边）');return}
@@ -3044,7 +3053,7 @@ function waterTick(dt){const W=SIM.WAT;if(city.terrDirty&&city.terrDirty.length)
  if(city.waterTick)city.waterTick(dt*SPD[spd]);wDraw+=dt;if(wDraw>0.2){wDraw=0;window.__waterUpd&&window.__waterUpd()}}$('#speed').onclick=()=>{spd=(spd+1)%5;$('#speed').textContent=SPL[spd]};
 let acc=0,prevT=performance.now();
 (function loop(now){now=now||performance.now();const dt=Math.min(0.1,(now-prevT)/1000);prevT=now;try{waterTick(dt)}catch(e){console.error(e)}if(tool==='road')try{RD.frame()}catch(e){}else try{RD.ug()}catch(e){}try{namesTick(now)}catch(e){}if(treeVis.length&&(Math.abs(cam.tx-lodAt.x)>lodAt.R*0.22||Math.abs(cam.tz-lodAt.z)>lodAt.R*0.22||cam.dist/lodAt.d>1.35||lodAt.d/cam.dist>1.35))try{treeLOD()}catch(e){}
- if(SPD[spd]){acc+=dt*SPD[spd]*0.5;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();wxDay();if(city.alertQ&&city.alertQ.length&&$('#modal').style.display!=='grid'&&tool!=='road'){const a=city.alertQ.shift();modal(`<h2>⚠️ ${a.t}</h2><p>${a.d}</p><div class="brow"><button class="big" id="aok">知道了</button></div>`);$('#aok').onclick=closeM}if(city.mileUp){const m=city.mileUp;city.mileUp=null;const NM={oil:'燃油电厂',solar:'太阳能电站',hydro:'水电站',nuclear:'核电站',roadm:'养路站',taxi:'出租车公司',crem:'火葬场',tower:'观光塔',rh:'高密住宅',ch:'高密商业',jail:'监狱',metro:'地铁',tram:'有轨电车',o:'办公区',univ:'大学',incin:'垃圾焚化厂',imain:'工业区总部',heli:'消防直升机场',sauna:'桑拿浴室',policehq:'警察总部',intel:'情报局',wproc:'垃圾处理中心',geoheat:'地热供暖站',mheli:'医疗直升机场',pheli:'警用直升机场',lib:'图书馆',stadium:'体育场',train:'火车',port:'货运港口',mono:'单轨',airport:'机场'};sfx('mile',true);modal(`<h2>🎉 升级成“${SIM.MILE[m.k][1]}”</h2><p>人口达到 ${fmt(SIM.MILE[m.k][0])}，奖励 ¥${fmt(SIM.MILE[m.k][2])}。</p>${m.un.length?`<p>新解锁：<b>${m.un.map(k=>NM[k]||(SV[k]&&SV[k].n)||k).join('、')}</b></p>`:''}<div class="brow"><button class="big" id="go">好的</button></div>`);$('#go').onclick=closeM;renderSvcs();hud()}if(city.newChirp){const c=city.newChirp;city.newChirp=null;chirpShow(c)}if(layer!=='none'&&city.day%5===0){layerMetrics();drawBuildings()}if(city.event){const e=city.event;city.event=null;showDis(e)}if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
+ if(SPD[spd]){acc+=dt*SPD[spd]*0.5;let g=0;while(acc>=1&&g++<6){acc-=1;const ch=city.tick();wxDay();if(city.alertQ&&city.alertQ.length&&$('#modal').style.display!=='grid'&&!abnBusy()){abnShow(city.alertQ.shift())}if(city.mileUp){const m=city.mileUp;city.mileUp=null;const NM={oil:'燃油电厂',solar:'太阳能电站',hydro:'水电站',nuclear:'核电站',roadm:'养路站',taxi:'出租车公司',crem:'火葬场',tower:'观光塔',rh:'高密住宅',ch:'高密商业',jail:'监狱',metro:'地铁',tram:'有轨电车',o:'办公区',univ:'大学',incin:'垃圾焚化厂',imain:'工业区总部',heli:'消防直升机场',sauna:'桑拿浴室',policehq:'警察总部',intel:'情报局',wproc:'垃圾处理中心',geoheat:'地热供暖站',mheli:'医疗直升机场',pheli:'警用直升机场',lib:'图书馆',stadium:'体育场',train:'火车',port:'货运港口',mono:'单轨',airport:'机场'};sfx('mile',true);modal(`<h2>🎉 升级成“${SIM.MILE[m.k][1]}”</h2><p>人口达到 ${fmt(SIM.MILE[m.k][0])}，奖励 ¥${fmt(SIM.MILE[m.k][2])}。</p>${m.un.length?`<p>新解锁：<b>${m.un.map(k=>NM[k]||(SV[k]&&SV[k].n)||k).join('、')}</b></p>`:''}<div class="brow"><button class="big" id="go">好的</button></div>`);$('#go').onclick=closeM;renderSvcs();hud()}if(city.newChirp){const c=city.newChirp;city.newChirp=null;chirpShow(c)}if(layer!=='none'&&city.day%5===0){layerMetrics();drawBuildings()}if(city.event){const e=city.event;city.event=null;showDis(e)}if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();if(ch&&tool==='zone')drawCells()}if(g)hud()}
  clock+=dt*SPD[spd];if((now|0)%250<20){const tm=dayNight();const de=$('#date');if(tm&&!de.dataset.t)de.dataset.t=1;$('#ctime')&&($('#ctime').textContent=tm);try{scenHud()}catch(e){}}ambient();
  city.traffic.update(dt*Math.min(4,SPD[spd]));drawVehicles();drawHelis();followTick();walkTick(dt*Math.min(4,SPD[spd])*2,now);precip(dt);if(flowOn&&(now|0)%500<20)drawFlow();
  for(const h of blades)h.rotation.z+=dt*1.6;markM.visible=true;for(const k of['mark'])pools[k].m.position.y=Math.sin(now/300)*0.8;
@@ -3180,6 +3189,7 @@ body.ui2 #u2top{display:contents}
 body.ui2.u2tool #u2tag{display:flex}
 #u2build{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;height:46px;padding:0 22px;border-radius:23px;border:0;background:rgba(22,30,40,.92);color:#fff;font:700 15px system-ui,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
 body.ui2.u2open #u2build,body.ui2.u2tool #u2build{display:none}
+html body.ui2 #u2rcol #u2build{position:static!important;left:auto;transform:none;bottom:auto;width:46px;height:50px;padding:0;border-radius:12px;flex-direction:column;justify-content:center;gap:0;font-size:18px;background:#2f7de1;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 html body.ui2:not(.u2open) #bottom{display:none!important}
 html body.ui2.u2open #bottom{display:flex!important;position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;padding:0 8px calc(env(safe-area-inset-bottom) + 8px)!important}
 html body.ui2 #tools{display:flex!important;flex-direction:row!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;border-radius:16px!important;padding:4px!important;gap:2px!important}
@@ -3264,7 +3274,7 @@ sp.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||!spB
 setInterval(spState,700);
 const tag=document.createElement('span');tag.id='u2tag';tag.innerHTML='<span id="u2tn"></span><i id="u2tx">✕</i>';stats.appendChild(tag);
 /* 底下：平时只有「建造」 */
-const build=document.createElement('button');build.id='u2build';build.innerHTML='🔨 建造';document.body.appendChild(build);
+const build=document.createElement('button');build.id='u2build';build.className='u2ib';build.innerHTML='🔨<small>建造</small>';(document.getElementById('u2rcol')||document.body).appendChild(build);
 const NAME={road:'道路',zone:'分区',svc:'设施',pt:'交通',bull:'拆除'};
 function setOpen(v){if(v){const inf=document.getElementById('info');if(inf&&inf.style.display!=='none')try{showInfo(null)}catch(_){inf.style.display='none'}}document.body.classList.toggle('u2open',!!v);if(v&&tool()==='road'&&window.__RD){__RD.S.open=true;__RD.panel()}}
 build.onclick=()=>setOpen(true);
