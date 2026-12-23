@@ -217,7 +217,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12240310"></script>
+<script src="sim.js?v=12240350"></script>
 <script>
 {
 function main(){
@@ -2389,14 +2389,19 @@ function loopFit(A,B,add,anySide){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)
   const r=lo+add;if(r>hi||r>400)continue;const q=sl(r);let sw=(Math.atan2(q.T2.z-q.C.z,q.T2.x-q.C.x)-Math.atan2(q.T1.z-q.C.z,q.T1.x-q.C.x))*sg;sw=((sw%(2*Math.PI))+2*Math.PI)%(2*Math.PI);if(sw<Math.PI)continue;
   const len=q.s1+q.s2+r*sw;if(!best||len<best.len)best={...q,r,sw,sg,len}}
  if(!best)return{err:'这样绕不过来：起点放在过了路口的那一边，终点放在要开上去的那条路上'};
+
  const cs=[],st=(a,b)=>[{x:a.x,z:a.z},{x:(a.x+b.x)/2,z:(a.z+b.z)/2},{x:b.x,z:b.z}];if(best.s1>1.5)cs.push(st(A,best.T1));
  const a0=Math.atan2(best.T1.z-best.C.z,best.T1.x-best.C.x);for(const c of arcQ(best.C,best.r,a0,best.sw*best.sg,0))cs.push(c);if(best.s2>1.5)cs.push(st(best.T2,B));
- cs[0][0]={x:A.x,z:A.z};cs[cs.length-1][2]={x:B.x,z:B.z};return{cs,r:Math.round(best.r)}}
+ cs[0][0]={x:A.x,z:A.z};cs[cs.length-1][2]={x:B.x,z:B.z};
+ /* 圈不能压到别的路口上：压上去会被接进那个路口、或者变成桥从路中间长出来 */
+ {const jn=[...net.nodes.values()].filter(n=>n.segs.size>=3&&!net.mergeNode(n.id)&&Math.hypot(n.x-X.x,n.z-X.z)>12);let worst=null;for(const c of cs)for(let k=0;k<=16;k++){const P=Bz.pt(c,k/16);for(const n of jn){let mw=0;for(const id of n.segs){const g=net.segs.get(id);if(g)mw=Math.max(mw,RT[g.type].w/2+RT[g.type].side)}if(Math.hypot(P.x-n.x,P.z-n.z)<mw+T().w/2+6){worst=n;break}}if(worst)break}
+  if(worst){const nm=[...worst.segs].map(id=>net.segs.get(id)).map(g=>g&&g.cn).find(Boolean);return{err:'圈会压到旁边'+(nm?'「'+nm+'」':'另一个')+'路口上：两个点都往中间那个路口挪近一点，圈就小了'}}}
+ return{cs,r:Math.round(best.r)}}
 /* 终点放错了一头（圈会从左边出去插进对面车道）：挪到同一条路、路口另一头对称的位置 */
 function loopMirror(A,B){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return null;const den=tA.x*tB.z-tA.z*tB.x;if(Math.abs(den)<0.2)return null;const u=((B.x-A.x)*tB.z-(B.z-A.z)*tB.x)/den,X={x:A.x+tA.x*u,z:A.z+tA.z*u},P={x:2*X.x-B.x,z:2*X.z-B.z};
  let best=null,bd=1e9;for(const g of net.segs.values()){if(!g.poly||g.lv!==(B.seg?(net.segs.get(B.seg)||{}).lv:0))continue;const hw=RT[g.type].w/2+3;if(P.x<g.bb.x0-hw||P.x>g.bb.x1+hw||P.z<g.bb.z0-hw||P.z>g.bb.z1+hw)continue;const q=SIM.distPoly(P,g.poly);if(q.d<hw&&q.d<bd){bd=q.d;best={g,t:clamp((q.i+q.f)/(g.poly.length-1),0.02,0.98)}}}
  if(!best)return null;const Q=Bz.pt(net.curveOf(best.g),best.t);return{seg:best.g.id,t:best.t,x:Q.x,z:Q.z}}
-function kitCurves(){const A=S.A;for(const e of kitEl.querySelectorAll('[data-kt=rot],[data-kt=side]'))e.style.display=S.kit==='kit:loop'?'none':'';if(!A)return null;if(S.kit==='kit:loop'){if(!S.lB)return null;let f=loopFit(A,S.lB,S.lAdd);if(!f.cs){const m=loopMirror(A,S.lB);if(m){const f2=loopFit(A,m,S.lAdd);if(f2.cs){f=f2;S.lB=m;if(!S._lbMsg){S._lbMsg=1;toast('靠右行驶：圈要绕在这一边，终点挪到了路口另一头')}}}}S.lErr=f.err||'';S.lR=f.r||0;if(!f.cs)return null;S.B=S.lB;return f.cs}const t=kitDir(),sd=S.kSide,n={x:-t.z*sd,z:t.x*sd},r=S.kR,P0={x:A.x,z:A.z},k=S.kit.slice(4);let cs;
+function kitCurves(){const A=S.A;for(const e of kitEl.querySelectorAll('[data-kt=rot],[data-kt=side]'))e.style.display=S.kit==='kit:loop'?'none':'';if(!A)return null;if(S.kit==='kit:loop'){if(!S.lB)return null;let f=loopFit(A,S.lB,S.lAdd);if(!f.cs&&!/^圈会压到/.test(f.err||'')){const m=loopMirror(A,S.lB);if(m){const f2=loopFit(A,m,S.lAdd);if(f2.cs){f=f2;S.lB=m;if(!S._lbMsg){S._lbMsg=1;toast('靠右行驶：圈要绕在这一边，终点挪到了路口另一头')}}}}S.lErr=f.err||'';S.lR=f.r||0;if(!f.cs)return null;S.B=S.lB;return f.cs}const t=kitDir(),sd=S.kSide,n={x:-t.z*sd,z:t.x*sd},r=S.kR,P0={x:A.x,z:A.z},k=S.kit.slice(4);let cs;
  const arcFrom=(p,dir,side,rad,sw,dr)=>{const nn={x:-dir.z*side,z:dir.x*side},c={x:p.x+nn.x*rad,z:p.z+nn.z*rad},a0=Math.atan2(p.z-c.z,p.x-c.x);return arcQ(c,rad,a0,sw*side,dr||0)};
  if(k==='arc90')cs=arcFrom(P0,t,sd,r,Math.PI/2);else if(k==='arc180')cs=arcFrom(P0,t,sd,r,Math.PI);else if(k==='arc270')cs=arcFrom(P0,t,sd,r,1.5*Math.PI);
  else if(k==='scurve'){const a=Math.acos(clamp(1-(T().w+T().side*2+2)/(2*r),-1,1)),c1=arcFrom(P0,t,sd,r,a),e=c1[c1.length-1][2],last=c1[c1.length-1],d={x:e.x-last[1].x,z:e.z-last[1].z},dl=Math.hypot(d.x,d.z)||1;cs=c1.concat(arcFrom(e,{x:d.x/dl,z:d.z/dl},-sd,r,a))}
