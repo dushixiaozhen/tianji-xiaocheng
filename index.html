@@ -217,7 +217,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12231945"></script>
+<script src="sim.js?v=12232045"></script>
 <script>
 {
 function main(){
@@ -1817,7 +1817,7 @@ function bullBoxMove(e){if(!bbox)return;bbox.b={x:e.clientX,y:e.clientY};const P
 function bullBoxUp(){const bb=bbox;bbox=null;clearGhost();chip(null);if(!bb)return;const P=boxPoly(bb.a,bb.b);if(P.some(q=>!q))return;const H=boxHits(P),n=hitN(H);if(!n){toast('框里没有能拆的东西');return}pushUndo();
  for(const i of H.props.sort((a,b)=>b-a))city.props.splice(i,1);for(const id of H.stops)city.removeStop(id);for(const id of H.svc)city.svc.delete(id);for(const id of H.bld)city.bld.delete(id);for(const id of H.segs)delSeg(id);
  afterChange(false,true);autoBack();toast(`拆了 ${n} 样东西，点“撤销”可以恢复`)}
-function bullSeg(p){const under=bfil==='under';let best=null,bd=Infinity;for(const g of net.segs.values()){if(g.locked||(under?!(g.lv<0):g.lv<0))continue;const lim=RT[g.type].w/2+4;if(p.x<g.bb.x0-lim||p.x>g.bb.x1+lim||p.z<g.bb.z0-lim||p.z>g.bb.z1+lim)continue;const d=SIM.distPoly(p,g.poly).d;if(d<lim&&d<bd){bd=d;best=g}}return best}
+function bullSeg(p){const under=bfil==='under';if(!under){const eg=elevPick(lcX,lcY);if(eg)return eg}let best=null,bd=Infinity;for(const g of net.segs.values()){if(g.locked||(under?!(g.lv<0):g.lv<0))continue;const lim=RT[g.type].w/2+4;if(p.x<g.bb.x0-lim||p.x>g.bb.x1+lim||p.z<g.bb.z0-lim||p.z>g.bb.z1+lim)continue;const d=SIM.distPoly(p,g.poly).d;if(d<lim&&d<bd){bd=d;best=g}}return best}
 function bullAt(p){if(bfil==='under'&&bmode!=='box'){bullHit=null;clearGhost();chip(null);if(!p)return;const g=bullSeg(p);if(!g){chip('地下视图：点紫色的隧道',true);return}bullHit={seg:g};setGhost([net.curveOf(g)],RT[g.type].w+2,'#ff4d4d');chip('拆掉这段隧道');return}if(bmode==='part'){cutAt(p);return}if(bmode==='ic'){bullHit=null;clearGhost();chip(null);if(!p)return;const g=net.pick(p,6);const S=g?icSegs(g):new Set();if(!S.size){chip(g?'这不是立交（点匝道或立交里的单向车道）':'点在立交的匝道上',true);return}bullHit={ic:S};setGhost([...S].map(id=>net.curveOf(net.segs.get(id))),9,'#ff4d4d');chip(`拆除整座立交（${S.size} 段）`);return}const so=p&&(bfil==='all'||bfil==='svc')&&city.stopAt(p,'bus',8);bullHit=so?{stop:so}:p?city.pickAt(p):null;if(bullHit&&bfil!=='all'&&!((bfil==='road'&&bullHit.seg)||(bfil==='bld'&&bullHit.bld)||(bfil==='svc'&&bullHit.svc)))bullHit=null;if(bullHit&&bullHit.seg&&bullHit.seg.lv<0){const g=bullSeg(p);bullHit=g?{seg:g}:null}if(p&&(bfil==='prop'||(bfil==='all'&&(!bullHit||bullHit.seg)))){const i=city.propAt(p,Math.max(4,cam.dist*0.01));if(i>=0)bullHit={prop:i}}ghostBox.visible=false;clearGhost();chip(null);if(!bullHit)return;
  if(bullHit.stop){setGhost([],0,'#fff',[{x:bullHit.stop.x,z:bullHit.stop.z,r:7}]);chip('拆除公交站');return}
  if(bullHit.prop!=null){const q=city.props[bullHit.prop];setGhost([],0,'#fff',[{x:q.x,z:q.z,r:4}]);chip('拆除'+SIM.PROPS[q.t].n.replace('种',''));return}
@@ -1988,7 +1988,11 @@ document.addEventListener('pointerdown',goLand,{once:true});
 setTimeout(()=>{if(standalone()||!/Android/.test(navigator.userAgent))return;let sh=null;try{sh=localStorage.getItem('tianji-inst')}catch(e){}if(sh)return;setTimeout(()=>{if(document.fullscreenElement||standalone())return;try{localStorage.setItem('tianji-inst','1')}catch(e){}if($('#modal').style.display&&$('#modal').style.display!=='none')return;installHelp()},4000)},1000);
 let rotOn=true;try{rotOn=localStorage.getItem('tianji-rot')!=='0'}catch(e){}
 const ptr=new Map();let holdEv=null,mode=null,last=null,gest=null,moved=0;
-const gp=e=>groundAt(e.clientX,e.clientY);
+let lcX=null,lcY=null;const gp=e=>{lcX=e.clientX;lcY=e.clientY;return groundAt(e.clientX,e.clientY)};
+/* 点高架桥：按桥在屏幕上的样子找（桥在半空，算到地面上会落在下面的路上） */
+function elevPick(cx,cy){if(cx==null)return null;let best=null,bs=1;for(const g of net.segs.values()){if(!(g.lv>0)||!g.poly||g.locked)continue;const L=g.len||1,k=g.poly.length-1,hw=RT[g.type].w/2+1;let pr=null;
+  for(let i=0;i<=k;i++){const P=g.poly[i],y=Math.max(0,net.sY(g,L*i/k))+0.3,q=pnScr(P.x,y,P.z);if(!q.ok){pr=null;continue}
+   if(pr){const vx=q.x-pr.x,vy=q.y-pr.y,f=clamp(((cx-pr.x)*vx+(cy-pr.y)*vy)/(vx*vx+vy*vy||1),0,1),d=Math.hypot(pr.x+vx*f-cx,pr.y+vy*f-cy),o=pnScr(P.x+hw,y,P.z),o2=pnScr(P.x,y,P.z+hw),lim=Math.max(14,Math.min(Math.hypot(o.x-q.x,o.y-q.y),Math.hypot(o2.x-q.x,o2.y-q.y))+6),r=d/lim;if(r<bs){bs=r;best=g}}pr=q}}return best}
 function gInfo(){const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
 let holdT=0;
 function startBuild(e){if(!picked()){mode='pan';toast(needMsg(),true);return}if(tool==='pt'){mode='pt';ptAt(gp(e))}else if(tool==='bull'&&bmode==='box'){mode='bbox';bbox={a:{x:e.clientX,y:e.clientY},b:{x:e.clientX,y:e.clientY}}}else if(tool==='bull'){mode='bull';bullSet=new Set();bullAt(gp(e))}else if(tool==='zone'){mode='zone';pushUndo();zoneStart(e)}else if(tool==='svc'&&umode==='decor'){mode='decor';pushUndo();tN=0;decorAt(gp(e))}else if(tool==='svc'&&umode==='terr'){mode='terr';pushUndo();tN=0;terrAt(gp(e))}else if(tool==='svc'){mode='svc';svcAt(gp(e))}else{mode='draw';drawDown(e)}}
@@ -2186,7 +2190,7 @@ function up(e){if(!ptr.has(e.pointerId))return;if(ptr.size===1)document.body.cla
   else if(mode==='decor'){if(tN){updateTrees();save();hud();toast(`放了 ${tN} 个${SIM.PROPS[dsel2].n.replace('种','')}`)}else{undoStack.pop();updUndo()}tN=0}
   else if(mode==='terr')terrEnd();
   else if(mode==='pt'){if(isUp)ptUp();else{ptPlan=null;ghostBox.visible=false;clearGhost();ptChip()}}
-  else if(mode==='pan'&&isUp&&moved<8&&tool==='view'){const p=gp(e);const vh=p&&pickVeh(p);const so=!vh&&p&&city.stopAt(p,'bus',10);if(vh)showVeh(vh);else if(so){const ls=[...city.lines.values()].filter(L=>L.stops.includes(so.id));$('#info').innerHTML=`<h3>公交站</h3><p><span>经过的线路</span><b>${ls.map(L=>L.no+' 号线').join('、')||'没有'}</b></p><p><span>等车的人</span><b>${city.traffic.wait.get(so.id)||0}</b></p>${ls.length?'':'<p style="display:block;color:var(--mute);font-size:12px">车站要连进公交线才会有车来</p>'}`;$('#info').style.display='block';setGhost([],0,'#fff',[{x:so.x,z:so.z,r:7}])}else if(edMode&&p){edAct(p)}else{const pk=p?city.pickAt(p):null;const nd=p&&(!pk||pk.seg)&&nodeNear(p);if(nd)showJunc(nd);else showInfo(pk)}}}
+  else if(mode==='pan'&&isUp&&moved<8&&tool==='view'){const p=gp(e);const vh=p&&pickVeh(p);const so=!vh&&p&&city.stopAt(p,'bus',10);if(vh)showVeh(vh);else if(so){const ls=[...city.lines.values()].filter(L=>L.stops.includes(so.id));$('#info').innerHTML=`<h3>公交站</h3><p><span>经过的线路</span><b>${ls.map(L=>L.no+' 号线').join('、')||'没有'}</b></p><p><span>等车的人</span><b>${city.traffic.wait.get(so.id)||0}</b></p>${ls.length?'':'<p style="display:block;color:var(--mute);font-size:12px">车站要连进公交线才会有车来</p>'}`;$('#info').style.display='block';setGhost([],0,'#fff',[{x:so.x,z:so.z,r:7}])}else if(edMode&&p){edAct(p)}else{const eg=elevPick(e.clientX,e.clientY);const pk=eg?{seg:eg}:p?city.pickAt(p):null;const nd=!eg&&p&&(!pk||pk.seg)&&nodeNear(p);if(nd)showJunc(nd);else showInfo(pk)}}}
  ptr.delete(e.pointerId);if(!ptr.size)mode=null;else if(mode==='gesture')mode='none'}
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
