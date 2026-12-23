@@ -217,7 +217,7 @@ body.mini #tip.calm{display:none}
 <script>if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))document.write('<script src="three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="sim.js?v=12232350"></script>
+<script src="sim.js?v=12240010"></script>
 <script>
 {
 function main(){
@@ -439,7 +439,7 @@ const pillarM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,0
 const Y={side:0.14,asph:0.22,mark:0.3};
 const m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),pv3=new THREE.Vector3(),sv3=new THREE.Vector3();
 /* 分岔点：双向路分成两条单向车道，或者匝道并进/分出。这种地方不画路口，路面直接接上 */
-function splitOf(nd){const ids=[...nd.segs];if(ids.length!==3)return null;const G=ids.map(id=>net.segs.get(id));if(G.some(g=>!g||g.lv===-1))return null;const tw=G.filter(g=>!RT[g.type].oneway),ow=G.filter(g=>RT[g.type].oneway);const D=ids.map(id=>net.outDir(id,nd.id));
+function splitOf(nd){const ids=[...nd.segs];if(ids.length===4&&net.mergeNode(nd.id))return{merge:1};if(ids.length!==3)return null;const G=ids.map(id=>net.segs.get(id));if(G.some(g=>!g||g.lv===-1))return null;const tw=G.filter(g=>!RT[g.type].oneway),ow=G.filter(g=>RT[g.type].oneway);const D=ids.map(id=>net.outDir(id,nd.id));
  let close=false;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(D[a].x*D[b].x+D[a].z*D[b].z>0.82)close=true;if(!close)return null;
  if(tw.length===1&&ow.length===2)return{tw:tw[0],ow};if(ow.length===3)return{merge:1};if(tw.length===2&&ow.length===1&&net.rampEnd(ow[0].id,nd.id))return{merge:1};if(net.mergeNode(nd.id))return{merge:1};return null}
 function nodeRadius(nd){if(splitOf(nd))return 0;const ids=[...nd.segs];let mh=0;for(const id of ids){const t=RT[net.segs.get(id).type];mh=Math.max(mh,t.w/2+t.side)}
@@ -514,9 +514,9 @@ function buildRoads(){nCap=0;nPier=0;
  B=B0;
  /* 加速车道 / 减速车道：匝道并进来（或分出去）的那一段主路先变宽多一条车道，再用平滑的 S 形渐变收回去；中间用虚线隔开 */
  const sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
- for(const nd of net.nodes.values()){if(nd.segs.size!==3)continue;for(const rid of nd.segs){const R=net.segs.get(rid);if(!R||RT[R.type].ped)continue;const W=net.rampEnd(rid,nd.id);if(!W)continue;{let tw=0;for(const id of nd.segs)if(id!==rid)tw=Math.max(tw,RT[net.segs.get(id).type].w);if(Math.abs(W)<tw/2-0.01)continue}const merge=R.b===nd.id,dR=net.outDir(rid,nd.id);
+ for(const nd of net.nodes.values()){if(nd.segs.size!==3&&!(nd.segs.size===4&&net.mergeNode(nd.id)))continue;for(const rid of nd.segs){const R=net.segs.get(rid);if(!R||RT[R.type].ped)continue;const W=net.rampEnd(rid,nd.id);if(!W)continue;{let tw=0;for(const id of nd.segs)if(id!==rid)tw=Math.max(tw,RT[net.segs.get(id).type].w);if(Math.abs(W)<tw/2-0.01)continue}const merge=R.b===nd.id,dR=net.outDir(rid,nd.id);
    let T=null,best=0.6;for(const id of nd.segs){if(id===rid)continue;const d=net.outDir(id,nd.id),c=-(d.x*dR.x+d.z*dR.z);if(c>best){best=c;T=net.segs.get(id)}}if(!T)continue;const TT=RT[T.type],S=offS(sampler(net.curveOf(T),T.len),T),L=S.L,fromA=T.a===nd.id;
-   /* 方向：沿主路行驶方向的右边为正；匝道在哪边由 rampEnd 的正负决定 */const travelPlus=merge?fromA:!fromA,q0=S.at(fromA?0:L),sg=RT[R.type].oneway?(W>0?1:-1)*(travelPlus?1:-1):((-q0.tz)*dR.x+q0.tx*dR.z>=0?1:-1),lw=RT[R.type].oneway?Math.min(3.6,RT[R.type].w):RT[R.type].w,far=net.nodes.get(fromA?T.b:T.a),farJ=far&&[...far.segs].filter(id=>{const g=net.segs.get(id);return g&&g.type!=='ramp'}).length>=3;let La=Math.min(L*0.9,TT.hw?150:65);if(farJ)La=Math.min(La,L-28);if(La<12)continue;const tp=0.45,hw=TT.w/2,sd=TT.side;
+   /* 方向：沿主路行驶方向的右边为正；匝道在哪边由 rampEnd 的正负决定 */const travelPlus=merge?fromA:!fromA,q0=S.at(fromA?0:L),sg=RT[R.type].oneway?(W>0?1:-1)*(travelPlus?1:-1):((-q0.tz)*dR.x+q0.tx*dR.z>=0?1:-1),lw=RT[R.type].oneway?Math.min(8.5,RT[R.type].w):RT[R.type].w,far=net.nodes.get(fromA?T.b:T.a),farJ=far&&[...far.segs].filter(id=>{const g=net.segs.get(id);return g&&g.type!=='ramp'}).length>=3;let La=Math.min(L*0.9,TT.hw?150:65);if(farJ)La=Math.min(La,L-28);if(La<12)continue;const tp=0.45,hw=TT.w/2,sd=(T.st&8)?0:TT.side;
    const f=sv=>{const d=fromA?sv:L-sv;if(d<0||d>La)return 0;const u=d/La;return u<1-tp?1:1-sm((u-(1-tp))/tp)};const yAt=T.lv>0||hasG(T)?(b=>sv=>segY(T,sv)+b):(b=>b),a0=fromA?0:L-La,a1=fromA?La:L;
    vband(B.asph,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw-0.3,hw+lw*k]:[-hw-lw*k,-hw+0.3]},yAt(Y.asph+0.01),2);
    if(sd)vband(B.side,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw+lw*k,hw+lw*k+sd]:[-hw-lw*k-sd,-hw-lw*k]},yAt(Y.side+0.01),2);
