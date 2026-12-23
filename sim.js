@@ -196,7 +196,7 @@ class Net{
    this._st=new Map();for(const id of this.segs.keys())this._st.set(id,nm.get(f(id)));this._stV=this.sver}
   return this._st.get(s.id)??s.nm??s.id}
  between(a,b){for(const id of this.nodes.get(a).segs){const s=this.segs.get(id);if((s.a===a&&s.b===b)||(s.a===b&&s.b===a))return s}return null}
- outDir(id,node){const s=this.segs.get(id),c=this.curveOf(s);if(s.a===node)return Bz.tan(c,0);const t=Bz.tan(c,1);return{x:-t.x,z:-t.z}}
+ outDir(id,node){const s=this.segs.get(id);if(!s||!this.nodes.has(s.a)||!this.nodes.has(s.b))return{x:1,z:0};/* 路刚被移走/拆掉时，还没换路线的车不报错 */const c=this.curveOf(s);if(s.a===node)return Bz.tan(c,0);const t=Bz.tan(c,1);return{x:-t.x,z:-t.z}}
  setType(id,type){const s=this.segs.get(id);s.type=type;this.sver=(this.sver||0)+1;this._cache(s)}
  /* 只拆掉一段路中间的一截（t0 到 t1），两头留着 */
  cutPart(sid,t0,t1){const g=this.segs.get(sid);if(!g||g.locked)return false;if(t0>t1)[t0,t1]=[t1,t0];t0=clamp(t0,0,1);t1=clamp(t1,0,1);if(t1-t0<1e-3)return false;
@@ -1367,7 +1367,7 @@ class Traffic{
    if(v.type==='svc'){const C=this.city,g2=v.tseg&&net.segs.get(v.tseg),tg=v.phase==='go'?(g2?{seg:g2.id,s:g2.len/2}:C.bld.get(v.dst)&&this.posOnSeg(C.bld.get(v.dst))):C.svc.get(v.home)&&this.posOnSeg(C.svc.get(v.home));const path=tg&&this.route(A,tg,true);if(path){Object.assign(v,{path,i:0,s:path[0].s0,lane:0});keep.push(v)}return}
    const d=v.dst?this.city.bld.get(v.dst):null,B=v.dst?(d&&this.posOnSeg(d)):{node:this.entFor(this.pos(v))};if(!B)return;const path=this.route(A,B,v.type==='truck');if(!path)return;Object.assign(v,{path,i:0,s:path[0].s0,lane:0});keep.push(v)});this.veh=keep;for(const v of this.veh){const L=this.arc.get(v.path[v.i].seg).len;if(v.s>L)v.s=L;v.lane=Math.min(v.lane,lanesDir(net.segs.get(v.path[v.i].seg).type)-1)}this.pickT=-99}
  spd(s){if(!s)return 5;const c=s.cond??100,sn=s.snow||0;return(s.vmax||RT[s.type].speed)/3.6*SIMSPD*(this.wxf||1)*(this.smul||1)*(c<25?0.6:c<50?0.8:1)*(1-sn*0.4)}
- turnType(sa,node,sb){const net=this.city.net,o=net.outDir(sa,node),d=net.outDir(sb,node),rt=d.x*o.z-d.z*o.x;return rt>0.4?'R':rt<-0.4?'L':'S'}
+ turnType(sa,node,sb){const net=this.city.net;if(!net.segs.has(sa)||!net.segs.has(sb))return'S';const o=net.outDir(sa,node),d=net.outDir(sb,node),rt=d.x*o.z-d.z*o.x;return rt>0.4?'R':rt<-0.4?'L':'S'}
  /* 提前选车道：左转靠左、右转靠右；有车道箭头就按箭头；公交专用道只给公交 */
  /* 智能车道：按实际转弯车流分配车道箭头 */
  autoArrows(nd){const net=this.city.net;let done=0;const res={};
