@@ -19,6 +19,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.File;
+import java.io.FileOutputStream;
 
 /* 天际小城：全屏横屏的壳。模型、贴图、three.js 都装在安装包里，直接从手机里读（打开快、不费流量）；
    游戏代码有网时用网上最新的，没网时用安装包里的，没网也能玩。存档跟以前同一个地址，不会丢。 */
@@ -86,6 +91,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " TianjiApp/1");
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(), "TianjiApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
@@ -137,5 +143,32 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setMessage("退出天际小城？城市已经自动保存。")
             .setPositiveButton("退出", (d, w) -> finish())
             .setNegativeButton("继续玩", null).show();
+    }
+
+    /* 把城市存档写成文件，用系统的"分享"发给微信、Claude 等（文本太长直接粘贴会把微信卡死） */
+    private class Bridge {
+        @JavascriptInterface
+        public String shareFile(String name, String text) {
+            try {
+                if (name == null || name.contains("/") || name.contains("..")) name = "tianji-city.txt";
+                File dir = new File(getCacheDir(), "share");
+                dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+                File f = new File(dir, name);
+                FileOutputStream o = new FileOutputStream(f);
+                o.write(text.getBytes("UTF-8"));
+                o.close();
+                final Uri u = Uri.parse("content://com.tianji.city.files/" + Uri.encode(name));
+                runOnUiThread(() -> {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_STREAM, u);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try { startActivity(Intent.createChooser(i, "发给 Claude 或者微信")); } catch (Exception e) { }
+                });
+                return "ok";
+            } catch (Exception e) { return "err:" + e.getMessage(); }
+        }
     }
 }

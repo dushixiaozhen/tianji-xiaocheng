@@ -6,8 +6,8 @@ android {
         applicationId 'com.tianji.city'
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
     }
     signingConfigs {
         rel { storeFile file('tianji.jks'); storePassword 'tianji123'; keyAlias 'tianji'; keyPassword 'tianji123' }
