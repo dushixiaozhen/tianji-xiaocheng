@@ -2357,11 +2357,11 @@ function kitResize(p){const A=S.A;if(!A)return;const t=kitDir(),dx=p.x-A.x,dz=p.
 function kitDir(){const A=S.A;let t=null;if(A){t=endDir(A);if(!t){t=midTan(A);if(t){const an=6*D2R*S.kSide,c=Math.cos(an),s2=Math.sin(an);t={x:t.x*c-t.z*s2,z:t.x*s2+t.z*c}}}}if(!t)t={x:Math.cos(S.kRot),z:Math.sin(S.kRot)};else if(S.kRot){const c=Math.cos(S.kRot),s2=Math.sin(S.kRot);t={x:t.x*c-t.z*s2,z:t.x*s2+t.z*c}}return t}
 /* 绕圈匝道：起点在过了路口的那条路上，终点在要去的那条路上；中间是一个正圆的大半圈，两头各斜出 6°，不会贴着老路 */
 function roadTan(q){if(q.node){const nd=net.nodes.get(q.node);if(nd&&nd.segs.size>=3){/* 路口或已经接了匝道的点：找穿过去的那条主路 */const L=[...nd.segs].map(id=>({o:net.outDir(id,q.node),r:/^ramp/.test(net.segs.get(id).type)}));let bp=null,bs=9;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const d=L[i].o.x*L[j].o.x+L[i].o.z*L[j].o.z+(L[i].r||L[j].r?1:0);if(d<bs){bs=d;bp=L[i].o}}if(bp&&bs<-0.8)return{x:-bp.x,z:-bp.z}}}let t=midTan(q)||endDir(q);if(!t&&q.node){const nd=net.nodes.get(q.node);if(nd&&nd.segs.size){const o=net.outDir([...nd.segs][0],q.node);t={x:-o.x,z:-o.z}}}return t}
-function loopFit(A,B,add){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return{err:'两头都要点在路上'};const den=tA.x*tB.z-tA.z*tB.x;if(Math.abs(den)<0.2)return{err:'两条路要是交叉的（差不多十字形）才能绕圈'};
+function loopFit(A,B,add,anySide){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return{err:'两头都要点在路上'};const den=tA.x*tB.z-tA.z*tB.x;if(Math.abs(den)<0.2)return{err:'两条路要是交叉的（差不多十字形）才能绕圈'};
  const u=((B.x-A.x)*tB.z-(B.z-A.z)*tB.x)/den,X={x:A.x+tA.x*u,z:A.z+tA.z*u},nm=v=>{const l=Math.hypot(v.x,v.z)||1;return{x:v.x/l,z:v.z/l}},dot=(a,b)=>a.x*b.x+a.z*b.z;
  if(Math.hypot(A.x-X.x,A.z-X.z)<8||Math.hypot(B.x-X.x,B.z-X.z)<8)return{err:'两个点都离路口远一点（至少 20 米）'};
  const d1=dot({x:A.x-X.x,z:A.z-X.z},tA)>0?tA:{x:-tA.x,z:-tA.z},d2=dot({x:X.x-B.x,z:X.z-B.z},tB)>0?tB:{x:-tB.x,z:-tB.z},e=Math.tan(6*D2R),minR=Math.max(T().minR*1.5,18);let best=null;
- for(const sg of[1,-1]){const pp=d=>({x:-d.z*sg,z:d.x*sg}),n1=pp(d1),n2=pp(d2),D1=nm({x:d1.x+n1.x*e,z:d1.z+n1.z*e}),D2=nm({x:d2.x-n2.x*e,z:d2.z-n2.z*e}),N1=pp(D1),N2=pp(D2);
+ for(const sg of(anySide?[1,-1]:[1])){/* 靠右行驶：圈只能从行车方向的右边出去、从右边并进来 */const pp=d=>({x:-d.z*sg,z:d.x*sg}),n1=pp(d1),n2=pp(d2),D1=nm({x:d1.x+n1.x*e,z:d1.z+n1.z*e}),D2=nm({x:d2.x-n2.x*e,z:d2.z-n2.z*e}),N1=pp(D1),N2=pp(D2);
   const cen=r=>{const c1=r+dot(A,N1),c2=r+dot(B,N2),dd=N1.x*N2.z-N1.z*N2.x;if(Math.abs(dd)<1e-6)return null;return{x:(c1*N2.z-c2*N1.z)/dd,z:(N1.x*c2-N2.x*c1)/dd}};
   const sl=r=>{const C=cen(r);if(!C)return null;const T1={x:C.x-N1.x*r,z:C.z-N1.z*r},T2={x:C.x-N2.x*r,z:C.z-N2.z*r};return{C,T1,T2,s1:dot({x:T1.x-A.x,z:T1.z-A.z},D1),s2:dot({x:B.x-T2.x,z:B.z-T2.z},D2)}};
   const q0=sl(0),q1=sl(1);if(!q0||!q1)continue;let lo=minR,hi=400;for(const[a,b]of[[q0.s1,q1.s1-q0.s1],[q0.s2,q1.s2-q0.s2]]){if(Math.abs(b)<1e-6){if(a<0)lo=1e9;continue}const r0=-a/b;if(b>0)lo=Math.max(lo,r0);else hi=Math.min(hi,r0)}
@@ -2371,7 +2371,11 @@ function loopFit(A,B,add){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return{e
  const cs=[],st=(a,b)=>[{x:a.x,z:a.z},{x:(a.x+b.x)/2,z:(a.z+b.z)/2},{x:b.x,z:b.z}];if(best.s1>1.5)cs.push(st(A,best.T1));
  const a0=Math.atan2(best.T1.z-best.C.z,best.T1.x-best.C.x);for(const c of arcQ(best.C,best.r,a0,best.sw*best.sg,0))cs.push(c);if(best.s2>1.5)cs.push(st(best.T2,B));
  cs[0][0]={x:A.x,z:A.z};cs[cs.length-1][2]={x:B.x,z:B.z};return{cs,r:Math.round(best.r)}}
-function kitCurves(){const A=S.A;for(const e of kitEl.querySelectorAll('[data-kt=rot],[data-kt=side]'))e.style.display=S.kit==='kit:loop'?'none':'';if(!A)return null;if(S.kit==='kit:loop'){if(!S.lB)return null;const f=loopFit(A,S.lB,S.lAdd);S.lErr=f.err||'';S.lR=f.r||0;if(!f.cs)return null;S.B=S.lB;return f.cs}const t=kitDir(),sd=S.kSide,n={x:-t.z*sd,z:t.x*sd},r=S.kR,P0={x:A.x,z:A.z},k=S.kit.slice(4);let cs;
+/* 终点放错了一头（圈会从左边出去插进对面车道）：挪到同一条路、路口另一头对称的位置 */
+function loopMirror(A,B){const tA=roadTan(A),tB=roadTan(B);if(!tA||!tB)return null;const den=tA.x*tB.z-tA.z*tB.x;if(Math.abs(den)<0.2)return null;const u=((B.x-A.x)*tB.z-(B.z-A.z)*tB.x)/den,X={x:A.x+tA.x*u,z:A.z+tA.z*u},P={x:2*X.x-B.x,z:2*X.z-B.z};
+ let best=null,bd=1e9;for(const g of net.segs.values()){if(!g.poly||g.lv!==(B.seg?(net.segs.get(B.seg)||{}).lv:0))continue;const hw=RT[g.type].w/2+3;if(P.x<g.bb.x0-hw||P.x>g.bb.x1+hw||P.z<g.bb.z0-hw||P.z>g.bb.z1+hw)continue;const q=SIM.distPoly(P,g.poly);if(q.d<hw&&q.d<bd){bd=q.d;best={g,t:clamp((q.i+q.f)/(g.poly.length-1),0.02,0.98)}}}
+ if(!best)return null;const Q=Bz.pt(net.curveOf(best.g),best.t);return{seg:best.g.id,t:best.t,x:Q.x,z:Q.z}}
+function kitCurves(){const A=S.A;for(const e of kitEl.querySelectorAll('[data-kt=rot],[data-kt=side]'))e.style.display=S.kit==='kit:loop'?'none':'';if(!A)return null;if(S.kit==='kit:loop'){if(!S.lB)return null;let f=loopFit(A,S.lB,S.lAdd);if(!f.cs){const m=loopMirror(A,S.lB);if(m){const f2=loopFit(A,m,S.lAdd);if(f2.cs){f=f2;S.lB=m;if(!S._lbMsg){S._lbMsg=1;toast('靠右行驶：圈要绕在这一边，终点挪到了路口另一头')}}}}S.lErr=f.err||'';S.lR=f.r||0;if(!f.cs)return null;S.B=S.lB;return f.cs}const t=kitDir(),sd=S.kSide,n={x:-t.z*sd,z:t.x*sd},r=S.kR,P0={x:A.x,z:A.z},k=S.kit.slice(4);let cs;
  const arcFrom=(p,dir,side,rad,sw,dr)=>{const nn={x:-dir.z*side,z:dir.x*side},c={x:p.x+nn.x*rad,z:p.z+nn.z*rad},a0=Math.atan2(p.z-c.z,p.x-c.x);return arcQ(c,rad,a0,sw*side,dr||0)};
  if(k==='arc90')cs=arcFrom(P0,t,sd,r,Math.PI/2);else if(k==='arc180')cs=arcFrom(P0,t,sd,r,Math.PI);else if(k==='arc270')cs=arcFrom(P0,t,sd,r,1.5*Math.PI);
  else if(k==='scurve'){const a=Math.acos(clamp(1-(T().w+T().side*2+2)/(2*r),-1,1)),c1=arcFrom(P0,t,sd,r,a),e=c1[c1.length-1][2],last=c1[c1.length-1],d={x:e.x-last[1].x,z:e.z-last[1].z},dl=Math.hypot(d.x,d.z)||1;cs=c1.concat(arcFrom(e,{x:d.x/dl,z:d.z/dl},-sd,r,a))}
@@ -2975,7 +2979,7 @@ function tap(e){if(performance.now()-(S._dotT||0)<450)return;const p=gp(e);if(!p
  if(!S.A&&!S.pf&&!S.kit&&['straight','curve','free'].includes(S.mode)&&(!UI2()||S._drawTap)&&menuAt(p))return;
  if(S.mode==='move'&&S.overPick){S.overPick=false;mvPick(p);if(mvPts())overAt();return}
  if(S.pf){pfAt(p);return}
- if(S.kit==='kit:loop'){if(!S.A||S.lB){S.A=placeFor('A',p);S.lB=null;S.B=null;S.lAdd=0;if(!S.A.seg&&!S.A.node){toast('起点要点在路上');S.A=null}}else{const q=placeFor('B',p);if(!q.seg&&!q.node){toast('终点要点在要去的那条路上');return}S.lB=q}S._chain=false;S.dir=null;S.hover=null;upd();if(S.lB&&S.lErr)toast(S.lErr,true);frame();tipUpd();return}
+ if(S.kit==='kit:loop'){if(!S.A||S.lB){S.A=placeFor('A',p);S.lB=null;S.B=null;S.lAdd=0;if(!S.A.seg&&!S.A.node){toast('起点要点在路上');S.A=null}}else{const q=placeFor('B',p);if(!q.seg&&!q.node){toast('终点要点在要去的那条路上');return}S.lB=q;S._lbMsg=0}S._chain=false;S.dir=null;S.hover=null;upd();if(S.lB&&S.lErr)toast(S.lErr,true);frame();tipUpd();return}
  if(S.kit){S.A=placeFor('A',p);S.B=null;S._chain=false;S.dir=null;S.hover=null;upd();return}
  if(S.mode==='up'){upgrade(p);return}
  if(S.mode==='move'){mvPick(p);return}
