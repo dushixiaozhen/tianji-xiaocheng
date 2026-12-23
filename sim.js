@@ -298,7 +298,7 @@ class Net{
   const n=R.curves.length,J=R.joints.map((r,i)=>r?res(r):this.nodeAt(R.curves[i][0].x,R.curves[i][0].z));
   for(let i=0;i<n;i++){const c=R.curves[i],pts=[{t:0,id:J[i]},...R.cuts[i].map(k=>({t:k.t,id:res(k.ref)})),{t:1,id:J[i+1]}];
    for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1];if(a.id===b.id||b.t-a.t<1e-4||this.between(a.id,b.id))continue;
-    this.addSeg(a.id,b.id,Bz.sub(c,a.t,b.t)[1],R.type,false,R.lv)}}
+    {const ns=this.addSeg(a.id,b.id,Bz.sub(c,a.t,b.t)[1],R.type,false,R.lv);/* 设置里选了「新修的路不带人行道」 */if(globalThis.__noSide&&RT[R.type].side&&!RT[R.type].ped&&!RT[R.type].rail)ns.st=(ns.st||0)|8}}}
   for(const nd of[...this.nodes.values()])if(!nd.segs.size)this.nodes.delete(nd.id);
   return true}
 
@@ -1411,17 +1411,19 @@ class Traffic{
  cong(sid,dir){const g=this.segSt.get(sid+'|'+dir);if(!g)return 1;const s=this.city.net.segs.get(sid);const cap=Math.max(1,s.len/9*lanesDir(s.type));return 1+3*Math.min(1.5,g.n/cap)}
  /* 起点、终点：{seg,s} 表示路段上某位置，{node} 表示路口（岛外入口） */
  pedSegs(){const C=this.city;if(this._pedV===C.net.sver&&this._pedD===C.dgrid.size)return this._ped;const S=new Set();if([...C.dists.values()].some(d=>d.area==='ped'&&d.lvl))for(const g of C.net.segs.values()){const m=g.poly[g.poly.length>>1],d=C.distOf(m);if(d&&d.area==='ped'&&d.lvl)S.add(g.id)}for(const g of C.net.segs.values())if(RT[g.type].pz)S.add(g.id);this._ped=S;this._pedV=C.net.sver;this._pedD=C.dgrid.size;return S}
- route(A,B,truck,onlyF){const net=this.city.net,best=new Map(),prev=new Map(),h=new Heap(),nt=truck&&this.city.pol&&this.city.pol.notruck;
+ route(A,B,truck,onlyF){const r=this.route0(A,B,truck,onlyF,true);return r||this.route0(A,B,truck,onlyF,false)}
+ /* 不在路口折回去：出去的路跟进来的路方向几乎相反（折回超过约 135°）的不走，路尽头才能掉头；这样找不到路时再放宽 */
+ route0(A,B,truck,onlyF,noRev){const net=this.city.net,best=new Map(),prev=new Map(),h=new Heap(),nt=truck&&this.city.pol&&this.city.pol.notruck;
   const pedB=this.pedSegs();const cost=(sid,dir,len)=>{const g=net.segs.get(sid);if(onlyF&&!onlyF(g))return Infinity;return len/this.spd(g)*this.cong(sid,dir)*(pedB.has(sid)?12:1)*(nt&&(g.type==='small'||g.type==='one')?5:1)*(truck&&this.banSeg&&this.banSeg.has(sid)?6:1)*(truck&&(g.st&4)?60:1)+(g.toll?4:0)};
   const start=(node,c,step)=>{if(c<(best.get(node)??Infinity)){best.set(node,c);prev.set(node,step);h.push({n:node,c})}};
   if(A.node)start(A.node,0,null);else{const s=net.segs.get(A.seg);if(!s)return null;start(s.b,cost(s.id,1,s.len-A.s),{seg:s.id,dir:1,from:s.a,to:s.b,s0:A.s,first:1});if(!RT[s.type].oneway)start(s.a,cost(s.id,-1,A.s),{seg:s.id,dir:-1,from:s.b,to:s.a,s0:s.len-A.s,first:1})}
   let goal=null,gc=Infinity;const gs=B.seg?net.segs.get(B.seg):null;
   if(A.seg&&gs&&A.seg===B.seg&&(!onlyF||onlyF(gs))){const fwd=B.s>=A.s;if(fwd||!RT[gs.type].oneway)return[{seg:gs.id,dir:fwd?1:-1,from:fwd?gs.a:gs.b,to:fwd?gs.b:gs.a,s0:fwd?A.s:gs.len-A.s,end:fwd?B.s:gs.len-B.s}]}
-  while(h.size){const{n,c}=h.pop();if(c>(best.get(n)??Infinity))continue;if(c>=gc)break;const nn=net.nodes.get(n),st0=prev.get(n);let hin=null,arw=null;if(nn&&(nn.noLeft||nn.arrows||nn.ban)&&st0){const o=net.outDir(st0.seg,n);hin={x:-o.x,z:-o.z};if(nn.arrows&&nn.arrows[st0.seg])arw=nn.arrows[st0.seg].join('')}
+  while(h.size){const{n,c}=h.pop();if(c>(best.get(n)??Infinity))continue;if(c>=gc)break;const nn=net.nodes.get(n),st0=prev.get(n);let hin=null,arw=null,rin=null;if(noRev&&nn&&nn.segs.size>=2&&st0&&net.segs.has(st0.seg))rin=net.outDir(st0.seg,n);if(nn&&(nn.noLeft||nn.arrows||nn.ban)&&st0){const o=net.outDir(st0.seg,n);hin={x:-o.x,z:-o.z};if(nn.arrows&&nn.arrows[st0.seg])arw=nn.arrows[st0.seg].join('')}
    if(B.node&&n===B.node){goal={n};gc=c;break}
    if(gs){if(n===gs.a){const cc=c+cost(gs.id,1,B.s);if(cc<gc){gc=cc;goal={n,last:{seg:gs.id,dir:1,from:gs.a,to:gs.b,s0:0,end:B.s}}}}
     if(n===gs.b&&!RT[gs.type].oneway){const cc=c+cost(gs.id,-1,gs.len-B.s);if(cc<gc){gc=cc;goal={n,last:{seg:gs.id,dir:-1,from:gs.b,to:gs.a,s0:0,end:gs.len-B.s}}}}}
-   for(const e of this.adj.get(n)||[]){if(!net.segs.has(e.seg))continue;if(hin){const d=net.outDir(e.seg,n),rt=d.x*-hin.z+d.z*hin.x;if(d.x*hin.x+d.z*hin.z<-0.9)continue;if(nn.noLeft&&rt<-0.45)continue;if(nn.ban&&nn.ban.some(b=>hin.x*b[0]+hin.z*b[1]>0.85&&d.x*b[2]+d.z*b[3]>0.85))continue;if(arw){const t=rt>0.4?'R':rt<-0.4?'L':'S';if(!arw.includes(t))continue}}const s=net.segs.get(e.seg);if(!s)continue;const tn=net.nodes.get(e.to),jp=tn&&tn.segs.size>=3?(tn.light?4:2):0;start(e.to,c+cost(e.seg,e.dir,s.len)+jp,{seg:e.seg,dir:e.dir,from:n,to:e.to,s0:0})}}
+   for(const e of this.adj.get(n)||[]){if(!net.segs.has(e.seg))continue;if(rin){const d=net.outDir(e.seg,n);if(d.x*rin.x+d.z*rin.z>0.7)continue}if(hin){const d=net.outDir(e.seg,n),rt=d.x*-hin.z+d.z*hin.x;if(d.x*hin.x+d.z*hin.z<-0.9)continue;if(nn.noLeft&&rt<-0.45)continue;if(nn.ban&&nn.ban.some(b=>hin.x*b[0]+hin.z*b[1]>0.85&&d.x*b[2]+d.z*b[3]>0.85))continue;if(arw){const t=rt>0.4?'R':rt<-0.4?'L':'S';if(!arw.includes(t))continue}}const s=net.segs.get(e.seg);if(!s)continue;const tn=net.nodes.get(e.to),jp=tn&&tn.segs.size>=3?(tn.light?4:2):0;start(e.to,c+cost(e.seg,e.dir,s.len)+jp,{seg:e.seg,dir:e.dir,from:n,to:e.to,s0:0})}}
   if(!goal)return null;const path=[];if(goal.last)path.push(goal.last);let n=goal.n;
   for(let g=0;g<5000;g++){const st=prev.get(n);if(!st)break;path.push(st);if(st.first)break;n=st.from}
   path.reverse();if(!path.length)return null;const last=path[path.length-1];if(last.end===undefined)last.end=this.arc.get(last.seg).len;return path}
