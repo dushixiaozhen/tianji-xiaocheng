@@ -2914,7 +2914,7 @@ function tap(e){if(performance.now()-(S._dotT||0)<450)return;const p=gp(e);if(!p
  if(S.mode==='junc'){juncAt(p);return}
  if(S.mode==='mark'){markTap(p);return}
  if(S.mode==='grid'&&!S.A){S.A=placeFor('A',p);S.gB=null;S.hover=null;gridPrev();frame();tipUpd();return}
- if(!S.A){S.dualC=null;if(AUTOM()&&!SEG()){S.h=0;S.hUser=false;S.xsel=[];S.xmode=null;S.xs=[]}if(SEG()){S.xsel=[];S.xs=[]}S.B3=null;S.A=placeFor('A',p);S.dir=endDir(S.A);S._chain=false;S.guides=[]}
+ if(!S.A){S.dualC=null;if(AUTOM()&&!SEG()){S.h=0;S.hUser=false;S.xsel=[];S.xmode=null;S.xs=[]}if(SEG()){S.xsel=[];S.xs=[]}S.B3=null;S.A=placeFor('A',p);S.dir=endDir(S.A);S._chain=false;S.guides=[];if(dualOn()&&S.A&&S.A.node){const dp=dualPair(S.A.node);if(dp){S.A={x:dp.x,z:dp.z,h:dp.h};S.dualC={r:dp.r,l:dp.l};S.dir=dp.dir;S._chain=true;if(SEG())S.h=Math.round(dp.h);toast('接着这条双向高速往前修：来回两条各接各的')}}}
  else if((S.mode==='curve'||S.mode==='scurve')&&!S.C){S.C=placeFor('C',p)}
  else if(S.mode==='scurve'&&!S.C2){S.C2={x:p.x,z:p.z};upd();frame();return}
  else if(S.mode==='grid'){gridTap(p);return}
@@ -2932,8 +2932,13 @@ function buildSplit(){const xs=S.xs.filter(x=>x.m==='join'),path=S.path.slice(),
    S.path=pt.p;S.h=0;S.cx=S.cy=null;S.A=k===0?A0:endSnap(pt.p[0]);S.B=pt.end?endSnap(pt.end):B0;S.xsel=sel;S.xmode=m0;S.hUser=false;S._force=null;upd();
    if(!S.plan||!S.plan.ok){toast('第'+(k+1)+'段修不了：'+((S.plan&&S.plan.reason)||''),true);ok=false;break}build1()}}
  finally{S._noUndo=false}return ok}
+/* 点在双向高速（并排两条单向）的一个尽头上：认出这一对，从两条中间接着修，新的两条各接各的 */
+function dualPair(id){const n=net.nodes.get(id);if(!n||n.segs.size!==1)return null;const g=net.segs.get([...n.segs][0]);if(!g||!RT[g.type].oneway)return null;const D=dualGap();let best=null,bd=D*2+5;
+ for(const m of net.nodes.values()){if(m.id===id||m.segs.size!==1)continue;const d=Math.hypot(m.x-n.x,m.z-n.z);if(d>bd||d<1)continue;if(Math.abs(nodeH(m.id)-nodeH(id))>2)continue;const h=net.segs.get([...m.segs][0]);if(!h||!RT[h.type].oneway)continue;if((g.b===id)===(h.b===m.id))continue;bd=d;best=m}
+ if(!best)return null;const r=g.b===id?n:best,l=r===n?best:n,rg=net.segs.get([...r.segs][0]),t=Bz.tan(net.curveOf(rg),1),mx=(r.x+l.x)/2,mz=(r.z+l.z)/2,pr=offC([[{x:0,z:0},{x:t.x,z:t.z},{x:2*t.x,z:2*t.z}]],1)[0][0];
+ if((r.x-mx)*pr.x+(r.z-mz)*pr.z<=0)return null;return{r:r.id,l:l.id,x:mx,z:mz,dir:t,h:(nodeH(r.id)+nodeH(l.id))/2-Gn(mx,mz)}}
 function build(){const wasDraw=AUTOM(),seg=SEG(),one=UI2()&&['straight','curve','free','scurve'].includes(S.mode)&&!S.kit&&!S.pf;const Bq=S.B||S.hover,bp=Bq?{x:Bq.x,z:Bq.z,h:hOf(Bq)}:null,n0=net.segs.size+'|'+net.nodes.size+'|'+city.money;let chained=false;
- try{build0()}finally{if(seg&&bp&&n0!==net.segs.size+'|'+net.nodes.size+'|'+city.money)chained=segChain(bp);if(!chained){if(one){S._chain=false;reset();tipUpd()}if(wasDraw&&!seg){S.h=0;S.hUser=false;S.xsel=[];S.xs=[];S.xmode=null}}}}
+ try{build0()}finally{if(seg&&bp&&n0!==net.segs.size+'|'+net.nodes.size+'|'+city.money)chained=S.dualC&&S._chain&&S.A?(segUpd(),true):segChain(bp);if(!chained){if(one){S._chain=false;reset();tipUpd()}if(wasDraw&&!seg){S.h=0;S.hUser=false;S.xsel=[];S.xs=[];S.xmode=null}}}}
 /* 这一段修好了：起点挪到这段的终点，高度不变，接着修下一段 */
 function segChain(bp){let best=null,bd=4;for(const nd of net.nodes.values()){const d=Math.hypot(nd.x-bp.x,nd.z-bp.z);if(d<bd&&Math.abs(nodeH(nd.id)-bp.h)<2.5){bd=d;best=nd}}if(!best)return false;
  reset();S.A={node:best.id,x:best.x,z:best.z};S.dir=endDir(S.A);S._chain=true;S.A3=S.B3=null;S.xsel=[];S.xs=[];S.xmode=null;upd();frame();segUpd();tipUpd();toast('这段修好了：接着点下一个点；高度不变就是平的桥。修完点「✓ 完成」');return true}
