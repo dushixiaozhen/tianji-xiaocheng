@@ -1473,7 +1473,7 @@ class Traffic{
    if(last&&v.s>=v.path[v.i].end-(v.type==='bus'?0.5:4)){if(this.arrive(v)!=='keep')gone.add(v);continue}
    if(v.wait>45&&v.type!=='bus'&&v.type!=='svc'){this.st.gaveUp++;gone.add(v);continue}
    if(v.s>=L&&!last){const node=net.nodes.get(p.to);if(node&&node.stop&&!v.emg&&v.stopK!==p.to+'|'+v.i){v.s=L;continue}if(node&&node.segs.size>=3&&!this.rampNode(p.to)){const nx2=v.path[v.i+1],tt=nx2?this.turnType(p.seg,p.to,nx2.seg):'S';if(!v.emg&&this.isBusy(p.to,p.seg,tt)){v.s=L;continue}if(nx2){const k=p.to+'|'+p.seg,o=this.tc.get(k)||this.tc.set(k,{L:0,S:0,R:0}).get(k);o[tt]++}this.busy.set(p.to+'|'+p.seg,this.t+(node.light?0.22:0.36)/Math.max(1,lanesDir(s.type)));if(!node.light&&tt!=='R')this.busy.set(p.to,this.t+(node.segs.size>=4?0.22:0.154))}
-    v.plof=v.lof;v.s-=L;v.i++;if(v.kind==='garb'||v.kind==='hearse')this.collect(v.path[v.i].seg,v);const ns=net.segs.get(v.path[v.i].seg);v.lane=v.nl??this.laneFor(v,v.i);v.nl=v.i+1<v.path.length?this.laneFor(v,v.i+1):undefined;if(ns){ns.cond=Math.max(0,(ns.cond??100)-(RT[ns.type].hw?0.004:0.012)*(v.type==='truck'?3:1));if(v.kind==='road'){ns.snow=0;if((ns.cond??100)<70)ns.cond=Math.min(100,(ns.cond??100)+10)}if(ns.toll)this.st.toll=(this.st.toll||0)+1}}
+    v.plof=v.lof;v.s-=L;v.i++;if(v.kind==='garb'||v.kind==='hearse')this.collect(v.path[v.i].seg,v);const ns=net.segs.get(v.path[v.i].seg);v.lane=v.nl??this.laneFor(v,v.i);if(v._jg&&v._jg.fz&&v._jg.i===v.i-1&&v._jg.path===v.path&&!v.bay)v.lof=v._jg.ob;v.nl=v.i+1<v.path.length?this.laneFor(v,v.i+1):undefined;if(ns){ns.cond=Math.max(0,(ns.cond??100)-(RT[ns.type].hw?0.004:0.012)*(v.type==='truck'?3:1));if(v.kind==='road'){ns.snow=0;if((ns.cond??100)<70)ns.cond=Math.min(100,(ns.cond??100)+10)}if(ns.toll)this.st.toll=(this.st.toll||0)+1}}
    if(!last&&L-v.s<30){const ak=p.to+'|'+p.seg;aq.set(ak,(aq.get(ak)||0)+1)}
    if(!last&&!v.bay&&v.v<1.5){const k=p.to+'|'+p.seg,o=jq.get(k)||jq.set(k,{node:p.to,seg:p.seg,n:0,d:0}).get(k);o.n++;o.d=Math.max(o.d,L-v.s)}
    if(v.v<0.6&&!last&&L-v.s<25){const n=p.to;nq.set(n,(nq.get(n)||0)+1)}
@@ -1523,12 +1523,21 @@ class Traffic{
  /* 路口半径：三条路以上相交的路口，车在路口外停、在路口里沿弧线转弯 */
  jrOf(id){if(!this._jr||this._jrV!==this.arc){this._jr=new Map();this._jrV=this.arc}let r=this._jr.get(id);if(r!=null)return r;const nd=this.city.net.nodes.get(id);r=0;if(nd&&nd.segs.size>=3)for(const sid of nd.segs){const g=this.city.net.segs.get(sid);if(g)r=Math.max(r,RT[g.type].w/2+(RT[g.type].side?1.5:0.5))}this._jr.set(id,r);return r}
  lanePt(pp,a,sd,off){const s=clamp(pp.dir===1?sd:a.len-sd,0,a.len),q=a.at(s),fx=q.tx*pp.dir,fz=q.tz*pp.dir;return{x:q.x-fz*off,z:q.z+fx*off,fx,fz}}
+/* 路口转弯的弧线：一个弯从进到出用同一条线（进弯时定下来，中途不再重算，车不会先往里歪再往外甩）；
+    右转弯半径至少 5.5 米，从停止线前一点就顺着拐，不在路角原地打钩 */
+ jGeo(v,i,old){const c=v._jg;if(c&&c.i===i&&c.path===v.path&&c.arc===this.arc&&(c.fz||old))return c;
+  const p=v.path[i],nx=v.path[i+1];if(!p||!nx)return null;const a=this.arc.get(p.seg),b=this.arc.get(nx.seg);if(!a||!b)return null;const jr=this.jrOf(p.to);if(jr<=0.5)return null;
+  const oa=old?(v.plof??laneOff(a.type,v.lane)):(v.lof??laneOff(a.type,v.lane)),lb=old?v.lane:(v.nl??Math.min(v.lane,lanesDir(b.type)-1)),ob=laneOff(b.type,lb);
+  let r=jr,rn=jr;if(this.turnType(p.seg,p.to,nx.seg)==='R'){r=Math.max(r,Math.abs(oa)+5.5);rn=Math.max(rn,Math.abs(ob)+5.5)}r=Math.min(r,a.len/2);rn=Math.min(rn,b.len/2);if(r<0.5||rn<0.5)return null;
+  const P0=this.lanePt(p,a,a.len-r,oa),P2=this.lanePt(nx,b,rn,ob),dx=P2.x-P0.x,dz=P2.z-P0.z,den=P0.fx*P2.fz-P0.fz*P2.fx;let C={x:(P0.x+P2.x)/2,z:(P0.z+P2.z)/2};
+  if(Math.abs(den)>0.15){const u=(dx*P2.fz-dz*P2.fx)/den,d=Math.hypot(dx,dz);if(u>0&&u<d*1.5)C={x:P0.x+P0.fx*u,z:P0.z+P0.fz*u}}
+  return v._jg={i,path:v.path,arc:this.arc,r,rn,ob,P0,P2,C,fz:old?1:0}}
  pos(v){const p=v.path[v.i],a=this.arc.get(p.seg);if(!a)return null;
   {let P0=null,P2=null,t=0;const L=a.len,nx=v.path[v.i+1],pv=v.i>0?v.path[v.i-1]:null;
-   if(nx&&L-v.s<this.jrOf(p.to)){const b=this.arc.get(nx.seg);if(b){const r=Math.min(this.jrOf(p.to),L/2),rn=Math.min(this.jrOf(p.to),b.len/2);if(r>0.5&&L-v.s<r){P0=this.lanePt(p,a,L-r,v.lof??laneOff(a.type,v.lane));P2=this.lanePt(nx,b,rn,laneOff(b.type,v.nl??Math.min(v.lane,lanesDir(b.type)-1)));t=(r-(L-v.s))/(r+rn)}}}
-   else if(pv&&v.s<this.jrOf(pv.to)){const b=this.arc.get(pv.seg);if(b){const r=Math.min(this.jrOf(pv.to),L/2),rp=Math.min(this.jrOf(pv.to),b.len/2);if(r>0.5&&v.s<r){P0=this.lanePt(pv,b,b.len-rp,v.plof??v.lof??0);P2=this.lanePt(p,a,r,v.lof??laneOff(a.type,v.lane));t=(rp+v.s)/(rp+r)}}}
-   if(P0&&P2){const dx=P2.x-P0.x,dz=P2.z-P0.z,den=P0.fx*P2.fz-P0.fz*P2.fx;let C={x:(P0.x+P2.x)/2,z:(P0.z+P2.z)/2};
-    if(Math.abs(den)>0.15){const u=(dx*P2.fz-dz*P2.fx)/den,d=Math.hypot(dx,dz);if(u>0&&u<d*1.5)C={x:P0.x+P0.fx*u,z:P0.z+P0.fz*u}}
+   const jr=nx?this.jrOf(p.to):0;let g=null;
+   if(nx&&jr>0.5&&L-v.s<jr+9&&(g=this.jGeo(v,v.i,false))&&L-v.s<g.r){g.fz=1;P0=g.P0;P2=g.P2;t=(g.r-(L-v.s))/(g.r+g.rn)}
+   else if(pv&&this.jrOf(pv.to)>0.5&&(g=this.jGeo(v,v.i-1,true))&&v.s<g.rn){P0=g.P0;P2=g.P2;t=(g.r+v.s)/(g.r+g.rn)}
+   if(P0&&P2){const C=g.C;
     t=clamp(t,0,1);const w=1-t,x=w*w*P0.x+2*w*t*C.x+t*t*P2.x,z=w*w*P0.z+2*w*t*C.z+t*t*P2.z,tx=2*w*(C.x-P0.x)+2*t*(P2.x-C.x),tz=2*w*(C.z-P0.z)+2*t*(P2.z-C.z);
     return{x,z,ang:Math.hypot(tx,tz)>1e-6?Math.atan2(tx,tz):Math.atan2(P0.fx,P0.fz),seg:p.seg,u:a.len?clamp(p.dir===1?v.s:a.len-v.s,0,a.len)/a.len:0}}}const s=clamp(p.dir===1?v.s:a.len-v.s,0,a.len),q=a.at(s),fx=q.tx*p.dir,fz=q.tz*p.dir,o=v.lof??laneOff(a.type,v.lane);
   return{x:q.x-fz*o,z:q.z+fx*o,ang:Math.atan2(fx,fz),seg:p.seg,u:a.len?s/a.len:0}}
