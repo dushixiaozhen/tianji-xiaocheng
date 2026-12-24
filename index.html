@@ -483,7 +483,7 @@ function accelList(){const out=[];
  for(const nd of net.nodes.values()){if(nd.segs.size!==3&&!(nd.segs.size===4&&net.mergeNode(nd.id)))continue;for(const rid of nd.segs){const R=net.segs.get(rid);if(!R||RT[R.type].ped)continue;const W=net.rampEnd(rid,nd.id);if(!W)continue;{let tw=0;for(const id of nd.segs)if(id!==rid)tw=Math.max(tw,RT[net.segs.get(id).type].w);if(Math.abs(W)<tw/2-0.01)continue}const merge=R.b===nd.id,dR=net.outDir(rid,nd.id);
    let T=null,best=0.6;for(const id of nd.segs){if(id===rid)continue;const d=net.outDir(id,nd.id),c=-(d.x*dR.x+d.z*dR.z);if(c>best){best=c;T=net.segs.get(id)}}if(!T)continue;const TT=RT[T.type],S=offS(sampler(net.curveOf(T),T.len),T),L=S.L,fromA=T.a===nd.id;
    /* 方向：沿主路行驶方向的右边为正；匝道在哪边由 rampEnd 的正负决定 */const travelPlus=merge?fromA:!fromA,q0=S.at(fromA?0:L),sg=RT[R.type].oneway?(W>0?1:-1)*(travelPlus?1:-1):((-q0.tz)*dR.x+q0.tx*dR.z>=0?1:-1),lw=RT[R.type].oneway?Math.min(8.5,RT[R.type].w):RT[R.type].w,far=net.nodes.get(fromA?T.b:T.a),farJ=far&&[...far.segs].filter(id=>{const g=net.segs.get(id);return g&&g.type!=='ramp'}).length>=3;let La=Math.min(L*0.9,TT.hw?150:65);if(farJ)La=Math.min(La,L-28);if(La<12)continue;out.push({nd,R,T,TT,S,L,fromA,sg,lw,La,W,merge})}}return out}
-function buildRoads(){nCap=0;nPier=0;
+function buildRoads(){nCap=0;nPier=0;for(const g of net.segs.values())delete g._rp;
  let B={};for(const k in mats)B[k]=new GB();const B0=B,BH={};for(const k in mats)BH[k]=new GB();let pc=0;const rad=new Map(),corn=new Map();const addC=(id,q,dx,dz,hw,sd)=>{const n={x:-dz,z:dx};let c=corn.get(id);if(!c)corn.set(id,c={a:[],s:[],arms:[]});c.arms.push({x:q.x,z:q.z,dx,dz,hw,sd});c.a.push([q.x+n.x*hw,q.z+n.z*hw],[q.x-n.x*hw,q.z-n.z*hw]);c.s.push([q.x+n.x*(hw+sd),q.z+n.z*(hw+sd)],[q.x-n.x*(hw+sd),q.z-n.z*(hw+sd)])};
  for(const nd of net.nodes.values())rad.set(nd.id,nodeRadius(nd));
  const ACC=accelList(),accCut=new Map();for(const A of ACC){const tid=A.T.id;(accCut.get(tid)||accCut.set(tid,[]).get(tid)).push(A)}
@@ -523,14 +523,18 @@ function buildRoads(){nCap=0;nPier=0;
   else if(!(lv>0))continue;
   const P=S.P,tw=hw+T.side;let lastP=-99;
   if(lv>0){const ped=!!T.ped,dk=ped?0.6:1.0,gd=ped?0.5:1.2,par=ped?1.1:1.2;let lastQ=-99;
-   for(let k=1;k<P.length;k++){const ya=segY(s,S.S[k-1]),yb=segY(s,S.S[k]);if(ya<0.8&&yb<0.8)continue;
-    wall2(B.conc,P[k-1],P[k],tw,ya+(ped?0.3:par),yb+(ped?0.3:par),ya-dk,yb-dk);wall2(B.conc,P[k-1],P[k],-tw,ya+(ped?0.3:par),yb+(ped?0.3:par),ya-dk,yb-dk);
+   /* 高架上匝道和主路接在一起的地方：两边挨着的那一侧不立护栏（不然护栏横在路中间、把出口堵住） */const efP=net.edgeOff(s);let WP=0;if(efP)for(let d=0;d<=L;d+=3)WP=Math.max(WP,Math.abs(efP(d)));const cutsP=accCut.get(s.id)||[];
+   const adjP=new Set();for(const n of[s.a,s.b]){const nd=net.nodes.get(n);if(nd&&nd.segs.size>=3)for(const id of nd.segs)if(id!==s.id)adjP.add(id)}const nbP=[];if(s.bb)for(const c of net.segs.values()){if(c===s||!c.poly||!c.bb||RT[c.type].ped)continue;if(c.bb.x1<s.bb.x0-4||c.bb.x0>s.bb.x1+4||c.bb.z1<s.bb.z0-4||c.bb.z0>s.bb.z1+4)continue;nbP.push(c)}
+   /* 护栏落在别的桥面上（匝道和主路叠在一起、或者从别的桥面底下穿过去）就不立，不然护栏会横在路面上 */const inDeck=(x,z,yp)=>{for(const c of nbP){if(!c._rp){try{const Sc=offS(sampler(net.curveOf(c),c.len),c);c._rp=Sc.P.map(q=>({x:q.x,z:q.z}));c._rs=Sc.S.slice()}catch(e){c._rp=c.poly;c._rs=null}}const adj=adjP.has(c.id),r=SIM.distPoly({x,z},c._rp);if(r.d>=RT[c.type].w/2+(adj?1.3:-0.2))continue;if(adj)return true;let yc=0;if(c._rs&&(c.lv>0||hasG(c))){const a=c._rs[r.i]||0,b=c._rs[Math.min(r.i+1,c._rs.length-1)]||a;yc=segY(c,a+(b-a)*(r.f||0))}if(Math.abs(yc-yp)<1.8)return true}return false};
+   const noPar=(e,sv,k)=>{if(k&&nbP.length){const a=P[k-1],b=P[k],mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,tx=(a.tx+b.tx)/2,tz=(a.tz+b.tz)/2;if(inDeck(mx-tz*e*tw,mz+tx*e*tw,segY(s,sv)))return true}if(efP){const o=efP(sv);if(o*e<0&&Math.abs(o)>WP*0.35)return true}for(const A of cutsP){if(Math.sign(A.sg)!==e)continue;const c0=A.fromA?0:A.L-A.La,c1=A.fromA?A.La:A.L;if(sv>=c0-1&&sv<=c1+1)return true}return false};
+   for(let k=1;k<P.length;k++){const ya=segY(s,S.S[k-1]),yb=segY(s,S.S[k]);if(ya<0.8&&yb<0.8)continue;const svm=(S.S[k-1]+S.S[k])/2,npR=noPar(1,svm,k),npL=noPar(-1,svm,k);
+    if(!npR)wall2(B.conc,P[k-1],P[k],tw,ya+(ped?0.3:par),yb+(ped?0.3:par),ya-dk,yb-dk);if(!npL)wall2(B.conc,P[k-1],P[k],-tw,ya+(ped?0.3:par),yb+(ped?0.3:par),ya-dk,yb-dk);
     /* 桥面底板和下面的纵梁：从桥下能看到桥的厚度 */
     soff(B.conc,P[k-1],P[k],tw,ya-dk,yb-dk);
     if(ya>2.5&&yb>2.5){const gs=T.w>=14?[-hw*0.6,0,hw*0.6]:[-hw*0.45,hw*0.45];for(const o of gs){wall2(B.beam,P[k-1],P[k],o-0.35,ya-dk,yb-dk,ya-dk-gd,yb-dk-gd);wall2(B.beam,P[k-1],P[k],o+0.35,ya-dk,yb-dk,ya-dk-gd,yb-dk-gd);soff(B.beam,P[k-1],P[k],0.35,ya-dk-gd,yb-dk-gd,o)}}
     /* 栏杆：人行天桥用钢栏杆，车行高架是混凝土护栏加扶手 */
     if(ped){for(const o of[tw-0.08,-tw+0.08]){wall2(B.rail,P[k-1],P[k],o,ya+1.15,yb+1.15,ya+1.0,yb+1.0)}if(S.S[k]-lastQ>2.2){lastQ=S.S[k];for(const o of[tw-0.08,-tw+0.08])post(B.rail,P[k],o,yb,yb+1.15)}}
-    else for(const o of[tw-0.2,-tw+0.2])wall2(B.rail,P[k-1],P[k],o,ya+par+0.45,yb+par+0.45,ya+par+0.3,yb+par+0.3);
+    else for(const o of[tw-0.2,-tw+0.2]){if(o>0?npR:npL)continue;wall2(B.rail,P[k-1],P[k],o,ya+par+0.45,yb+par+0.45,ya+par+0.3,yb+par+0.3)}
     /* 桥墩：盖梁 + 圆柱（宽路两根，窄路一根） */
     if(yb>3.5&&S.S[k]-lastP>(ped?22:28)&&nPier<1500&&!pierBlocked(P[k],s,tw)){lastP=S.S[k];const q=P[k],gh=Math.max(-1.2,height(q.x,q.z)),ang=Math.atan2(q.tx,q.tz),top=yb-dk-gd,nx=-q.tz,nz=q.tx;
      if(!ped&&top-gh>3){qt.setFromAxisAngle(UP,ang);m4.compose(pv3.set(q.x,top,q.z),qt,sv3.set(2*tw+0.6,1.4,2.2));capM.setMatrixAt(nCap++,m4)}
@@ -549,6 +553,7 @@ function buildRoads(){nCap=0;nPier=0;
    vband(TT.hw?B.hasph:B.asph,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw-0.3,hw+lw*k]:[-hw-lw*k,-hw+0.3]},yAt(Y.asph+0.01),2);
    if(sd)vband(B.side,S,a0,a1,sv=>{const k=f(sv);return sg>0?[hw+lw*k,hw+lw*k+sd]:[-hw-lw*k-sd,-hw-lw*k]},yAt(Y.side+0.01),2);
    if(TT.hw||TT.lanes>=4||TT.oneway)vband(B.white,S,a0,a1,sv=>{const o=hw-0.5+lw*f(sv);return sg>0?[o-0.08,o+0.08]:[-o-0.08,-o+0.08]},yAt(Y.mark+0.012),2);
+   /* 高架上的加速/减速车道：外侧补上护栏，跟桥一样 */if(T.lv>0){for(let sv=a0;sv<a1-0.01;sv+=2){const sb=Math.min(a1,sv+2),qa=S.at(sv),qb=S.at(sb),ya=segY(T,sv),yb=segY(T,sb);if(ya<0.8&&yb<0.8)continue;const o=sg*(hw+lw*f((sv+sb)/2)+sd);wall2(B.conc,qa,qb,o,ya+1.2,yb+1.2,ya-1.0,yb-1.0);wall2(B.rail,qa,qb,o-sg*0.2,ya+1.65,yb+1.65,ya+1.5,yb+1.5)}}
    /* 车道分隔虚线（只在平行段），分岔处一小段实线 */const par0=fromA?4:L-La*(1-tp),par1=fromA?La*(1-tp):L-4;dashed(B.white,S,par0,par1,sg*(hw),0.15,3,4,yAt(Y.mark+0.01));if(RT[R.type].oneway)strip(B.white,S,fromA?0:L-6,fromA?6:L,sg*(hw+lw*0.5),0.12,yAt(Y.mark+0.01),3)}}
  /* 车道数变化：两段不同宽的路顺着接上时，在窄的那段上做一段平滑渐变，不再一下子宽一下子窄 */
  for(const nd of net.nodes.values()){if(nd.segs.size!==2)continue;const[i1,i2]=[...nd.segs],g1=net.segs.get(i1),g2=net.segs.get(i2);if(!g1||!g2||g1.lv===-1||g2.lv===-1)continue;const d1=net.outDir(i1,nd.id),d2=net.outDir(i2,nd.id);if(d1.x*d2.x+d1.z*d2.z>-0.82)continue;const w1=RT[g1.type].w,w2=RT[g2.type].w;if(Math.abs(w1-w2)<0.5)continue;
