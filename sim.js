@@ -338,7 +338,7 @@ class Net{
    // 主路西行左转进支路：过了路口右出，绕 270° 的圈，接上南行
    ramp(arc(-lc,-lc,LR,Math.PI/2,2*Math.PI,6),0);
    // 支路左转上主路西行：飞越匝道跨过主路和南行车道
-   ramp(bspl([[o,H6],[o,0],[-25*sc,-32*sc],[-H1,-o],[-F,-o]]),18,3);
+   /* 落地那一段走在主路西行车道外侧（不压在路面上），落到地面后再顺着路边并进去 */{const dw=RT[cA].w/2+RT.ramp.w/2+0.5;const Q=[-H1,-o-dw],FL=bspl([[o,H6],[o,0],[-25*sc,-32*sc],Q,[-F,-o-dw],[-E,-o]]);H[kk(FL[2][2])]=4;ramp(FL.slice(0,3),16,3);ramp(FL.slice(3),0,2)}
    return{P,H,ext:[S,S],stubs:[[[-S,0],[-1,0],tA],[[S,0],[1,0],tA],[[0,S],[0,1],tB]],lights:[]}}
   if(kind==='clover'){/* 双向路拆成两条单向车道；右转走外侧匝道（不等灯），左转先直行过桥再右出进“叶子”绕 270°；直行上下两层互不干扰 */
    const K={small:'one',main:'one',busr:'one',bike:'one',gravel:'one',avenue:'one',tramr:'one',big:'one3',exp:'one4'},cA=K[tA]||'one',cB=K[tB]||'one',w2=Math.max(RT[cA].w,RT[cB].w)/2+2.5;
@@ -573,11 +573,11 @@ class Net{
   if(mode==='clover'){const g=15;let done=false;
    for(let R=sc*(sp>=70?42:34);R>=18&&!done;R-=4){const rs=[];let ok=true;
     for(let q=0;q<4&&ok;q++){if(onlyQ>=0&&q!==onlyQ)continue;const X=q,Y=(q+1)%4,dX=arms[X].d,dY=arms[Y].d;let phi=Math.atan2(dY.z,dY.x)-Math.atan2(dX.z,dX.x);while(phi<=0)phi+=2*Math.PI;if(phi>Math.PI*0.95){ok=false;break}
-     const bis=nz({x:dX.x+dY.x,z:dX.z+dY.z}),C={x:N.x+bis.x*R/Math.sin(phi/2),z:N.z+bis.z*R/Math.sin(phi/2)},sT=R/Math.tan(phi/2);
-     if(sT>arms[X].L-20||sT>arms[Y].L-20){ok=false;break}
-     const TX={x:N.x+dX.x*sT,z:N.z+dX.z*sT},TY={x:N.x+dY.x*sT,z:N.z+dY.z*sT};let p0=Math.atan2(TX.z-C.z,TX.x-C.x),sw=Math.atan2(TY.z-C.z,TY.x-C.x)-p0;while(sw<=0)sw+=2*Math.PI;
+     /* 叶子圆圈贴着主路的路边走（不是贴着路中线），这样圈不会压进桥面；两头再顺着路边并进去 */const oX=RT[arms[X].g.type].w/2+RT.ramp.w/2+0.3,oY=RT[arms[Y].g.type].w/2+RT.ramp.w/2+0.3,sn=Math.sin(phi),cs=Math.cos(phi),uu=(R+oY)/sn,vv=(R+oX)/sn,C={x:N.x+dX.x*uu+dY.x*vv,z:N.z+dX.z*uu+dY.z*vv},sX=uu+vv*cs,sY=vv+uu*cs,sT=Math.max(sX,sY);
+     if(sX>arms[X].L-20||sY>arms[Y].L-20){ok=false;break}
+     const nX=nz({x:dY.x-cs*dX.x,z:dY.z-cs*dX.z}),nY=nz({x:dX.x-cs*dY.x,z:dX.z-cs*dY.z}),TX={x:N.x+dX.x*sX+nX.x*oX,z:N.z+dX.z*sX+nX.z*oX},TY={x:N.x+dY.x*sY+nY.x*oY,z:N.z+dY.z*sY+nY.z*oY};let p0=Math.atan2(TX.z-C.z,TX.x-C.x),sw=Math.atan2(TY.z-C.z,TY.x-C.x)-p0;while(sw<=0)sw+=2*Math.PI;
      const k=Math.ceil(sw/(Math.PI/4)),loop=[];for(let j=0;j<k;j++){const u0=p0+sw*j/k,u1=p0+sw*(j+1)/k,um=(u0+u1)/2,f=1/Math.cos((u1-u0)/2);loop.push([{x:C.x+R*Math.cos(u0),z:C.z+R*Math.sin(u0)},{x:C.x+R*f*Math.cos(um),z:C.z+R*f*Math.sin(um)},{x:C.x+R*Math.cos(u1),z:C.z+R*Math.sin(u1)}])}
-     const ax=at(X,sT),ay=at(Y,sT);if(!ax||!ay){ok=false;break}loop[0][0]={x:ax.x,z:ax.z};loop[k-1][2]={x:ay.x,z:ay.z};if(kind!=='rturn')rs.push({c:loop,x:[X,sT],y:[Y,sT],loop:1});
+     const ax=at(X,sX),ay=at(Y,sY);if(!ax||!ay){ok=false;break}loop[0][0]={x:ax.x,z:ax.z};loop[k-1][2]={x:ay.x,z:ay.z};if(kind!=='rturn')rs.push({c:loop,x:[X,sX],y:[Y,sY],loop:1});
      if(kind==='lturn')continue;
      /* 外侧右转匝道：从 Y 路进来的方向向右分出去，绕过叶子外面，再从右边并进 X 路 */
      let got=null;const Lm=Math.min(arms[X].L,arms[Y].L)-8,dl=30*Math.PI/180,rot=(v,a)=>({x:v.x*Math.cos(a)-v.z*Math.sin(a),z:v.x*Math.sin(a)+v.z*Math.cos(a)});
