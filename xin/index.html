@@ -14,11 +14,12 @@ button:focus-visible{outline:2px solid #fff}
 #top{right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
 #act{left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));display:none}
 #act .go{background:#2f9e5b;min-width:92px}#act .go:disabled{background:#6b3b3b;color:#d9b5b5}
-#tip{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:min(430px,calc(100vw - 210px));background:rgba(28,33,39,.86);padding:9px 13px;border-radius:12px;pointer-events:none}
+#tip{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));max-width:min(430px,calc(100vw - 310px));background:rgba(28,33,39,.86);padding:9px 13px;border-radius:12px;pointer-events:none}
+@media(max-width:640px){#tip{top:calc(70px + env(safe-area-inset-top));max-width:calc(100vw - 20px)}}
 #tip.bad{background:rgba(150,38,32,.93)}
 </style></head><body>
 <div id="tip" role="status"></div>
-<div id="top" class="bar"><button id="undo">撤销</button><button id="demo">看示例</button><button id="clr">清空</button></div>
+<div id="top" class="bar"><button id="back">返回游戏</button><button id="undo">撤销</button><button id="demo">看示例</button><button id="clr">清空</button></div>
 <div id="act" class="bar"><button id="slA">起点换车道</button><button id="slB">终点换车道</button><button id="no">取消</button><button id="ok" class="go">修</button></div>
 <div id="bot" class="bar"><button data-m="view">浏览</button><i></i><button data-n="1">一车道</button><button data-n="2">两车道</button><button data-n="3">三车道</button><button data-n="4">四车道</button><i></i><button data-m="line">直线</button><button data-m="curve">曲线</button><button data-m="free">自由曲线</button><i></i><button data-m="up">升级</button><button data-m="del">拆除</button><i></i><button id="sn" class="on">吸附</button></div>
 <script>window.__need=1</script>
@@ -109,6 +110,7 @@ $('#bot').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 const cyc=(L,c)=>L[(L.indexOf(c)+1)%L.length];$('#slA').onclick=()=>{slA=cyc(plan.slotsA,plan.sa);upd()};$('#slB').onclick=()=>{slB=cyc(plan.slotsB,plan.sb);upd()};
 $('#no').onclick=drop;$('#ok').onclick=()=>{if(!plan||!plan.ok)return;push();const s=net.commit(plan),toRoad=plan.FB;done();S=toRoad?null:{kind:'node',id:s.b};E=C=null;slA=slB=null;upd();tip(toRoad?'修好了，已经接上':'修好了。接着点下一个终点；不接了就点「取消」')};
 $('#undo').onclick=()=>{if(S){drop();return}if(!hist.length)return;net.load(hist.pop());tr.cars=[];done();upd()};
+$('#back').onclick=()=>{location.href='../'+(/[?&]app=1/.test(location.search)?'?app=1':'')};
 $('#clr').onclick=()=>{if(!net.segs.size)return;push();net.load('{"id":1,"n":[],"s":[]}');tr.cars=[];done();drop();tip('清空了。点「撤销」可以找回来')};
 function demo(){const F=(x,z)=>({kind:'free',x,z});net.load('{"id":1,"n":[],"s":[]}');const a=net.commit(net.plan({A:F(-170,0),B:F(-20,0),n:4,mode:'line'}));net.commit(net.plan({A:{kind:'node',id:a.b},B:F(190,0),n:2,mode:'line'}));net.commit(net.plan({A:{kind:'node',id:a.b},B:F(150,75),n:2,mode:'free'}))}
 $('#demo').onclick=()=>{if(net.segs.size)push();demo();tr.cars=[];cm.x=0;cm.z=20;cm.d=230;cm.yaw=0;setCam();done();drop();tip('这是示例：四车道分成两条直行、两条右转。点「清空」自己修一遍')};
