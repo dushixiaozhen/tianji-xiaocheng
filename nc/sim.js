@@ -942,7 +942,7 @@ class City{
   const c=Math.cos(b.ang),s=Math.sin(b.ang),f={x:b.x-0.5*b.D*s,z:b.z-0.5*b.D*c},ns=this.nearSeg(f,4,true);if(!ns)return false;b.seg=ns.s.id;return true}
  connect(){const net=this.net,ents=net.entNodes(),conn=new Set();this.entComp=new Map();
   for(const e of ents){if([...this.entComp.values()].some(S=>S.has([...e.segs][0])))continue;const seen=new Set([e.id]),st=[e.id],comp=new Set();while(st.length){const id=st.pop();for(const sid of net.nodes.get(id).segs){if(RT[net.segs.get(sid).type].ped)continue;comp.add(sid);conn.add(sid);const g=net.segs.get(sid),o=g.a===id?g.b:g.a;if(!seen.has(o)){seen.add(o);st.push(o)}}}this.entComp.set(e.id,comp)}
-  this.conn=conn;/* 火车站、货运火车站：轨道有没有连到地图边上的铁路出口 */{const ex=net.railExt&&net.railExt();for(const v of this.svc.values())if(v.type==='cargost'||v.type==='train')v.railOut=ex?(this.railLeg(v,{x:ex.x,z:ex.z},false)?1:0):0}for(const b of this.bld.values())b.conn=conn.has(b.seg)?1:0;for(const b of this.svc.values())b.conn=conn.has(b.seg)&&!b.off?1:0}/* 关掉的设施：跟断了路一样不干活 */
+  this.conn=conn;/* 火车站、货运火车站：轨道有没有连到地图边上的铁路出口 */{const ex=net.railExt&&net.railExt();for(const v of this.svc.values())if(v.type==='cargost'||v.type==='train')v.railOut=ex?(this.railLeg(v,{x:ex.x,z:ex.z},false)?1:0):0}for(const b of this.bld.values())b.conn=conn.has(b.seg)?1:0;for(const b of this.svc.values())b.conn=(conn.has(b.seg)||b.crest!=null)&&!b.off?1:0}/* 关掉的设施：跟断了路一样不干活 */
  trimOf(nd){let m=0;for(const id of nd.segs)m=Math.max(m,segHalf(this.seg(id)));return m+3}
  /* 沿路生成分区格子；道路变化后调用，旧分区按位置继承 */
  regen(){const net=this.net,old=new Map(),gk=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
