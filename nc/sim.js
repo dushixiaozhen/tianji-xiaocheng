@@ -1242,9 +1242,9 @@ class City{
   /* 大坝：量一下坝两边的水位差（上游比下游高多少） */
   for(const v of this.svc.values())if(v.type==='dam'&&v.a&&v.crest==null){const dx=v.b.x-v.a.x,dz=v.b.z-v.a.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L;let s1=-1e9,s2=-1e9;for(const f of[0.3,0.5,0.7]){const mx=v.a.x+dx*f,mz=v.a.z+dz*f;const a1=W.idx(mx+nx*30,mz+nz*30),a2=W.idx(mx-nx*30,mz-nz*30);if(a1>=0&&W.D[a1]>0.2)s1=Math.max(s1,W.G[a1]+W.D[a1]);if(a2>=0&&W.D[a2]>0.2)s2=Math.max(s2,W.G[a2]+W.D[a2])}v.head=s1>-1e8&&s2>-1e8?+Math.abs(s1-s2).toFixed(2):0}
   /* 污水排放口：排出的污水跟着水流往下游漂；净水厂排的是干净水 */
-  for(const v of this.svc.values()){if(!v.conn)continue;if(v.type==='sewer'||v.type==='wtreat'){const k=W.wetNear(v.x,v.z,60);if(k<0){v.dry=1;continue}v.dry=0;const u=Math.min(1,(this.st.swU||0)/Math.max(1,this.st.swS||1));W.D[k]+=0.01*sec;if(v.type==='sewer')W.P[k]=Math.min(5,W.P[k]+0.25*u*sec)}}
+  for(const v of this.svc.values()){if(!v.conn)continue;if(v.type==='sewer'||v.type==='wtreat'){const k=W.wetNear(v.x,v.z,GEN?150:60);if(k<0){v.dry=1;continue}v.dry=0;const u=Math.min(1,(this.st.swU||0)/Math.max(1,this.st.swS||1));W.D[k]+=0.01*sec;if(v.type==='sewer')W.P[k]=Math.min(5,W.P[k]+0.25*u*sec)}}
   /* 水泵：抽上来的水被污染了，全城的水都脏（会有人生病） */
-  let poll=false;for(const v of this.svc.values())if((v.type==='pump'||(SV[v.type]&&SV[v.type].water&&!SV[v.type].inland))&&v.conn){const k=W.wetNear(v.x,v.z,60);v.dry=k<0?1:0;if(k>=0&&W.pol(W.cx(k%WN),W.cx(Math.floor(k/WN)),40)>0.12){poll=true;v.dirty=1}else v.dirty=0}this.wpoll=poll;
+  let poll=false;for(const v of this.svc.values())if((v.type==='pump'||(SV[v.type]&&SV[v.type].water&&!SV[v.type].inland))&&v.conn){const k=W.wetNear(v.x,v.z,GEN?150:60);v.dry=k<0?1:0;if(k>=0&&W.pol(W.cx(k%WN),W.cx(Math.floor(k/WN)),40)>0.12){poll=true;v.dirty=1}else v.dirty=0}this.wpoll=poll;
   /* 被水淹的房子：不能住人上班；淹太久（30 天）就废弃。海啸冲到 1.5 米以上直接冲毁 */
   for(const b of this.bld.values()){const d=W.depth(b.x,b.z);if(d>0.35){if(!b.flood){b.flood=1;b.floodD=this.day;this.chirp&&Math.random()<0.2&&this.chirp('家里进水了，一楼全泡了……')}if(this.tsu&&d>1.5&&!b.ab){this.lose('disaster',b);b.ab=1;b.ruin=1;b.fire=0;b.abD=this.day-45}else if(this.day-b.floodD>30&&!b.ab){this.lose('disaster',b);b.ab=1;b.bad=60}}else if(b.flood){b.flood=0}}}
  /* 灾害：地震、龙卷风、洪水 */
@@ -1274,7 +1274,7 @@ class City{
   const pp=rectPts(b);for(let k=0;k<pp.length;k++){const pt=pp[k];if(!this.net.inBounds(pt)){R.reason='超出可建区域';return R}if(!needWater(T)&&lowWet(pt.x,pt.z)){R.reason='不能建在水上';return R}if(!this.roadClear(pt,0.3)){R.reason='和道路重叠';return R}}
   if(!this.footOK(b)){R.reason=!needWater(T)&&pp.some(pt=>steepAt(pt.x,pt.z))?'这里地太陡了：往平一点的地方挪一挪':'离路太近或压到路了：往旁边挪一点';return R}
   for(const o of this.svc.values())if(o.id!==this.relocId&&rectHit(o,b)){R.reason='和其他设施重叠';return R}
-  if(needWater(T)){let w=false;const cc=Math.cos(b.ang),ss=Math.sin(b.ang);for(let k=-1;k<=6&&!w;k++)for(const u of[-0.5,0,0.5]){const v=0.5+k*6/D;if(lowWet(b.x+u*W*cc+v*D*ss,b.z-u*W*ss+v*D*cc,-0.6)){w=true;break}}if(!w){R.reason='离水太远：'+T.n+'要建在河边或海边的路旁，背面朝水';return R}}
+  if(needWater(T)){let w=GEN&&(T.water||T.sewage)&&WAT.wetNear(b.x,b.z,150)>=0;const cc=Math.cos(b.ang),ss=Math.sin(b.ang);for(let k=-1;k<=6&&!w;k++)for(const u of[-0.5,0,0.5]){const v=0.5+k*6/D;if(lowWet(b.x+u*W*cc+v*D*ss,b.z-u*W*ss+v*D*cc,-0.6)){w=true;break}}if(!w){R.reason='离水太远：'+T.n+'要建在河边或海边的路旁，背面朝水';return R}}
   R.kill=[...this.bld.values()].filter(o=>rectHit(o,b)).map(o=>o.id);R.ok=true;return R}
  /* 坝高能调：最低河底上 4 米，最高比矮的那边岸高 8 米（会淹上游） */
  damRange(v){const top=Math.min(height(v.a.x,v.a.z),height(v.b.x,v.b.z));return[+(v.bed+4).toFixed(1),+(top+8).toFixed(1),+(top-.5).toFixed(1)]}
