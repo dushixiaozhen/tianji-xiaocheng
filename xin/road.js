@@ -32,14 +32,14 @@ class Net{
  ins(id){return[...this.segs.values()].filter(s=>s.b===id)}
  outs(id){return[...this.segs.values()].filter(s=>s.a===id)}
  /* 匝道一条是好几小段，拆就整条拆 */
- delRoad(id){const s=this.segs.get(id);if(!s)return;const L=s.gp?[...this.segs.values()].filter(x=>x.gp===s.gp).map(x=>x.id):[id];for(const x of L)this.del(x)}
+ delRoad(id){const s=this.segs.get(id);if(!s)return;const L=s.gp?[...this.segs.values()].filter(x=>x.gp===s.gp).map(x=>x.id):[id];for(const x of L)this.del(x);this.heal&&this.heal()}
  del(id){const s=this.segs.get(id);if(!s)return;this.segs.delete(id);for(const n of[s.a,s.b])if(!this.ins(n).length&&!this.outs(n).length){const j=(this.nodes.get(n)||{}).j;this.nodes.delete(n);if(j&&this.J.has(j)&&![...this.R.values()].some(q=>q.a===j||q.b===j)&&![...this.nodes.values()].some(q=>q.j===j))this.J.delete(j)}this.ver++}
  /* 从中间切开：两半严格还是原来那条曲线，路形一点不变 */
  split(id,t){const s=this.segs.get(id),c=s.c,a=lerp(c[0],c[1],t),b=lerp(c[1],c[2],t),d=lerp(c[2],c[3],t),e=lerp(a,b,t),f=lerp(b,d,t),m=lerp(e,f,t),dir=nrm(sub(f,e)),o=add(m,rt(dir),-s.n/2*LW);const y=at(s,s.L*0+this.sOf(s,t)),n=this.addNode(o.x,o.z,dir,y.h,y.g);this.segs.delete(id);
   this.addSeg(s.a,n.id,s.n,s.sa,0,len(sub(a,c[0])),len(sub(m,e)),s.ord,s.gp,s.tw);this.addSeg(n.id,s.b,s.n,0,s.sb,len(sub(f,m)),len(sub(c[3],d)),s.ord,s.gp,s.tw);return n}
  sOf(s,t){const T=s.T;for(let i=1;i<T.length;i++)if(T[i].t>=t){const a=T[i-1],b=T[i];return a.s+(b.s-a.s)*(t-a.t)/((b.t-a.t)||1)}return s.L}
  save(){return JSON.stringify({id:this.id,n:[...this.nodes.values()],s:[...this.segs.values()].map(s=>[s.id,s.a,s.b,s.n,s.sa,s.sb,s.ha,s.hb,s.ord,s.gp,s.tw,s.lr||0]),J:[...this.J.values()],R:[...this.R.values()].map(q=>[q.id,q.a,q.b,q.k,q.c.map(v=>[v.x,v.z])])})}
- load(j){const o=JSON.parse(j);this.J=new Map((o.J||[]).map(n=>[n.id,n]));this.R=new Map();for(const a of o.R||[]){const q={id:a[0],a:a[1],b:a[2],k:a[3],c:a[4].map(v=>V(v[0],v[1]))};this.R.set(q.id,this.geomR(q))}this.nodes=new Map(o.n.map(n=>[n.id,n]));this.segs=new Map();this.id=o.id;for(const a of o.s){const s={id:a[0],a:a[1],b:a[2],n:a[3],sa:a[4],sb:a[5],ha:a[6],hb:a[7],ord:a[8],gp:a[9]||0,tw:a[10]||0,lr:a[11]||0};this.segs.set(s.id,this.geom(s))}this.ver++}
+ load(j){const o=JSON.parse(j);this.J=new Map((o.J||[]).map(n=>[n.id,n]));this.R=new Map();for(const a of o.R||[]){const q={id:a[0],a:a[1],b:a[2],k:a[3],c:a[4].map(v=>V(v[0],v[1]))};this.R.set(q.id,this.geomR(q))}this.nodes=new Map(o.n.map(n=>[n.id,n]));this.segs=new Map();this.id=o.id;for(const a of o.s){const s={id:a[0],a:a[1],b:a[2],n:a[3],sa:a[4],sb:a[5],ha:a[6],hb:a[7],ord:a[8],gp:a[9]||0,tw:a[10]||0,lr:a[11]||0};this.segs.set(s.id,this.geom(s))}this.ver++;this.heal&&this.heal()}
  /* 吸附：先吸点，再吸路身 */
  snap(P,r){const f=typeof P==='function'?P:()=>P;let sg=null,sd=r*.7;for(const s of this.segs.values()){const q=this.hit(s,f);if(!q||q.end)continue;const w=s.n*LW/2,dd=Math.max(0,q.d-w)-q.h*.01+q.d*.001;if(dd<sd){sd=dd;sg={s,q,w}}}
   const on=sg&&sd<1;let best=null,bd=r;for(const n of this.nodes.values()){const all=[...this.ins(n.id),...this.outs(n.id)];if(!all.length||n.m)continue;const p=f(n.h||0);if(!p)continue;const lo=Math.min(...all.map(s=>s.a===n.id?s.sa:s.sb)),hi=Math.max(...all.map(s=>(s.a===n.id?s.sa:s.sb)+s.n)),q=sub(p,V(n.x,n.z)),d=this.nd(n),la=dot(q,rt(d)),dx=Math.abs(dot(q,d)),dy=Math.max(0,lo*LW-la,la-hi*LW),dd=Math.hypot(dx,dy)-(n.h||0)*.01;if(on){const open=!this.ins(n.id).length||!this.outs(n.id).length;if(sg.s.a!==n.id&&sg.s.b!==n.id||dx>(open?Math.min(r*.8,20):10))continue}if(dd<bd&&dx<r*.8){bd=dd;best=n.j&&this.J.has(n.j)?{kind:'jn',id:n.j}:{kind:'node',id:n.id,la}}}
@@ -54,7 +54,7 @@ class Net{
  pickSlot(F,n,io,side){const L=this.slots(F,n),occ=k=>F.all.filter(e=>e.io===io).reduce((t,e)=>t+Math.max(0,Math.min(k+n,e.k+e.s.n)-Math.max(k,e.k)),0);return L.slice().sort((a,b)=>occ(a)-occ(b)||(side>0?b-a:a-b))[0]}
  /* 一串曲线的点表 */
  path(cs){const T=[];let L=0;cs.forEach((c,k)=>{const g=table(c);for(const q of g.T.slice(k?1:0))T.push({...q,s:q.s+L,k});L+=g.L});return{T,L}}
- plan(o){/* o:{A,B,C,n,mode,slA,slB,hop,pair} */const{n,mode}=o;if(!o._c&&mode==='loop'&&(isC(o.A)||isC(o.B)))return this.planLoopC(o);if(!o._c&&(isC(o.A)||isC(o.B)))return this.planLink(o);const{A,B}=o,bad=(reason,x)=>({ok:false,reason,...x});if(A.kind==='pair'||o.pair)return this.planPair(o);
+ plan(o){for(const K of['A','B']){const q=o[K];if(q&&q.kind==='seg'){const g=this.segs.get(q.id);if(g&&g.L>8&&(q.s<3||g.L-q.s<3))o={...o,[K]:{kind:'node',id:q.s<3?g.a:g.b}}}}/* o:{A,B,C,n,mode,slA,slB,hop,pair} */const{n,mode}=o;if(!o._c&&mode==='loop'&&(isC(o.A)||isC(o.B)))return this.planLoopC(o);if(!o._c&&(isC(o.A)||isC(o.B)))return this.planLink(o);const{A,B}=o,bad=(reason,x)=>({ok:false,reason,...x});if(A.kind==='pair'||o.pair)return this.planPair(o);
   let FA=A.kind!=='free'&&!isC(A)&&!isM(A)?this.frame(A):null,FB=B.kind!=='free'&&!isC(B)&&!isM(B)?this.frame(B):null;
   if(mode==='loop')return this.planLoop(o,FA,FB);
   if(FA&&FB&&A.kind===B.kind&&A.id===B.id)return bad(A.kind==='node'?'两头不能是同一个点':'两头不能接在同一段路上');
