@@ -226,6 +226,19 @@ public class MainActivity extends Activity {
                 return false;
             }
         });
+        /* 全屏时键盘会盖住下面：量一下键盘多高，告诉页面让开 */
+        final View root = getWindow().getDecorView();
+        final int[] last = {0};
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            android.graphics.Rect r = new android.graphics.Rect();
+            root.getWindowVisibleDisplayFrame(r);
+            int h = Math.max(0, root.getHeight() - r.bottom);
+            if (h == last[0]) return;
+            last[0] = h;
+            float d = getResources().getDisplayMetrics().density;
+            web.evaluateJavascript("window.__kb&&__kb(" + Math.round(h / d) + ")", null);
+            if (h == 0) bars();
+        });
         web.loadUrl(BASE + "index.html?app=1");
         bars();
         web.postDelayed(() -> update(cur), 6000);
