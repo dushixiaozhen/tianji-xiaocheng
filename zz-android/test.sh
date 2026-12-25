@@ -14,5 +14,6 @@ adb shell input keyevent 61; adb shell input text abc12345; sleep 2; adb shell i
 adb shell input keyevent 4; sleep 3; S a5; T 361 933 3; S a6; adb shell input swipe 1100 900 1100 300 300; sleep 3; S a7; T 780 960 10; S a8; T 780 900 8; S a9
 sqlite3 srv/data/game.db "select name,ip from users" 2>/dev/null | tee out/users.txt || python3 -c "import sqlite3;print(sqlite3.connect('srv/data/game.db').execute('select name,ip from users').fetchall())" | tee out/users.txt
 adb logcat -d | grep -iE "chromium.*CONSOLE|AndroidRuntime.*Exc|FATAL" | grep -v KHR_texture | tail -40 > out/log.txt
+adb logcat -d > out/full.txt; adb shell dumpsys activity exit-info $P > out/exit.txt; adb shell cat /proc/meminfo | head -3 > out/mi.txt; adb shell pidof $P > out/pid.txt
 true
 # 1798213624
