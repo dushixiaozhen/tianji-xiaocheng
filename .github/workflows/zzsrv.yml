@@ -1,0 +1,30 @@
+name: 掌中之城 服务器安装测试
+on:
+  push:
+    paths: ['zz-test/**', '.github/workflows/zzsrv.yml']
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 照着说明装
+        run: |
+          sudo mkdir -p /www/wwwroot/zhangzhong && cd /www/wwwroot/zhangzhong && sudo unzip -q $GITHUB_WORKSPACE/zz/update.zip && sudo mkdir -p web/app && sudo cp $GITHUB_WORKSPACE/zz/app/zhangzhong.apk web/app/ && sudo cp $GITHUB_WORKSPACE/zz-test/install.sh .
+          sudo bash install.sh | tee /tmp/i.txt
+          ps -o user,rss,args -C python3
+      - name: 测试
+        run: |
+          mkdir -p /tmp/t/web && cp zz-test/* /tmp/t/ && sudo cat /www/wwwroot/zhangzhong/web/zz.js > /tmp/t/web/zz.js && cp zz/update.zip /tmp/t/ && python3 /tmp/t/mkup.py /tmp/t /tmp/t
+          AP=$(grep 管理员密码 /tmp/i.txt | awk '{print $2}'); cd /tmp/t
+          node test_srv.js http://127.0.0.1:8088 $AP | tail -3; node test_srv.js http://127.0.0.1:8088 $AP | grep 不过 || true
+          sudo systemctl restart zhangzhong; sleep 4
+          node test_up.js http://127.0.0.1:8088 $AP /tmp/t
+          ps -o user,rss,args -C python3; sudo journalctl -u zhangzhong --no-pager | tail -8
+      - name: 再装一次、重设密码、恢复备份、重启
+        run: |
+          cd /www/wwwroot/zhangzhong; sudo bash install.sh | tail -6; sudo bash install.sh 密码; sudo bash install.sh 状态 | tail -3
+          B=$(sudo ls data/backups | tail -1); sudo systemctl stop zhangzhong; sudo python3 server.py restore data/backups/$B; sudo bash install.sh | tail -5
+          sudo kill -9 $(pgrep -f 'server.py 8088'); sleep 6; curl -s http://127.0.0.1:8088/api/hello | cut -c1-30; echo; sudo python3 -c "import sqlite3;print('玩家',sqlite3.connect('data/game.db').execute('select count(*) from users').fetchone())"
+      - name: 老版本 Python
+        run: |
+          for v in 3.6 3.7 3.9; do echo "== $v"; docker run --rm -d --name z$v -p 81${v#3.}0:8088 -v $GITHUB_WORKSPACE:/w python:$v-slim sh -c "mkdir /a && cd /a && python -m zipfile -e /w/zz/update.zip . && python server.py admin > /tmp/ad && cp /tmp/ad /w/ad$v && python server.py 8088" >/dev/null; sleep 9; AP=$(grep 密码 ad$v | awk '{print $2}'); (cd /tmp/t; node test_srv.js http://127.0.0.1:81${v#3.}0 $AP | tail -1); docker logs z$v 2>&1 | tail -3; docker rm -f z$v >/dev/null; done
