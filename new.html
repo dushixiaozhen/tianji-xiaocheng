@@ -404,7 +404,7 @@ body.mini #tip.calm{display:none}
 <div id="nc_pk"><div class="pt"><button id="pk_b" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>选一张地图</h2><button id="pk_old">以前的地图和挑战</button></div><div id="pk_l"></div><div class="pf"><input id="pk_n" maxlength="16" placeholder="给城市起个名字"><p id="pk_w"></p><button id="pk_go">在这里建城</button></div></div>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="nc/maps.js?v=12250928"></script><script src="nc/sim.js?v=12250928"></script><script src="nc/road.js?v=12250928"></script><script src="nc/city.js?v=12250928"></script><script src="nc/link.js?v=12250928"></script><script src="nc/track.js?v=12250928"></script>
+<script src="nc/maps.js?v=12250941"></script><script src="nc/sim.js?v=12250941"></script><script src="nc/road.js?v=12250941"></script><script src="nc/city.js?v=12250941"></script><script src="nc/link.js?v=12250941"></script><script src="nc/track.js?v=12250941"></script>
 <script>
 {
 function main(){
@@ -3737,7 +3737,7 @@ const start=()=>{const h=home();cam.tx=h[0];cam.tz=h[1];cam.dist=city.bld.size>4
 NC.menu=()=>{tOn=true;seeT();closeM();el.style.display='';el.classList.remove('out');document.body.classList.add('nc-t');const have=hadS;el.querySelector('#nt_go').style.display=have?'':'none';el.querySelector('#nt_new').classList.toggle('pri',!have);if(have&&!demoOn){el.querySelector('#nt_info').innerHTML=`<b>${esc(city.name||'天际小城')}</b><span>第 ${Math.floor(city.day/360)+1} 年</span><span>人口 ${fmt(city.st.pop||0)}</span>`}else el.querySelector('#nt_info').innerHTML='';
  const small=!have||city.bld.size<40;window.__ph=.757;const go=()=>{const h=home();cam.tx=h[0]-30;cam.tz=h[1]+10;cam.dist=small&&demoOn?250:Math.min(340,190+city.bld.size*.5);cam.yaw=.5;cam.tilt=-.5;updCam();orb=1};
  if(small)fetch('nc/demo.json').then(r=>r.json()).then(o=>{if(!tOn)return;demoOn=true;visiting='开机画面';city=City.load(o);net=city.net;afterChange(true);go()}).catch(go);else go()};
-let hadS=had;const real=()=>{if(demoOn){visiting=null;demoOn=false;if(!load())fresh();afterChange(true);updUndo()}};
+let hadS=had;let drawn=false;/* 开机时新画法还没接上，先画的那遍不算：必须整个重画一遍 */const redraw=()=>{drawn=true;afterChange(true)};const real=()=>{if(demoOn){visiting=null;demoOn=false;drawn=true;if(!load())fresh();afterChange(true);updUndo()}else if(!drawn)redraw()};setTimeout(()=>{if(!drawn&&!demoOn)redraw()},0);
 const B=(id,f)=>{el.querySelector(id).onclick=f};
 B('#nt_go',()=>{real();exit();start();setTimeout(()=>offlineCatchup(localTs0),500)});
 /* 选地图：六张新地图左右滑，点一张，起个名字就开始 */
@@ -3765,7 +3765,7 @@ NC.undoOn=()=>undoStack.length>0;NC.undo=()=>undo();NC.flow=()=>flowOn;NC.layer=
 /* 路名贴在路面的高度上 */
 window.__segH=g=>{const X=net&&net.X;if(X&&g.nr&&g.nr[0]!=='T'){const o=g.nr[0]==='R'?X.R.get(+g.nr.slice(1)):X.segs.get(+g.nr.slice(1));if(o)return XR.at(o,(g.x0+g.x1)/2).h}return g.lv>=0?segY(g,g.len/2):0};
 /* 版本：标题上写着；网上有新的就提醒，点一下存好再换 */
-{const V0='12250928',d=document.createElement('div');d.id='nc_ver';d.textContent=`版本 ${+V0.slice(0,2)}月${+V0.slice(2,4)}日 ${V0.slice(4,6)}:${V0.slice(6)}`;document.getElementById('nc_title').appendChild(d);
+{const V0='12250941',d=document.createElement('div');d.id='nc_ver';d.textContent=`版本 ${+V0.slice(0,2)}月${+V0.slice(2,4)}日 ${V0.slice(4,6)}:${V0.slice(6)}`;document.getElementById('nc_title').appendChild(d);
 const b=document.createElement('button');b.id='nc_new';b.textContent='有新版，点这里更新';b.style.display='none';document.body.appendChild(b);const go=v=>{if(!ti())try{save()}catch(e){}const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)};let last=0;const ti=()=>document.body.classList.contains('nc-t');
 const ck=async()=>{if(Date.now()-last<20000||!/^https?:$/.test(location.protocol))return;last=Date.now();try{const r=await fetch('ver.txt?t='+last,{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d{8}$/.test(v)||v===V0)return;let k='';try{k=sessionStorage.getItem('nc-up')||''}catch(e){}if(ti()&&k!==v){try{sessionStorage.setItem('nc-up',v)}catch(e){}go(v);return}b.style.display='';b.onclick=()=>go(v)}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()});setInterval(ck,180000);setTimeout(ck,1500);window.__ck=()=>{last=0;return ck()}}
