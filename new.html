@@ -442,7 +442,7 @@ body.mini #tip.calm{display:none}
 <div id="nc_pk"><div class="pt"><button id="pk_b" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>选一张地图</h2><button id="pk_old">以前的地图和挑战</button></div><div id="pk_l"></div><div class="pf"><input id="pk_n" maxlength="16" placeholder="给城市起个名字"><p id="pk_w"></p><button id="pk_go">在这里建城</button></div></div>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="nc/maps.js?v=12252209"></script><script src="nc/sim.js?v=12252209"></script><script src="nc/road.js?v=12252209"></script><script src="nc/city.js?v=12252209"></script><script src="nc/link.js?v=12252209"></script><script src="nc/track.js?v=12252209"></script>
+<script src="nc/maps.js?v=12252229"></script><script src="nc/sim.js?v=12252229"></script><script src="nc/road.js?v=12252229"></script><script src="nc/city.js?v=12252229"></script><script src="nc/link.js?v=12252229"></script><script src="nc/track.js?v=12252229"></script>
 <script>
 {
 function main(){
@@ -3848,7 +3848,7 @@ NC.undoOn=()=>undoStack.length>0;NC.undo=()=>undo();NC.flow=()=>flowOn;NC.layer=
 /* 路名贴在路面的高度上 */
 window.__segH=g=>{const X=net&&net.X;if(X&&g.nr&&g.nr[0]!=='T'){const o=g.nr[0]==='R'?X.R.get(+g.nr.slice(1)):X.segs.get(+g.nr.slice(1));if(o)return XR.at(o,(g.x0+g.x1)/2).h}return g.lv>=0?segY(g,g.len/2):0};
 /* 版本：标题上写着；网上有新的就提醒，点一下存好再换 */
-{const V0='12252209',d=document.createElement('div');d.id='nc_ver';d.textContent='1.2.11';document.getElementById('nc_title').appendChild(d);
+{const V0='12252229',d=document.createElement('div');d.id='nc_ver';d.textContent='1.2.12';document.getElementById('nc_title').appendChild(d);
 const b=document.createElement('button');b.id='nc_new';b.textContent='有新版，点这里更新';b.style.display='none';document.body.appendChild(b);const go=v=>{if(!ti())try{save()}catch(e){}const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)};let last=0;const ti=()=>document.body.classList.contains('nc-t');
 const ck=async()=>{if(Date.now()-last<20000||!/^https?:$/.test(location.protocol))return;last=Date.now();try{const r=await fetch('ver.txt?t='+last,{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d{8}$/.test(v)||v===V0)return;let k='';try{k=sessionStorage.getItem('nc-up')||''}catch(e){}if(ti()&&k!==v){try{sessionStorage.setItem('nc-up',v)}catch(e){}go(v);return}b.style.display='';b.onclick=()=>go(v)}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()});setInterval(ck,180000);setTimeout(ck,1500);window.__ck=()=>{last=0;return ck()}}
@@ -4227,7 +4227,7 @@ vec4 mvPosition=viewMatrix*vec4(twp,1.);gl_Position=projectionMatrix*mvPosition;
   const seg=(A,n,at)=>A.length>1?`<div class="xs">${A.map((z,i)=>`<button data-${n}="${i}" class="${i===at?'on':''}">${z}</button>`).join('')}</div>`:'',ks=(L.length?['via']:[]).concat(L.length&&o.m>3?['hop','dig']:[],Q.length?['left']:[]);
   let h=k==='left'?`<p class="xt">哪边来的车要左转？看黄色箭头</p>${seg(Q.map(z=>z.w+'来'),'l',li)}`:L.length?`<p class="xt">黄色的路要怎么过这个路口？</p>${seg(L.map(z=>z.w+'方向'),'q',qi)}`:'<p class="xt">这个路口可以：</p>';
   h+=ks.map(z=>`<button class="xo ${z===k?'on':''}" data-o="${z}"><b>${OP[z][0]}</b><span>${OP[z][1]}</span></button>`).join('');let P=null;
-  if(k){P=k==='left'?NR.guard(net.X.planLeft({j:o.n.id,r:Q[li].a.r.id,f:Q[li].a.f}),1):plan(o,q,k);h+=P.ok?`<p class="xt ok">${k==='via'?`桥长 ${Math.round(P.L)} 米，高 ${P.v.H} 米`:k==='left'?`左转桥长 ${Math.round(P.L)} 米`:`改 ${Math.round(P.L||P.T[P.T.length-1].s)} 米路${P.nj>1?'，连旁边的路口一起，共过 '+P.nj+' 个':''}`} · 要 ¥${P.cost.toLocaleString()}${(z=>z?`<br>大约会拆掉路边 ${z} 栋房子`:'')(kill(P,k==='left'?1:q.a.r.k*(q.a.r.ow?1:2)))}</p><button class="big" data-go="1">修</button>`:`<p class="xt no">修不了：${P.reason}</p>`}
+  if(k){P=k==='left'?NR.guard(net.X.planLeft({j:o.n.id,r:Q[li].a.r.id,f:Q[li].a.f}),1):plan(o,q,k);h+=P.ok?`<p class="xt ok">${k==='via'?`桥长 ${Math.round(P.L)} 米，高 ${P.v.H} 米`:k==='left'?`左转桥长 ${Math.round(P.L)} 米`:`改 ${Math.round(P.L||P.T[P.T.length-1].s)} 米路${P.nj>1?'，连旁边的路口一起，共过 '+P.nj+' 个':''}`} · 要 ¥${P.cost.toLocaleString()}${(z=>z?`<br>大约会拆掉路边 ${z} 栋房子`:'')(kill(P,k==='left'?1:q.a.r.k*2))}</p><button class="big" data-go="1">修</button>`:`<p class="xt no">修不了：${P.reason}</p>`}
   x.innerHTML=h;if(P&&P.T&&(P.ok||k!=='left')){const T=Array.isArray(P.T[0])?P.T.slice(0,2):[P.T];try{setGhost([].concat(...T.map(line)),k==='via'?6:k==='left'?5:q.a.r.k*7,P.ok?'#5ef08a':'#ff4d4d',[])}catch(e){}}else if(k==='left')arr(o,Q[li]);else if(q)mark(o,q);
   if(k)x.lastElementChild.scrollIntoView({block:'nearest'});
   x.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;ev.stopPropagation();const d=b.dataset;if(d.q)return ui(nd,+d.q,null);if(d.l)return ui(nd,qi,'left',+d.l);if(d.o)return ui(nd,qi,d.o);if(d.go&&P&&P.ok){const ok=NC.act(X=>{if(k==='via'||k==='left'){const r=k==='via'?X.commitVia(P):X.commitLeft(P);return r&&r.ok?null:'没修成：'+(r&&r.reason||'再点一次')}return X.commitOver(P)?null:'没修成，再点一次'},P.cost);if(!ok)return;showInfo(null);toast({via:'高架修好了：直行的走桥上，拐弯的走下面',hop:'修好了：这条路从上面跨过去',dig:'修好了：这条路从下面钻过去',left:'左转桥修好了：这个方向左转不用等灯了'}[k])}}};

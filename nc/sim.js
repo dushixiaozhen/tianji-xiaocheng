@@ -949,7 +949,7 @@ class City{
   for(const c of this.cells)if(c.zone){const k=gk(c.x,c.z);(old.get(k)||old.set(k,[]).get(k)).push(c)}
   const findOld=(x,z)=>{let best=null,bd=5;const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=old.get((gx+a)+','+(gz+b));if(arr)for(const c of arr){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}return best};
   for(const[id,b]of this.svc)if(!this.footOK(b))this.svc.delete(id);
-  for(const[id,b]of this.bld)if(!this.footOK(b)||[...this.svc.values()].some(v=>rectHit(v,b))){this.lose('roads',b);this.bld.delete(id)}
+  for(const[id,b]of this.bld)if(!this.footOK(b)||!b.ov&&[...this.svc.values()].some(v=>rectHit(v,b))){this.lose('roads',b);this.bld.delete(id)}
   const cells=[],cmap=new Map(),grid=new Map();
   const near=(x,z)=>{const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=grid.get((gx+a)+','+(gz+b));if(arr)for(const c of arr)if(Math.hypot(c.x-x,c.z-z)<7.2)return true}return false};
   for(const s of net.segs.values()){if(RT[s.type].hw||s.lv||RT[s.type].ped)continue;const T=RT[s.type],at=arcAt(net.curveOf(s),s.len),na=net.nodes.get(s.a),nb=net.nodes.get(s.b);
