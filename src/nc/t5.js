@@ -1,0 +1,17 @@
+/* 真的水电、公交、服务车、拆路、高架，全走老游戏自己的规矩 */
+const L=require('./link.js');const SIM=globalThis.SIM,XR=require('../xin/city.js');let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'过  ':'不过',n,x)};
+const C=SIM.City.fresh({id:'island',theme:'temp'}),n=C.net,X=n.X,F=(x,z,h=0)=>({kind:'free',x,z,h}),sn=(x,z)=>X.snapCity(()=>({x,z}),12)||F(x,z);C.unlockAll=true;C.money=3e6;C.peak=5000;
+const ci=(a,b,k,hop)=>{const p=X.planCity({A:sn(...a),B:sn(...b),k,mode:'line',hop});ok('修路 '+a+'→'+b,p.ok,p.reason);if(p.ok)X.commitCity(p)};
+ci([-380,-40],[480,-40],3);for(const x of[-280,-100])ci([x,-300],[x,300],2);ci([80,-180],[80,300],2);ci([-440,-200],[-20,-200],2);ci([-440,160],[160,160],2);
+const re=()=>{L.level(n,C);L.sync(n);C.regen()};re();for(const c of C.cells)c.zone=c.z<-60?'rl':c.z>60?(c.x<-200?'i':'rl'):(c.x>-150?'c':'rl');
+const near=(t,x0,z0)=>{for(let r=0;r<500;r+=12)for(let a=0;a<6.28;a+=.5){const p=C.planSvc(t,{x:x0+r*Math.cos(a),z:z0+r*Math.sin(a)});if(p.ok){C.applySvc(p);return true}}return false};
+for(const[t,x,z]of[['coal',-400,180],['pump',180,-30],['sewer',200,150],['fire',-90,-100],['police',-90,100],['clinic',60,60],['school',-250,-120],['dump',-430,200]])if(SIM.SV[t])ok('设施 '+SIM.SV[t].n,near(t,x,z));else console.log('没有',t);
+console.log('可选',Object.entries(SIM.SV).filter(([k,v])=>v.power||v.water||v.sew||v.pump).map(([k,v])=>k+v.n).join(' ').slice(0,300));
+const T=()=>C.traffic;let q=0;const run=s=>{for(let i=0;i<s*20;i++){q+=.025;if(q>=1){q--;C.tick()}T().update(.05)}};run(500);const st=()=>`人口${C.st.pop} 电${C.st.pwS|0}/${C.st.pwU|0} 水${C.st.wtS|0}/${C.st.wtU|0} 房${C.bld.size} 废${[...C.bld.values()].filter(b=>b.ab).length} 车${T().veh.length} 到${T().st.done} 没路${T().st.noRoute} 放弃${T().st.gaveUp}`;console.log(st());ok('有人住',C.st.pop>150);
+/* 公交 */const S=[];for(const[x,z]of[[-200,-20],[0,-20],[-85,120],[-200,175]]){const p=C.planStop({x,z});ok('公交站',p.ok,p.reason);if(p.ok)S.push(C.addStop(p.b).id)}near('depot',-50,200);const Ln=C.addLine('bus',S);run(60);const bus=T().veh.filter(v=>v.type==='bus');ok('公交车在跑',bus.length>0,bus.length+'辆');const seen=new Set();for(let i=0;i<120;i++){run(1);for(const b of T().veh)if(b.type==='bus')seen.add(b.id+':'+b.next)}ok('公交车一站一站走',seen.size>=4,seen.size);
+const sv=new Set();for(let i=0;i<60;i++){run(2);for(const b of T().veh)if(b.type==='svc')sv.add(b.kind+b.phase)}ok('服务车出动',sv.size>0,[...sv].join());console.log(st());
+C.unlockAll=false;require('fs').writeFileSync('/tmp/city5.json',JSON.stringify(C.serialize()));
+/* 高架＋拆路时车还在跑 */const pv=X.planVia({A:X.snapCity(()=>({x:-345,z:-40}),6,{ramp:1,loop:1}),B:X.snapCity(()=>({x:70,z:-40}),6,{ramp:1,loop:1}),n:1});ok('高架',pv.ok,pv.reason+' '+(pv.moved||''));if(pv.ok){X.commitVia(pv);re();run(120);ok('有车上高架',T().hw.cars.length>0,T().hw.cars.length);console.log(st())}
+const N0=T().veh.length;const r=[...X.R.values()].find(r=>!X.lk.has(r.id)&&Math.abs(X.J.get(r.a).x+100)<2&&X.J.get(r.a).z>50);if(r){X.delR(r.id);re();run(10);ok('拆路以后车没全丢',T().veh.length>N0*.5,N0+'→'+T().veh.length);run(100);console.log(st())}
+{const w={};for(const b of C.bld.values())if(b.ab||b.bad){const k=(b.ab?'废:':'坏:')+C.whyBad(b)+'/'+b.zn;w[k]=(w[k]||0)+1}console.log(w,'需求',C.dem)}
+const j=JSON.stringify(C.serialize()),D=SIM.City.load(JSON.parse(j));for(let i=0;i<1200;i++)D.traffic.update(.05);ok('读档后公交还在',D.traffic.veh.some(v=>v.type==='bus'));ok('读档路一样',D.net.segs.size===n.segs.size,D.net.segs.size+'/'+n.segs.size);console.log(bad?bad+'项不过':'全部通过')

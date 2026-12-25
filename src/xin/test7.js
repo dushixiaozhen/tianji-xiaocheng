@@ -1,0 +1,8 @@
+const R=require('./city.js');const fs=require('fs');const src=fs.readFileSync('./test5.js','utf8');const sim=eval('(()=>{let bad=0;const T=(n,c,x="")=>{if(!c)G.bad++;if(!c||process.env.A)console.log(c?"过 ":"不过",n,x)};const G=globalThis;'+src.slice(src.indexOf('function sim('),src.indexOf('const mk='))+';return sim})()');globalThis.bad=0;
+const F=(x,z)=>({kind:'free',x,z}),pol=(a,r)=>F(Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r);const T=(n,c,x='')=>{if(!c)bad++;console.log(c?'过 ':'不过',n,x)};
+function star(arms){const N=new R.Net();let jn=null;arms.forEach(([a,k],i)=>{const p=N.planCity({A:jn?{kind:'jn',id:jn}:F(0,0),B:pol(a,190),k,mode:'line'});if(!p.ok){T('接 '+a+'度 '+k*2+'车道',false,p.reason);return}const r=N.commitCity(p);if(!jn)jn=r.a});return[N,jn]}
+module.exports={star,sim,F,pol,T,R};
+if(require.main===module){
+for(const[nm,A]of[['五岔',[[0,2],[72,2],[144,1],[216,2],[288,1]]],['五岔不匀',[[0,3],[40,1],[100,2],[180,3],[270,2]]],['六岔',[[0,1],[60,1],[120,1],[180,1],[240,1],[300,1]]],['斜45',[[0,2],[180,2],[45,2],[225,2]]],['斜30',[[0,2],[180,2],[30,1],[210,1]]],['Y形',[[90,2],[210,2],[330,2]]],['丁字斜',[[0,3],[180,3],[125,1]]],['错开的十字',[[0,2],[170,2],[80,2],[275,1]]],['宽接窄6到2',[[0,3],[180,1]]],['宽接窄4到2拐弯',[[0,2],[120,1]]],['6到4',[[0,3],[185,2]]]]){console.log('==',nm);const[N,j]=star(A);const o=N.city().get(j);console.log('   裁',o.A.map(a=>a.T.toFixed(0)).join(' '),'灯',o.light,'相',o.ph.length,'车道',o.A.map(a=>a.lane.join('/')).join(' ; '));
+ let missing=0;for(const a of o.A)for(const e of o.A)if(a!==e&&!o.paths.some(p=>p.a===a&&p.e===e)&&o.m>2)missing++;T('每个方向都能去',!missing,missing);sim(N,nm,300)}
+console.log(bad?'有'+bad+'项不过':'全部通过')}

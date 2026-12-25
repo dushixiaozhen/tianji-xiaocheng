@@ -1,0 +1,7 @@
+/* 造一座测试城：桥、立交、高架都有 */
+const L=require('./link.js');const SIM=globalThis.SIM,XR=require('../xin/city.js');const C=SIM.City.fresh({id:'island',theme:'temp'}),n=C.net,X=n.X,F=(x,z,h=0)=>({kind:'free',x,z,h}),sn=(x,z)=>X.snapCity(()=>({x,z}),12)||F(x,z);
+const ci=(a,b,k,hop)=>{const p=X.planCity({A:sn(...a),B:sn(...b),k,mode:'line',hop});if(!p.ok)console.log('没修成',a,b,p.reason);else X.commitCity(p)};
+ci([-380,-40],[480,-40],3);for(const x of[-280,-120])ci([x,-300],[x,300],2);ci([60,-180],[60,300],2);ci([-440,-200],[-20,-200],2);ci([-20,-200],[-20,-120],1);ci([60,-180],[-20,-180],1);ci([-440,160],[180,160],2);ci([-120,-120],[60,-120],1);ci([-280,60],[60,60],1);ci([-120,240],[60,240],1);
+L.level(n,C);L.sync(n);C.regen();C.money=3e5;C.unlockAll=1;for(const c of C.cells)c.zone=c.z<-60?(c.x<-120?'rl':'rh'):c.z>60?(c.x<-200?'i':'rl'):(c.x>-150?'c':'rl');
+const al=C.alloc.bind(C);C.alloc=function(){al();for(const b of C.bld.values()){b.pw=1;b.wt=1;b.sw=1}C.st.pwS=1e5;C.st.pwU=1;C.st.wtS=1e5;C.st.wtU=1};const T=C.traffic;const why={};const r0=T.xRoute.bind(T);T.xRoute=function(A,B){const r=r0(A,B);if(!r){const k=JSON.stringify([A&&A.node?'口':'楼',B&&B.node?'口':'楼',T.xAt(A,0).length,T.xAt(B,1).length]);why[k]=(why[k]||0)+1}return r};
+let q=0;for(let i=0;i<60*360;i++){q+=.025;if(q>=1){q--;C.tick()}T.update(.05)}console.log('人口',C.st.pop,'车',T.veh.length,'到',T.st.done,'放弃',T.st.gaveUp,'没路',T.st.noRoute,why,'顺畅',T.st.flow);require('fs').writeFileSync('/tmp/city.json',JSON.stringify(C.serialize()));

@@ -1,0 +1,14 @@
+const TK=require('./track.js'),L=require('./link.js');const SIM=globalThis.SIM;let bad=0;const T=(n,c,x='')=>{if(!c)bad++;console.log(c?'过  ':'不过',n,x)};
+const C=SIM.City.fresh({id:process.argv[2]||'delta2',theme:'temp'}),n=C.net,X=n.X;C.unlockAll=true;C.money=3e7;T('城外铁路',[...TK.get(n).T.values()].length===1&&!!n.railExt());
+const F=(x,z)=>({kind:'free',x,z,h:X.gnd({x,z}),up:0}),sn=q=>X.snapCity(()=>({x:q[0],z:q[1]}),12)||F(...q),ci=(a,b,k)=>{const p=X.planCity({A:sn(a),B:sn(b),k,mode:'line'});if(!p.ok)console.log(p.reason);else X.commitCity(p)};
+ci([-380,-40],[260,-40],2);ci([-200,-40],[-200,-300],1);ci([200,-40],[200,-300],1);ci([200,-40],[200,250],1);const re=()=>{L.level(n,C);L.sync(n);C.regen()};re();for(const c of C.cells)c.zone=c.z<-60?'rl':'c';
+const ts=(p,k)=>TK.snap(n,()=>({x:p[0],z:p[1]}),14,k)||F(...p),t0=[...TK.get(n).T.values()][0],e=TK.pos(t0,t0.L).p;
+let R=TK.plan(n,{A:ts([e.x,e.z],'rail'),B:F(-330,-330),k:'rail'});T('接着城外铁路修',R.ok&&!!R.A.tk,R.reason||Math.round(R.L)+'米 跨'+R.over+' ¥'+R.cost);if(R.ok)TK.commit(n,R);
+R=TK.plan(n,{A:F(-150,120),B:F(420,170),k:'rail'});T('火车轨道跨过马路',R.ok,(R.reason||'')+' 跨'+R.over+' 最高'+Math.max(...R.T.map(q=>q.h)).toFixed(1));if(R.ok)TK.commit(n,R);
+R=TK.plan(n,{A:ts([-150,-200],'path'),B:ts([150,-200],'path'),k:'path'});T('小路',R.ok,R.reason||R.cost);if(R.ok)TK.commit(n,R);
+R=TK.plan(n,{A:F(-60,-120),B:F(-60,90),k:'path'});T('人行天桥',R.ok&&R.over>=1,(R.reason||'')+' 跨'+R.over);if(R.ok)TK.commit(n,R);
+R=TK.plan(n,{A:F(-180,-260),B:F(180,-260),k:'mrail',under:1});T('地铁在地下',R.ok&&R.un===1,R.reason||'');if(R.ok)TK.commit(n,R);re();T('重算后轨道还在',[...n.segs.values()].filter(g=>g.nr&&g.nr[0]==='T').length>10);
+/* 火车站 */const st=[];{console.log([...TK.get(n).T.values()].filter(t=>t.k==='rail').map(t=>t.T.filter((q,i)=>i%20===0).map(q=>[q.p.x|0,q.p.z|0,q.h.toFixed(1)].join()).slice(-14).join(' ')).join('\n'))}for(const p of[[-460,-110],[-300,-290],[-370,-330],[-430,-100]]){const r=C.planSvc('train',{x:p[0],z:p[1]});if(r.ok){C.applySvc(r);st.push([...C.svc.values()].pop().id)}else console.log('   站',p,r.reason)}
+if(st.length>1){C.addLine('train',st.slice(0,2));const P=C.legPts([...C.lines.values()].pop(),0);T('火车走自己的轨道',!!P&&P.rail,P&&P.length)}else T('建得成两个火车站',0);
+for(let i=0;i<60;i++){C.tick();for(let k=0;k<20;k++)C.traffic.update(.05)}T('火车在跑',[...C.lines.values()].some(l=>(l.trains||[]).length));
+const O=JSON.parse(JSON.stringify(C.serialize())),D=SIM.City.load(O);T('存取',TK.get(D.net).T.size===TK.get(n).T.size&&[...D.net.segs.values()].filter(g=>g.nr&&g.nr[0]==='T').length===[...n.segs.values()].filter(g=>g.nr&&g.nr[0]==='T').length,[D,C].map(c=>{const q=[...c.net.segs.values()];return q.length+':'+q.filter(g=>g.nr&&g.nr[0]==='T').length+':'+TK.get(c.net).m.size}).join(' '));const id=[...TK.get(n).T.values()].find(t=>t.k==='path').id,b=n.segs.size;TK.del(n,id);T('拆小路',n.segs.size<b);console.log(bad?bad+'项不过':'全部通过');

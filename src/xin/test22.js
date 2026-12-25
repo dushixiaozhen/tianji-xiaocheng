@@ -1,0 +1,10 @@
+/* 两个路口挨得近：左转桥、一次跨过两个路口 */
+const{sim,F,R}=require('./test9.js');let bad=0;const T=(n,c,x='')=>{if(!c)bad++;console.log(c?'过 ':'不过',n,x)};
+const mk=L=>{const N=new R.Net();N.gnd=()=>0;const s=(x,z)=>N.snapCity(()=>({x,z}),12)||F(x,z);for(const[a,b,k]of L){const p=N.planCity({A:s(...a),B:s(...b),k,mode:'line'});if(!p.ok)console.log('摆路',p.reason);N.commitCity(p)}return N};
+const ph=D=>mk([[[-240,-60],[0,-60],3],[[0,-60],[240,-60],2],[[0,-60],[0,260],3],[[0,D-60],[240,D-60],2]]);
+const J=N=>[...N.city().values()].filter(o=>o.m>2).sort((a,b)=>a.n.z-b.n.z||a.n.x-b.n.x);
+for(const D of[70,85,100,130])for(const[w,ax]of[['东边来','x'],['南边来','z']]){const N=ph(D);const s0=sim(N,'没桥',240).t.done;const o=J(N)[0],a=o.A.find(e=>e.d[ax]>.9),t0=Date.now(),p=N.planLeft({j:o.n.id,r:a.r.id,f:a.f});T(`隔${D}米 ${w}左转桥`,p.ok,p.reason||'长'+p.L.toFixed(0)+' '+(p.q.wide?JSON.stringify([p.q.gap,p.q.G,p.q.B,p.q.W,p.q.fa,p.q.fe]):'老办法')+' '+(Date.now()-t0)+'ms');if(!p.ok)continue;const q=N.commitLeft(p);T('修成',q&&q.ok);const M=new R.Net();M.gnd=N.gnd;M.load(N.save());T('存取一样',M.save()===N.save());T('没毛病',!M.linkBad(),M.linkBad()||'');console.log('  没桥过',s0,'有桥过',sim(N,'有桥',240).t.done)}
+{const N=mk([[[-300,0],[300,0],1],[[-26,-150],[-26,150],1],[[26,-150],[26,150],1]]);const o=J(N)[0],a=o.A.find(e=>e.d.x>.9);for(const m of['hop','dig']){const M=new R.Net();M.gnd=N.gnd;M.load(N.save());const p=M.planOver({j:o.n.id,r:a.r.id,m});T('隔52米 一次过两个 '+m,p.ok&&p.nj===2,p.reason||p.nj);if(p.ok){M.commitOver(p);T('路口没了',!J(M).length);T('没毛病',!M.cityOk(null));sim(M,m,150)}}}
+{const N=mk([[[-300,0],[300,0],2],[[-65,-150],[-65,150],2],[[65,-150],[65,150],2]]);const o=J(N)[0],a=o.A.find(e=>e.d.x>.9),p=N.planOver({j:o.n.id,r:a.r.id,m:'hop'});T('隔130米 只跨一个',p.ok&&p.nj===1,p.reason||p.nj)}
+{const N=mk([[[-300,0],[300,0],1],[[-26,-150],[-26,150],1],[[26,0],[26,150],1]]);const o=J(N).find(o=>o.m===4),a=o.A.find(e=>e.d.x>.9),p=N.planOver({j:o.n.id,r:a.r.id,m:'hop'});T('旁边是丁字口 说清楚',!p.ok&&/丁字/.test(p.reason),p.reason)}
+console.log(bad?`有${bad}项不过`:'全部通过');

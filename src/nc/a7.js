@@ -1,0 +1,3 @@
+/* 离开 N 天：补算以后城还在不在 */
+const fs=require('fs');let s=fs.readFileSync('a2.js','utf8');const N=+process.argv[3]||300;s=s.replace('360*12','360*1').replace(/\}\}\s*$/,'}}');s+=`
+{const cnt=()=>{const K={};for(const b of C.bld.values()){const k=b.ab?'废':b.bad>0?'坏:'+(b.why||''):'好';K[k]=(K[k]||0)+1}return C.st.pop+'人 '+JSON.stringify(K)};console.log('离开前',cnt());if(C.away)C.away(${N});else for(let i=0;i<${N};i++)C.tick();console.log('离开'+${N}+'天后',cnt());for(let i=0;i<60;i++){C.tick();for(let k=0;k<20;k++)C.traffic.update(.1)}console.log('回来60天',cnt())}`;require('module').prototype._compile.call(module,s,__filename);

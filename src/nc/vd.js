@@ -1,0 +1,3 @@
+const L=require('./link.js');const SIM=globalThis.SIM;const C=SIM.City.load(JSON.parse(require('fs').readFileSync('./demo.json','utf8'))),X=C.net.X;const pv=X.planVia;X.planVia=function(o){const t=Date.now(),r=pv.call(this,o);r.ms=Date.now()-t;console.log('   ',o.n,o.H,o.A.d|0,o.B.d|0,r.ok?'行':r.reason,r.ms);return r};
+const N0=X.constructor.prototype.buildVia;
+for(const[x,z]of[[-189,-40],[-189,-199],[-189,-300]]){const o=[...X.city().values()].find(o=>Math.hypot(o.n.x-x,o.n.z-z)<3);for(const a of o.A)if(!a.one){console.log(x,z,'臂',a.r.k,a.r.L|0,a.d.x.toFixed(1),a.d.z.toFixed(1));X.planViaAt({j:o.n.id,r:a.r.id})}}

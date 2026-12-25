@@ -1,0 +1,6 @@
+/* 单行道左边进出匝道，不要路口（照用户那张图：左边双向六车道，右边单行四车道，中间隔 38 米） */
+const{sim,F,R}=require('./test9.js');let bad=0;const T=(n,c,x='')=>{if(!c)bad++;console.log(c?'过 ':'不过',n,x)};
+const mk=(gap,kA,kB)=>{const N=new R.Net();N.gnd=()=>0;N.commitCity(N.planCity({A:F(0,260),B:F(0,-260),k:kA,mode:'line'}));N.commitCity(N.planCity({A:F(gap,260),B:F(gap,-260),k:kB,ow:1,mode:'line'}));return N},at=(N,x,z)=>N.snapCity(()=>({x,z}),8,{ramp:1});
+for(const gap of[30,38,50,80])for(const dz of[35,60,100]){const N=mk(gap,3,2),p=N.planAuto({merge:true,A:at(N,0,40),B:at(N,gap,40-dz),n:1,mode:'free'});console.log('  隔'+gap+' 前移'+dz,p.ok?'能修 长'+Math.round(p.L)+' 半径'+Math.round(p.R):p.reason)}
+for(const[name,rev]of[['双向→单行左侧汇入',0],['单行左侧分出→双向',1]])for(const gap of[38,70]){const N=mk(gap,3,2);const a=rev?[gap,100]:[0,100],b=rev?[0,-0]:[gap,0];/* 车往 z 小的方向开 */const p=rev?N.planAuto({merge:true,A:at(N,gap,60),B:at(N,0,140),n:1,mode:'free'}):N.planAuto({merge:true,A:at(N,0,60),B:at(N,gap,0),n:1,mode:'free'});T(name+' 隔'+gap,p.ok,p.reason||'');if(!p.ok)continue;const J0=N.J.size;N.commit(p);T('没有多出路口',N.J.size===J0&&[...N.city().values()].every(o=>o.m<3));const k=N.linkList().map(k=>k.io+(k.sd<0?'左':'右')).join();T('接口',k.includes('左'),k);const s=N.save(),M=new R.Net();M.load(s);T('存取',M.save()===s);sim(N,name+gap,200)}
+console.log(bad?bad+'项不过':'全部通过');

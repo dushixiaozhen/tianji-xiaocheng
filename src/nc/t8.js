@@ -1,0 +1,2 @@
+const L=require('./link.js');const SIM=globalThis.SIM;const C=SIM.City.load(JSON.parse(require('fs').readFileSync('/tmp/city5.json')));const T=C.traffic;let q=0,last={};for(let i=0;i<20*600;i++){q+=.025;if(q>=1){q--;C.tick()}T.update(.05);for(const b of T.veh)if(b.type==='bus'){const k=b.id;if(!last[k]||last[k].n!==b.next){console.log((i/20|0)+'秒 车'+k+' 去第'+b.next+'站 路程',b.path&&b.path.x?b.path.x.reduce((s,e)=>s+e.e-e.s,0)|0:'?');last[k]={n:b.next}}}}
+const b=T.veh.find(v=>v.type==='bus');console.log(b&&{i:b.i,v:b.v,wait:b.wait,wq:b.wq,stale:b.stale,lp:b.lp});

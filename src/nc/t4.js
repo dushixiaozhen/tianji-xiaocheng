@@ -1,0 +1,4 @@
+const L=require('./link.js');const SIM=globalThis.SIM;const C=SIM.City.load(JSON.parse(require('fs').readFileSync('/tmp/city.json')));const T=C.traffic,X=C.net.X;T.eng();const E=T.xg();
+const reach=(s,E)=>{const S=new Set([s]),q=[s];while(q.length){const k=q.pop();for(const n of E.get(k).N)if(!S.has(n.k)){S.add(n.k);q.push(n.k)}}return S};let big=null;for(const k of E.keys()){const r=reach(k,E);if(!big||r.size>big.size)big=r}
+for(const k of E.keys()){const r=reach(k,E);if(r.size<big.size*.6)console.log(k,'只能到',r.size,'/',E.size,E.get(k).L|0,'往',E.get(k).N.map(n=>n.k).join())}
+const bs=[...C.bld.values()];const bad={};for(const b of bs){const x=T.xAt(T.posOnSeg(b),1)[0];let ok=0;for(let i=0;i<12;i++){const a=bs[(i*37+5)%bs.length];if(a!==b&&T.xRoute(T.posOnSeg(a),T.posOnSeg(b)))ok++}if(ok<11)bad[x?x.k+'@'+(x.s|0)+'/'+(E.get(x.k).L|0):'无'+b.seg]=(ok)}console.log(bad);

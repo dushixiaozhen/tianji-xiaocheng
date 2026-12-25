@@ -1,0 +1,17 @@
+const R=require('./city.js');let bad=0;const T=(n,c,x='')=>{if(!c)bad++;console.log(c?'过 ':'不过',n,x)};const F=(x,z,h=0)=>({kind:'free',x,z,h});
+function sim(N,name,secs=400,seed=134){const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const t=new R.CityTraffic(N);t.rnd=rnd;let jump=0,turn=0,hit=0,vs=0,vn=0,maxw=0,wh='',mv={l:0,s:0,r:0},red=0;const last=new Map(),st=new Map(),was=new Map();
+ for(let i=0;i<secs*30;i++){t.step(1/30);const Q=t.cars.map(c=>({c,p:t.pos(c)}));for(const{c,p}of Q){const l=last.get(c.id);if(l){jump=Math.max(jump,Math.abs(Math.hypot(p.x-l.x,p.z-l.z)-c.v/30));const w=Math.abs(Math.asin(R.clamp(R.crs(l.d,p.d),-1,1)));if(w>turn){turn=w}}last.set(c.id,p);vs+=c.v;vn++;if(c.v<.3){st.set(c.id,(st.get(c.id)||0)+1/30);if(st.get(c.id)>maxw){maxw=st.get(c.id);wh=JSON.stringify({s:c.s|0,rem:c.rem|0,k:c.path&&c.path.k,l:c.lane,from:c.from,go:c.go,p:!!c.p})}}else st.set(c.id,0);if(c.p&&was.get(c.id)!==c.p){mv[c.p.k]++;const o=N.city().get(c.o);if(o.light&&t.state(o,c.p)==='R'&&!t.sig.get(c.o).y)red++}was.set(c.id,c.p)}
+  if(i%5===0)for(let a=0;a<Q.length;a++)for(let b=a+1;b<Q.length;b++){const v=R.sub(Q[b].p,Q[a].p);if(Math.abs(Q[a].p.h-Q[b].p.h)<3&&Math.abs(R.dot(v,Q[a].p.d))<3.2&&Math.abs(R.dot(v,R.rt(Q[a].p.d)))<1.5){hit++;if(process.env.V&&hit<6)console.log('  撞',[Q[a],Q[b]].map(e=>e.c.p?`口内${e.c.p.k}${e.c.p.l}>${e.c.p.to} s${e.c.s.toFixed(1)}/${e.c.p.L.toFixed(0)}`:`路${e.c.r} 道${e.c.lane}<${e.c.from} s${e.c.s.toFixed(0)}`).join(' | '))}}}
+ T(name+' 车不跳',jump<.4,jump.toFixed(2));T(name+' 不突然转',turn<.14,turn.toFixed(3));T(name+' 不撞',hit===0,hit);T(name+' 没有卡死',maxw<(name.includes('岔')?80:75),'最长等'+maxw.toFixed(0)+'秒 '+wh);T(name+' 三个方向都有车',name.includes('到')||mv.s+mv.l+mv.r>40&&mv.l>3&&mv.r>3,JSON.stringify(mv));T(name+' 不闯红灯',red===0,red);console.log('   平均速度',(vs/vn).toFixed(1),'走完',t.done,'在路上',t.cars.length)}
+const mk=(L)=>{const N=new R.Net();for(const[a,b,k,o]of L){const p=N.planCity({A:a,B:b,k,mode:'line',...o});T('修 '+k*2+'车道',p.ok,p.reason||'路口'+p.J.map(j=>j.m+(j.light?'灯':'')).join(','));if(p.ok)N.commitCity(p)}return N};
+const V=process.argv[2];
+console.log('== 四车道十字');sim(mk([[F(-180,0),F(180,0),2],[F(0,-180),F(0,180),2]]),'四四');
+console.log('== 两车道十字，没灯');sim(mk([[F(-180,0),F(180,0),1],[F(0,-180),F(0,180),1]]),'二二');
+console.log('== 六车道×四车道');sim(mk([[F(-200,0),F(200,0),3],[F(0,-180),F(0,180),2]]),'六四');
+console.log('== 四车道×两车道 没灯');sim(mk([[F(-200,0),F(200,0),2],[F(0,-180),F(0,180),1]]),'四二');
+{console.log('== 丁字');const N=mk([[F(-180,0),F(180,0),2]]);const r=[...N.R.values()][0];const p=N.planCity({A:F(6,170),B:{kind:'rd',id:r.id,s:182},k:2,mode:'line'});T('丁字接上',p.ok,p.reason||JSON.stringify(p.J)+' 终点x'+p.c[3].x.toFixed(1));N.commitCity(p);sim(N,'丁字');const M=new R.Net();M.load(N.save());T('存取',M.save()===N.save());const t=N.city();for(const o of t.values())if(o.m===3)console.log('   车道',o.A.map(a=>a.lane.join('/')).join(' ; '))}
+{console.log('== 丁字没灯');const N=mk([[F(-180,0),F(180,0),1]]);const r=[...N.R.values()][0];const p=N.planCity({A:{kind:'rd',id:r.id,s:180},B:F(3,-170),k:1,mode:'line'});T('接上',p.ok,p.reason);N.commitCity(p);sim(N,'小丁字')}
+{console.log('== 斜 60 度');sim(mk([[F(-190,0),F(190,0),2],[F(-90,-156),F(90,156),2]]),'斜交')}
+{console.log('== 四个路口连着');sim(mk([[F(-240,-60),F(240,-60),2],[F(-240,80),F(240,80),2],[F(-90,-220),F(-90,240),2],[F(90,-220),F(90,240),1]]),'连片',500)}
+{console.log('== 跨过');const N=mk([[F(-180,0),F(180,0),2],[F(0,-180),F(0,180),2,{hop:true}]]);T('没有路口',[...N.city().values()].every(o=>o.m<3),'')}
+console.log(bad?'有 '+bad+' 项不过':'全部通过');

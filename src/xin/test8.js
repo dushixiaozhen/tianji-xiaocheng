@@ -1,0 +1,5 @@
+const{star,sim,T,R}=require('./test7.js');
+for(const[nm,A,cs]of[['四车道十字 四个角都加',[[0,2],[90,2],[180,2],[270,2]],[45,135,225,315]],['六四 两个角',[[0,3],[90,2],[180,3],[270,2]],[45,225]],['小路十字 一个角',[[0,1],[90,1],[180,1],[270,1]],[45]],['斜60',[[0,2],[60,2],[180,2],[240,2]],[30,210]],['丁字',[[0,2],[90,2],[180,2]],[45,135]],['五岔',[[0,2],[72,2],[144,1],[216,2],[288,1]],[36,108]]]){console.log('==',nm);const[N,j]=star(A);const n=N.J.get(j);for(const a of cs){const q=N.slipToggle(j,{x:n.x+20*Math.cos(a*Math.PI/180),z:n.z+20*Math.sin(a*Math.PI/180)});T('加在'+a+'度',q.on,typeof q==='string'?q:'')}
+ const o=N.city().get(j);console.log('   车道',o.A.map(a=>a.lane.join('/')).join(' ; '),'相',o.ph.length);sim(N,nm,300);const M=new R.Net();M.load(N.save());T('存取',M.save()===N.save()&&M.city().get(j).paths.filter(p=>p.slip).length===cs.length)}
+{const[N,j]=star([[0,2],[90,2],[180,2],[270,2]]);const n=N.J.get(j);N.slipToggle(j,{x:20,z:20});const p=N.planCity({A:{kind:'free',x:130,z:-90,h:0},B:{kind:'free',x:130,z:90,h:0},k:1,mode:'line'});T('旁边再加路口，专用道还在',p.ok&&(N.commitCity(p),N.city().get(j).paths.some(q=>q.slip)),p.reason||'')}
+console.log(bad?'有'+bad+'项不过':'全部通过');

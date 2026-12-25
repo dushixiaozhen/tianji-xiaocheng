@@ -1,0 +1,6 @@
+const R=require('./road.js');let bad=0;const F=(x,z)=>({kind:'free',x,z});
+for(const deg of[90,75]){const N=new R.Net(),a=deg*Math.PI/180,u={x:Math.cos(a),z:Math.sin(a)},D=3*R.LW/2+R.SH+1.4;N.commit(N.plan({A:F(-380,0),B:F(380,0),n:3,mode:'line',pair:true}));N.commit(N.plan({A:F(-u.x*380,-u.z*380),B:F(u.x*380,u.z*380),n:3,mode:'line',pair:true,hop:true}));
+ const Z=[{x:1,z:0},u,{x:-1,z:0},{x:-u.x,z:-u.z}],pick=(d,s)=>{const p={x:d.x*s-d.z*D,z:d.z*s+d.x*D};for(const g of N.segs.values()){const q=R.proj(g,p);if(g.n===3&&q&&!q.end&&q.d<3&&R.dot(R.at(g,q.s).d,d)>.9)return{kind:'seg',id:g.id,s:q.s}}};
+ const tap=[70,52,95,120],out=[];for(let k=0;k<4;k++){const A=pick(Z[k],tap[k]),B=pick(Z[(k+3)%4],-60),t=performance.now(),p=N.planAuto({A,B,n:1,mode:'loop',size:N.loopNear(R.at(N.segs.get(A.id),A.s).p)});const ms=performance.now()-t;if(p.ok)N.commit(p);out.push(p.ok?p.loop.toFixed(2)+'('+ms.toFixed(0)+'ms)':p.reason)}
+ const v=out.map(parseFloat),ok=v.every(x=>Math.abs(x-v[0])<.1);if(!ok)bad++;console.log(ok?'过 ':'不过',deg+'度 四个圈',out.join(' '));for(const z of[30,40,60,80]){const M=new R.Net();M.load(N.save());for(const s of[...M.segs.values()])if(s.lr)M.delRoad(s.id);}}
+console.log(bad?'不过':'全部通过');
