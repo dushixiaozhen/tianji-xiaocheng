@@ -1,0 +1,33 @@
+name: 掌中之城 编译安装包
+on:
+  push:
+    paths: ['zz-android/**', '.github/workflows/zz.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: 把游戏和素材装进去
+        run: |
+          W=zz-android/app/src/main/assets/www
+          mkdir -p $W && unzip -q zz-android/game.zip -d $W && cp zz-android/bundle.json $W/
+          cp GLTFLoader.js $W/ && cp -r models $W/models
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o $W/three.min.js
+          ls $W && du -sh $W
+      - name: 编译（没有签名）
+        working-directory: zz-android
+        run: gradle assembleRelease --no-daemon
+      - name: 放到发布页
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          cp zz-android/app/build/outputs/apk/release/app-release-unsigned.apk zz-unsigned.apk
+          ls -la zz-unsigned.apk
+          gh release view zz-build >/dev/null 2>&1 || gh release create zz-build --prerelease --title "掌中之城 编译用" --notes "没签名，装不了。正式安装包在主页下载。"
+          gh release upload zz-build zz-unsigned.apk --clobber

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">掌中之城</string>
+    <color name="sky">#3AA6F2</color>
+    <style name="Full" parent="android:Theme.Material.Light.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/sky</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+</resources>
