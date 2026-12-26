@@ -1,0 +1,25 @@
+const fs=require('fs');process.chdir('/home/claude/nc');const L=require('/home/claude/nc/link.js'),TK=require('/home/claude/nc/track.js');const S=globalThis.SIM,R=globalThis.XR||require('/home/claude/xin/road.js');let sd=+process.argv[2]||5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const C=S.City.fresh({id:'delta2',theme:S.MAPS.delta2.theme}),n=C.net,X=n.X;S.WAT.init&&S.WAT.init();C.money=1e9;C.unlockAll=1;for(let i=-1;i<4;i++)for(let j=-1;j<4;j++)n.unlocked.add(i+','+j);console.log('解锁样子',[...n.unlocked].slice(0,3));
+// 找一块平地
+let best=null;for(let x=-900;x<=900;x+=50)for(let z=-900;z<=900;z+=50){let mn=1e9,mx=-1e9,w=0;for(let a=-480;a<=480;a+=80)for(let b=-480;b<=480;b+=80){const h=S.height(x+a,z+b);mn=Math.min(mn,h);mx=Math.max(mx,h);if(S.lowWet(x+a,z+b))w++}const s=(mx-mn)+w*.6;if(!best||s<best[0])best=[s,x,z,w,mn,mx]}console.log('平地',best.map(v=>+v.toFixed(2)).join());const O={x:+(process.argv[3]||best[1]),z:+(process.argv[4]||best[2])};
+const F=(x,z)=>({kind:'free',x:x+O.x,z:z+O.z,h:X.gnd({x:x+O.x,z:z+O.z}),up:0}),sn=(x,z)=>X.snapCity(()=>({x:x+O.x,z:z+O.z}),12)||F(x,z);let bad=[];
+const city=(a,b,k,hop)=>{const p=X.planCity({A:sn(...a),B:sn(...b),k,mode:'line',hop:!!hop});if(p.ok)X.commitCity(p);else bad.push(a+'→'+b+' '+p.reason);return p.ok};
+const pt=(x,z)=>{x+=O.x;z+=O.z;let b=null;for(const g of X.segs.values()){if(g.n<2)continue;const q=R.proj(g,{x,z});if(q&&!q.end&&q.d<6&&(!b||q.d<b.d))b={d:q.d,q:{kind:'seg',id:g.id,s:q.s}}}for(const g of X.R.values()){const q=R.proj(g,{x,z});if(q&&!q.end&&q.d<g.k*3.6+3&&(!b||q.d<b.d))b={d:q.d,q:{kind:'rd',id:g.id,s:q.s}}}return b&&b.q};
+// 主路：东西高速，南北城市路从上面跨
+city([-640,0],[640,0],3);
+city([0,-620],[0,620],3,true);
+const Z=[{x:1,z:0},{x:0,z:1},{x:-1,z:0},{x:0,z:-1}],P=(k,s)=>{const d=Z[k],D=5.4;return pt(d.x*s-d.z*D,d.z*s+d.x*D)};let sz=50;
+for(let k=0;k<4;k++){const p=X.planAuto({A:P(k,80),B:P((k+3)%4,-60),n:1,mode:'loop',size:sz});if(p.ok){X.commit(p);sz=sz||p.loop}else bad.push('圈'+k+' '+p.reason)}
+for(let k=0;k<4;k++){const p=X.planAuto({A:P(k,-205),B:P((k+1)%4,205),n:1,mode:'free',merge:true});if(p.ok)X.commit(p);else bad.push('右转'+k+' '+p.reason)}
+console.log('圈半径',sz);
+const zs=[170,262,354,446,538],xs=[112,204,296,388,480];for(const s of[1,-1]){for(const z of zs.slice(1))if(z===446||z===538){city([-516,z*s],[-60,z*s],1);city([60,z*s],[516,z*s],1)}else city([z===262?-572:-516,z*s],[z===262?572:516,z*s],z===354?2:1);for(const q of[1,-1])city([112*q,170*s],[516*q,170*s],1);for(const x of xs)for(const q of[1,-1])city([x*q,170*s],[x*q,574*s],1)}
+for(const q of[1,-1])for(const s of[1,-1])city([204*q,170*s],[204*q,75*s],1),city([388*q,170*s],[388*q,60*s],1),city([296*q,170*s],[296*q,60*s],1);
+for(const q of[1,-1])city([572*q,-262],[572*q,262],2);console.log('没成',bad.length,bad.join(' ; ').slice(0,900));L.level(n,C);L.sync(n);TK.mirror&&TK.mirror(n);C.regen();
+const al=C.alloc.bind(C);C.alloc=function(){al();for(const b of C.bld.values()){b.pw=b.wt=b.sw=b.gb=1;b.trash=b.mail=0;b.goods=200;b.dead=b.sick=b.fire=b.crime=0;b.bad=0;b.bk=b.noWk=b.crimeH=b.deadT=0}C.st.pwS=C.st.wtS=C.st.swS=C.st.gbS=1e6};const st=C.stats.bind(C);C.stats=function(){st();C.dem.R=C.dem.C=C.dem.I=1};
+for(const c of C.cells){const x=c.x-O.x,z=c.z-O.z,d=Math.hypot(x,z);c.zone=d<470?['rh','o','ch','rh'][Math.floor(Math.abs(Math.sin((Math.round(x/60)*7.1+Math.round(z/60)*13.7)))*3.99)]:d<590?((x+z|0)%3?'rh':'c'):'rl'}
+C.day=1175;for(let r=0;r<6;r++){const L=C.cells.filter(c=>c.d===1&&!c.b&&c.zone);for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}for(const c of L)if(!c.b)C.tryBuild(c)}
+for(const b of C.bld.values()){const d=Math.hypot(b.x-O.x,b.z-O.z),m=S.ZT[b.zn].per.length-1;b.lv=Math.max(1,Math.min(m,Math.round(m*(1.35-d/700)+Math.random()*1.6-.8)));b.cons=0;b.ab=0;b.occ=1;b.ruin=0;b.fire=0;b.conn=1}
+for(const[id,b]of[...C.bld])if(Math.abs(b.x-O.x)<60&&Math.abs(b.z-O.z)<275||Math.abs(b.z-O.z)<62&&Math.abs(b.x-O.x)<290)C.bld.delete(id);
+{const q=C.serialize;const D=[Math.sin(.72),Math.cos(.72)];for(const[id,b]of[...C.bld])if((b.x-O.x)*D[0]+(b.z-O.z)*D[1]>205&&Math.abs((b.x-O.x)*D[1]-(b.z-O.z)*D[0])<230)C.bld.delete(id)}
+{const near=p=>{for(const g of[...X.segs.values(),...X.R.values()]){const q=R.proj(g,p);if(q&&q.d<((g.n||g.k*2)*1.8+5.5))return true}for(const b of C.bld.values())if(Math.hypot(b.x-p.x,b.z-p.z)<Math.max(b.W,b.D)*.7+3)return true;return false};let k=0;const ct=[];for(let i=0;i<70;i++){const a=Math.random()*6.283,r=60+Math.random()*260;ct.push([Math.cos(a)*r,Math.sin(a)*r])}for(let t=0;t<9000&&k<620;t++){const c=ct[Math.random()*ct.length|0],x=c[0]+(Math.random()+Math.random()-1)*26,z=c[1]+(Math.random()+Math.random()-1)*26,p={x:x+O.x,z:z+O.z};if(near(p)||C.props.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<4.2))continue;C.props.push({t:'tree',x:p.x,z:p.z,a:Math.random()*6.28});k++}console.log('树',k)}
+console.log('人口',C.st.pop,'楼',C.bld.size,'格子',C.cells.length);fs.writeFileSync('/tmp/ic.json',JSON.stringify(C.serialize()));fs.writeFileSync('/tmp/ic.o',O.x+' '+O.z)
