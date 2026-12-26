@@ -9,9 +9,14 @@ for d,_,fs in os.walk(W):
         p=os.path.join(d,f)
         if p!=apk:F['web/'+os.path.relpath(p,W)]=open(p,'rb').read()
 F['server.py']=open(S+'server.py','rb').read()
-m={'app':'zhangzhong','v':v['v'],'files':{k:hashlib.sha256(b).hexdigest() for k,b in F.items()},'apk_sha':hashlib.sha256(open(apk,'rb').read()).hexdigest()}
+F.pop('web/game/up.sig',None)
+m={'app':'zhangzhong','v':v['v'],'code':v['code'],'files':{k:hashlib.sha256(b).hexdigest() for k,b in F.items()},'apk_sha':hashlib.sha256(open(apk,'rb').read()).hexdigest()}
+import base64
+from cryptography.hazmat.primitives import serialization,hashes
+from cryptography.hazmat.primitives.asymmetric import padding
+M=json.dumps(m,ensure_ascii=False).encode();G=base64.b64encode(serialization.load_pem_private_key(open('/home/claude/key/zz.pem','rb').read(),None).sign(M,padding.PKCS1v15(),hashes.SHA256()))
 with zipfile.ZipFile(S+'update.zip','w',zipfile.ZIP_DEFLATED) as z:
-    z.writestr('version.json',json.dumps(m,ensure_ascii=False))
+    z.writestr('version.json',M);z.writestr('web/game/up.sig',G)
     for k,b in sorted(F.items()):z.writestr(k,b)
 print('更新包',os.path.getsize(S+'update.zip')//1024,'KB',len(F),'个文件')
 P

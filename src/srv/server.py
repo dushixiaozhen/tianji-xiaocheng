@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # 掌中之城 · 服务器：主页下载、注册登录、云存档、工坊、审核、备份、更新
 # 只用 Python 自带的东西（3.6 以上），不用装别的。所有数据都在 data 文件夹里。
-import base64, gzip, hashlib, hmac, http.server, io, json, os, re, secrets, shutil, socket, sqlite3, sys, threading, time, zipfile
+import base64, gzip, hashlib, hmac, http.server, io, json, os, re, secrets, shutil, socket, sqlite3, subprocess, sys, threading, time, zipfile
 from socketserver import ThreadingMixIn
 from urllib.parse import unquote, parse_qs
+from urllib.error import HTTPError
 from urllib.request import urlopen, Request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -393,7 +394,7 @@ def make_backup(tag='auto'):
 
 
 def chores():
-    last = ''
+    last, nxt = '', time.time() + 180
     while True:
         time.sleep(60)
         try:
@@ -403,11 +404,208 @@ def chores():
                 q('delete from sess where seen<?', now() - 86400 * 90)
                 q('delete from log where t<?', now() - 86400 * 180)
                 q('delete from active where d<?', day(now() - 86400 * 100))
+            if time.time() >= nxt:
+                nxt = time.time() + 600
+                nxt = time.time() + auto_update()
         except Exception as e:
             print('定时任务出错', e, flush=True)
 
 
 # ---------------- 更新 ----------------
+# 自己每小时看一次有没有新版。更新包上要有我们的签名，不是我们发的不装；装之前先试跑，装完起不来就退回
+PUB_N = int('b695f0da1391e00e823f250a13b721e43b78ec3a8ca107aff56e4cd7c88996ee2642829c9145c0713a268d06ecf2c60dc6a73a75f706762fdd5ca5fdcd1c825dac7cb411f2dc4bcf0430e4c3b3b1f450278318210fbd174f0c790dfc086aa9de0aa299717adc4eca2c0b1ce5d16167a5d5c9636de0ee3ced006e958f0acaed164eca50d7b313f80c5235e246eb365c086b84509d1ef0dbd9856be765a83d27b98b1c45a1c1709bf8b2f08931e07e2e548454b12070578d41b4585de23d624c55bceda152371fdbedddaa34a99e7e05cd42ba032d33bcbc22b239ee500b317bdae529132a6904f3b18125a405c220e006c98068beb721105972011c05cfa8d401', 16)
+PUB_E = 65537
+MIRROR = 'https://cdn.jsdelivr.net/gh/dushixiaozhen/tianji-xiaocheng@main/zz'
+SIGF = 'web/game/up.sig'
+busy = threading.Lock()
+SKIP, MARK = os.path.join(DATA, 'skip.txt'), os.path.join(DATA, 'updated.json')
+
+
+def signed(path):
+    """签名盖在 version.json 上，version.json 里又记着每个文件的指纹，所以一个字节都改不了"""
+    try:
+        z = zipfile.ZipFile(path)
+        m, g = z.read('version.json'), base64.b64decode(z.read(SIGF))
+        L = (PUB_N.bit_length() + 7) // 8
+        d = b'\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00\x04\x20' + hashlib.sha256(m).digest()
+        want = b'\x00\x01' + b'\xff' * (L - len(d) - 3) + b'\x00' + d
+        if len(g) != L or not hmac.compare_digest(pow(int.from_bytes(g, 'big'), PUB_E, PUB_N).to_bytes(L, 'big'), want):
+            return None
+        meta = json.loads(m.decode())
+        names = z.namelist()
+        if len(names) != len(set(names)) or set(names) - set(meta['files']) != {'version.json', SIGF}:
+            return None
+        for n, x in meta['files'].items():
+            if hashlib.sha256(z.read(n)).hexdigest() != x:
+                return None
+        return meta
+    except Exception:
+        return None
+
+
+def skipcode():
+    try:
+        return int(fread(SKIP))
+    except Exception:
+        return 0
+
+
+def try_run(path):
+    """把新程序放到一边，用数据库的副本跑起来问一声好，能答应才换"""
+    z = zipfile.ZipFile(path)
+    if 'server.py' not in z.namelist():
+        return True
+    d = os.path.join(DATA, 'try')
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(os.path.join(d, 'web'))
+    os.makedirs(os.path.join(d, 'data'))
+    p = None
+    try:
+        fwrite(os.path.join(d, 'server.py'), z.read('server.py'))
+        fwrite(os.path.join(d, 'web', 'index.html'), z.read('web/index.html'))
+        s = sqlite3.connect(DB, timeout=30)
+        try:
+            if hasattr(s, 'backup'):
+                o = sqlite3.connect(os.path.join(d, 'data', 'game.db'))
+                s.backup(o)
+                o.close()
+            else:
+                s.execute('pragma wal_checkpoint(truncate)')
+                shutil.copyfile(DB, os.path.join(d, 'data', 'game.db'))
+        finally:
+            s.close()
+        shutil.copyfile(os.path.join(DATA, 'key.json'), os.path.join(d, 'data', 'key.json'))
+        k = socket.socket()
+        k.bind(('127.0.0.1', 0))
+        port = k.getsockname()[1]
+        k.close()
+        e = dict(os.environ, ZZ_DATA=os.path.join(d, 'data'), ZZ_TRY='1')
+        p = subprocess.Popen([sys.executable, os.path.join(d, 'server.py'), str(port)], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(40):
+            time.sleep(0.5)
+            if p.poll() is not None:
+                return False
+            try:
+                if 'srv' in json.loads(urlopen('http://127.0.0.1:%d/api/hello' % port, timeout=3).read().decode()):
+                    return True
+            except Exception:
+                pass
+        return False
+    finally:
+        if p and p.poll() is None:
+            p.kill()
+            p.wait()
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def get_apk(base, sha):
+    """安装包有 30 MB，断了接着下，不从头来"""
+    t, part = os.path.join(DATA, 'new.apk'), os.path.join(DATA, 'apk-%s.part' % sha[:12])
+    if os.path.exists(t) and file_sha(t) == sha:
+        return
+    for f in os.listdir(DATA):
+        if f.startswith('apk-') and os.path.join(DATA, f) != part:
+            rm(os.path.join(DATA, f))
+    n = os.path.getsize(part) if os.path.exists(part) else 0
+    try:
+        h = urlopen(Request(base + '/app/zhangzhong.apk', headers={'User-Agent': 'zhangzhong', 'Range': 'bytes=%d-' % n}), timeout=25)
+    except HTTPError as e:
+        if e.code == 416:
+            rm(part)
+        raise
+    if h.status != 206:
+        n = 0
+    end = time.time() + 900
+    with open(part, 'ab' if n else 'wb') as o:
+        while time.time() < end:
+            x = h.read(65536)
+            if not x:
+                break
+            o.write(x)
+    if h.headers.get('Content-Length') and os.path.getsize(part) < n + int(h.headers['Content-Length']):
+        raise OSError('安装包还没下完')
+    if file_sha(part) != sha:
+        rm(part)
+        raise OSError('安装包没下好')
+    os.replace(part, t)
+
+
+def pull(auto):
+    """去取新版。返回 (更新包, 说明)；没有新版时更新包是 None"""
+    u, err = conf('upurl', ''), None
+    if not u:
+        raise Bad('还没填更新地址')
+    cur, t = int(web_ver().get('code') or 0), os.path.join(DATA, 'update.zip')
+    for base in (u.rsplit('/', 1)[0], MIRROR):
+        try:
+            c = int(json.loads(urlopen(Request('%s/game/ver.json?t=%d' % (base, now()), headers={'User-Agent': 'zhangzhong'}), timeout=15).read(MB).decode())['code'])
+            if c <= cur:
+                return None, '已经是最新的'
+            if auto and c == skipcode():
+                return None, '网上这一版之前退回过，等下一版'
+            fetch(base + '/update.zip', t)
+            m = signed(t)
+            if not m:
+                raise Bad('取回来的更新包签名不对，没有装')
+            if int(m.get('code') or 0) <= cur:
+                return None, '已经是最新的'
+            old = os.path.join(WEB, 'app', 'zhangzhong.apk')
+            if m.get('apk_sha') and (not os.path.exists(old) or file_sha(old) != m['apk_sha']):
+                get_apk(u.rsplit('/', 1)[0], m['apk_sha'])
+            return t, m.get('v', '?')
+        except Bad as e:
+            err = e
+        except Exception as e:
+            err = err or e
+    if isinstance(err, Bad):
+        raise err
+    raise Bad('连不上 GitHub。过一会儿再点，或者用下面的「上传更新包」')
+
+
+def auto_update():
+    """返回下次隔多少秒再看"""
+    if conf('auto', '1') != '1' or not busy.acquire(False):
+        return 600
+    try:
+        ok, msg = 0, ''
+        try:
+            t, msg = pull(True)
+            ok = 1
+            if t:
+                m = signed(t)
+                if not try_run(t):
+                    fwrite(SKIP, str(m['code']).encode())
+                    ok, msg = 0, '新版 %s 试跑没成功，没有换，还在用现在这一版' % m.get('v', '?')
+                else:
+                    install(0, t, '自动更新到 ')
+                    msg = '自动更新到 %s' % m.get('v', '?')
+        except Bad as e:
+            ok, msg = 0, e.msg
+        except Exception as e:
+            ok, msg = 0, '出错了：' + str(e)[:80]
+        setconf('autoinfo', json.dumps({'t': now(), 'ok': ok, 'msg': msg, 'good': now() if ok else json.loads(conf('autoinfo', '{}')).get('good', 0)}, ensure_ascii=False))
+        return 3600 if ok else 900
+    finally:
+        busy.release()
+
+
+def after_start():
+    """刚更新完：连着几次都起不来，就退回上一版"""
+    if not os.path.exists(MARK):
+        return
+    try:
+        m = json.loads(fread(MARK).decode())
+    except Exception:
+        m = {'n': 0}
+    m['n'] = m.get('n', 0) + 1
+    if m['n'] >= 4:
+        rm(MARK)
+        fwrite(SKIP, str(m.get('code', 0)).encode())
+        rollback()
+        os.execv(sys.executable, [sys.executable, os.path.join(ROOT, 'server.py')] + sys.argv[1:])
+    fwrite(MARK, json.dumps(m).encode())
+
+
 def apply_update(path):
     """path 是更新包 zip。先验一遍，备份旧的，再换上。玩家的数据不碰"""
     try:
@@ -851,7 +1049,7 @@ def d_home(r, b):
     L = sorted(os.listdir(bk), reverse=True) if os.path.isdir(bk) else []
     return {'users': n("select count(*) from users where role=0"), 'today': A.get(day(), 0), 'pending': n('select count(*) from ws where st=0'), 'reports': n('select count(distinct ws) from report where done=0'), 'msgs': n('select count(*) from msg where done=0'), 'ws': n('select count(*) from ws where st=1'),
             'days': [{'d': d[5:], 'act': A.get(d, 0), 'reg': S.get((d, 'reg'), 0), 'apk': S.get((d, 'apk'), 0), 'dl': S.get((d, 'dl'), 0)} for d in ds], 'disk': disk, 'traffic': S.get((day(), 'out'), 0),
-            'ads': int(conf('ads', '0')), 'reg': int(conf('reg', '1')), 'notice': conf('notice', ''), 'ver': web_ver(), 'srv': VER, 'old': os.path.isdir(os.path.join(ROOT, 'web.old')), 'upurl': conf('upurl', ''),
+            'ads': int(conf('ads', '0')), 'reg': int(conf('reg', '1')), 'auto': int(conf('auto', '1')), 'autoinfo': json.loads(conf('autoinfo', '{}')), 'notice': conf('notice', ''), 'ver': web_ver(), 'srv': VER, 'old': os.path.isdir(os.path.join(ROOT, 'web.old')), 'upurl': conf('upurl', ''),
             'backups': [{'f': x, 'n': os.path.getsize(os.path.join(bk, x))} for x in L if x.endswith('.zip')], 'weak': conf('firstpw', '') == '1'}
 
 
@@ -924,7 +1122,7 @@ def d_re(r, b):
 
 @api('ad/conf', admin=True)
 def d_conf(r, b):
-    for k in ('ads', 'reg'):
+    for k in ('ads', 'reg', 'auto'):
         if k in b:
             setconf(k, 1 if b[k] else 0)
     if 'notice' in b:
@@ -965,41 +1163,42 @@ def d_ticket(r, b):
 
 @api('ad/pull', admin=True)
 def d_pull(r, b):
-    u = conf('upurl', '')
-    if not u:
-        raise Bad('还没填更新地址')
-    t = os.path.join(DATA, 'update.zip')
+    if not busy.acquire(False):
+        raise Bad('正在更新，等一两分钟再看')
     try:
-        fetch(u, t)
-        try:
-            m = json.loads(zipfile.ZipFile(t).read('version.json').decode())
-        except Exception:
-            raise Bad('取回来的不是更新包，过一会儿再试')
-        old = os.path.join(WEB, 'app', 'zhangzhong.apk')
-        if m.get('apk_sha') and 'web/app/zhangzhong.apk' not in zipfile.ZipFile(t).namelist() and (not os.path.exists(old) or file_sha(old) != m['apk_sha']):
-            fetch(u.rsplit('/', 1)[0] + '/app/zhangzhong.apk', os.path.join(DATA, 'new.apk'))
-    except Bad:
-        raise
-    except Exception:
-        raise Bad('连不上 GitHub。过一会儿再点，或者用下面的「上传更新包」')
-    return finish_update(r, t)
+        t, v = pull(False)
+        if not t:
+            return {'v': web_ver().get('v', '?'), 'same': 1}
+        if not try_run(t):
+            raise Bad('新版试跑没成功，没有换，还在用现在这一版')
+        return install(r.u['id'], t)
+    finally:
+        busy.release()
 
 
-def finish_update(r, t):
+def install(uid, t, what='更新到 '):
     with lock:
         make_backup('before')
         v, code = apply_update(t)
+        if code:
+            fwrite(MARK, json.dumps({'n': 0, 'code': web_ver().get('code', 0)}).encode())
     rm(t)
-    wlog(r.u['id'], '更新到 ' + str(v))
+    wlog(uid, what + str(v))
     if code:
         restart()
     return {'v': v, 'restart': code}
 
 
+def finish_update(r, t):
+    return install(r.u['id'], t)
+
+
 @api('ad/rollback', admin=True)
 def d_rollback(r, b):
+    c = web_ver().get('code', 0)
     with lock:
         rollback()
+    fwrite(SKIP, str(c).encode())
     wlog(r.u['id'], '退回上一版')
     restart()
     return {}
@@ -1387,6 +1586,8 @@ if __name__ == '__main__':
     if a and a[0] == 'restore':
         restore(a[1])
         sys.exit()
+    if not os.environ.get('ZZ_TRY') and not (a and a[0] == 'admin'):
+        after_start()
     init()
     if a and a[0] == 'admin':
         n, p = set_admin()
@@ -1396,6 +1597,11 @@ if __name__ == '__main__':
     port = int(a[0]) if a else int(os.environ.get('ZZ_PORT', 8088))
     if not conf('upurl'):
         setconf('upurl', 'https://dushixiaozhen.github.io/tianji-xiaocheng/zz/update.zip')
-    threading.Thread(target=chores, daemon=True).start()
+    if not os.environ.get('ZZ_TRY'):
+        threading.Thread(target=chores, daemon=True).start()
     print('掌中之城服务器启动了，端口', port, flush=True)
-    Server(('0.0.0.0', port), H).serve_forever()
+    srv = Server(('0.0.0.0', port), H)
+    ok = threading.Timer(60, lambda: rm(MARK))
+    ok.daemon = True
+    ok.start()
+    srv.serve_forever()

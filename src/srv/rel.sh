@@ -7,7 +7,8 @@ s=s.replace(a,'three.min.js');import re
 s=re.sub(r"try\{if\('serviceWorker' in navigator.*?catch\(e\)\{\}",'',s,1)
 open('/tmp/gb/index.html','w').write(s)
 P
-cp site/nc/* /tmp/gb/nc/; cp ver.txt /tmp/gb/; echo "window.ZZC={srv:'http://121.196.233.2:8088',gate:1};" > /tmp/gb/nc/conf.js
+cp site/nc/* /tmp/gb/nc/; cp ver.txt /tmp/gb/; cp /home/claude/srv/packs/packs.json /tmp/gb/packs.json; cp /home/claude/srv/packs/*.zip $G/ 2>/dev/null || true
+echo "window.ZZC={srv:'http://121.196.233.2:8088',gate:1};" > /tmp/gb/nc/conf.js
 python3 - "$V" "$1" <<'P'
 import sys,os,json,zipfile,hashlib,time,base64
 from cryptography.hazmat.primitives import serialization,hashes
