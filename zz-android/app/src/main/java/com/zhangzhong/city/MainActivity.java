@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
         choose();
         if (dir != null) sp.edit().putInt("bad", sp.getInt("bad", 0) + 1).commit();
         if (tip != null) tip.setText("");
-        web.loadUrl(BASE + "index.html?app=1");
+        web.loadUrl(BASE + "index.html?app=1" + why());
         web.postDelayed(this::uncover, 700);
     }
 
@@ -369,6 +369,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 /* 手机内存不够，画面进程被系统关了：重新打开，不要整个闪退 */
+                sp.edit().putLong("gone", System.currentTimeMillis()).commit();
                 if (Build.VERSION.SDK_INT >= 26) { web.destroy(); recreate(); return true; }
                 return false;
             }
@@ -416,6 +417,27 @@ public class MainActivity extends Activity {
             if ("1".equals(r) || isFinishing()) return;
             new AlertDialog.Builder(this).setMessage("退出掌中之城？城市已经自动保存。").setPositiveButton("退出", (d, w) -> finish()).setNegativeButton("继续玩", null).show();
         });
+    }
+
+    /* 上次是不是自己退出去的：是的话告诉游戏，画质先调低一点，免得再退 */
+    private String why() {
+        int e = 0;
+        long now = System.currentTimeMillis();
+        try {
+            if (now - sp.getLong("gone", 0) < 21600000L) e = 90;
+            else if (Build.VERSION.SDK_INT >= 30) {
+                android.app.ActivityManager m = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                List<android.app.ApplicationExitInfo> l = m.getHistoricalProcessExitReasons(getPackageName(), 0, 3);
+                for (android.app.ApplicationExitInfo x : l) {
+                    if (now - x.getTimestamp() > 21600000L) break;
+                    int c = x.getReason();
+                    if (c == 3 && x.getImportance() > 200) continue; /* 切到后台以后被系统收掉，正常 */
+                    if (c >= 3 && c <= 7 || c == 9) { e = c; break; }
+                    break;
+                }
+            }
+        } catch (Throwable t) { }
+        return e > 0 ? "&ex=" + e : "";
     }
 
     private class Bridge {
