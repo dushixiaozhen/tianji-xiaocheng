@@ -1008,11 +1008,11 @@ class City{
  tryBuild(c){const z=ZT[c.zone];if(c.zone==='i'&&this.dpol(c,'noind'))return null;let dep=0;for(let d=1;d<=z.dep;d++){const cc=this.cmap.get(ck(c.seg,c.side,c.i,d));if(!cc||cc.zone!==c.zone||cc.b)break;dep++}
   if(!dep)return null;
   /* 地块切得像真的：独栋带前后院，公寓、写字楼、厂房占一大块，不再是细长一条贴着路边 */
-  const rd=Math.random,wt={rl:rd()<.3?1:2,rh:2+Math.floor(rd()*3),c:1+Math.floor(rd()*3),ch:2+Math.floor(rd()*2),i:2+Math.floor(rd()*3),o:2+Math.floor(rd()*3)}[c.zone]||1;
-  if(c.zone==='rl'&&dep>2&&rd()<(wt<2?.7:.35))dep--;
+  const rd=Math.random,wt={rl:rd()<.5?2:3,rh:3+Math.floor(rd()*2),c:2+Math.floor(rd()*2),ch:3+Math.floor(rd()*2),i:3+Math.floor(rd()*2),o:3+Math.floor(rd()*2)}[c.zone]||1;
+  if(c.zone==='rl'&&dep>2&&rd()<.35)dep--;
   const col=k=>{const o=[];for(let d=1;d<=dep;d++){const q=this.cmap.get(ck(c.seg,c.side,c.i+k,d));if(!q||q.zone!==c.zone||q.b)return null;const da=Math.abs(Math.atan2(Math.sin(q.ang-c.ang),Math.cos(q.ang-c.ang)));if(da>.07||d===1&&Math.abs((q.x-c.x)*Math.sin(c.ang)+(q.z-c.z)*Math.cos(c.ang))>1.2)return null;o.push(q)}return o};
   const cs=col(0);if(!cs)return null;let w=1,lo=0,hi=0;while(w<wt){const a=col(hi+1);if(a){hi++;w++;cs.push(...a);continue}const b=col(lo-1);if(b){lo--;w++;cs.push(...b);continue}break}
-  /* 旁边只剩一条窄缝就一起占了，省得留个塞不进东西的空 */if(w>1&&w<5&&c.zone!=='rl'){const a=col(hi+1);if(a&&!col(hi+2)){w++;cs.push(...a)}}
+  /* 旁边只剩一条窄缝就一起占了，省得留个塞不进东西的空 */if(w>1&&w<5){const a=col(hi+1);if(a&&!col(hi+2)){hi++;w++;cs.push(...a)}const b=w<5&&col(lo-1);if(b&&!col(lo-2)){lo--;w++;cs.push(...b)}}if(w<2&&rd()<.8)return null;/* 只有一格宽的缝，多半留作空地 */
   let x=0,zz=0;for(const q of cs){x+=q.x;zz+=q.z}x/=cs.length;zz/=cs.length;
   const b={id:this.bid++,zn:c.zone,lv:1,x,z:zz,ang:c.ang,W:w*8,D:dep*8,v:Math.floor(Math.random()*4),seg:c.seg,bad:0,ab:0,conn:1,pw:0,wt:0};if(c.zone==='i'){const sp=this.dspec(b,'I');if(sp){b.sp=sp;b.res=resAt(x,zz)===sp?1:0}}
   b.cons=5+Math.floor(Math.random()*4);/* 跟天际线一样：新房子先是工地，盖几天才住人 *//* 压着学校、水塔这些的地方不盖：不然以后一改路就被清掉 */for(const v of this.svc.values())if(Math.abs(v.x-x)<90&&Math.abs(v.z-zz)<90&&rectHit(v,b))return null;this.seat(b);if(!this.footOK(b))return null;this.bld.set(b.id,b);for(const q of cs)q.b=b.id;return b}

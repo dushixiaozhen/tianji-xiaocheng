@@ -191,11 +191,13 @@ h=rep(h,"const WHYN={","const WHYN={mood:'住得不开心',")
 h=rep(h,"WHYF={","WHYF={mood:'学校、医院、公园、警察这些不够，或者污染、堵车、税高：看“菜单 → 城市数据”哪项最拖后腿',")
 h=rep(h,"const GROWN={","const GROWN={mood:'大家住得不开心，没人想搬来：去“菜单 → 城市数据”看哪项最拖后腿',")
 # 楼的胖瘦：按等级定高度，底下不够宽就不许盖得太高；大地块放两三栋，剩下是院子
-h=rep(h,"function drawLots(){const DL=[]","""const HTM={rl:[7,7,7.5,8.5,9.5,10.5],rh:[14,14,22,34,46,60],c:[7,7,10,15],ch:[14,14,26,42],i:[9,9,12,16],o:[18,18,34,60]};
+h=rep(h,"function drawLots(){const DL=[]","""const HTM={rl:[9,9,10,11,12.5,14],rh:[18,18,28,42,56,72],c:[9,9,13,19],ch:[18,18,32,50],i:[11,11,15,20],o:[22,22,42,72]};
 const fitOf=(b,M)=>{const D=b.D-pkOf(b),fit=Math.min(b.W/M.w,D/M.d)*.94,H=((HTM[b.zn]||HTM.c)[b.lv]||12)*(.85+hash(b.id*4.7)*.3),sc=Math.max(fit*.55,Math.min(fit,H*1.3/M.h)),sy=Math.min(clamp(H/M.h,sc*.75,sc*1.4),3.4*M.w*sc/M.h,3.4*M.d*sc/M.h),nx=b.zn==='rl'?1:clamp(Math.floor(b.W*.97/(M.w*sc+2)),1,3);return{sc,sy,nx,gx:b.W/nx}};
 function drawLots(){const DL=[]""")
 h=rep(h,"const M=KM[mn],PK=pkOf(b),bd=D-PK,sc=Math.min(W/M.w,bd/M.d)*0.94,dd=M.d*sc,ww=M.w*sc,back=D/2-(PK/2+dd/2),side=(W-ww)/2;","const M=KM[mn],PK=pkOf(b),bd=D-PK,FT=fitOf(b,M),sc=FT.sc,dd=M.d*sc,ww=M.w*sc*FT.nx,back=D/2-(PK/2+dd/2),side=(W-ww)/2;if((b.zn==='rh'||b.zn==='o')&&back>3.5){const m=Math.max(2,Math.round(W/8));for(let k=0;k<m;k++){const lx=-W/2+(k+.5)*W/m;add(b,r(k+3)<.6?'nat/tree_oak':'nat/plant_bushLarge',lx,D/2-1.8-r(k)*1.2,r(k+5)*6,r(k+3)<.6?4.6+r(k+1)*1.6:6)}if(W>=24)for(const q of[-1,1])add(b,'nat/plant_bush',q*(W/2-1.4),-D/2+1.3,0,6)}")
 h=rep(h,"已拥有 ${own} 块，人口允许 ${al} 块。","已拥有 ${own} 块，人口允许 ${al} 块。一座城最多 9 块，挑喜欢的地方买。")
+# 小轿车压低到真车的高度
+h=rep(h,"a+CAR_ROT,sc*0.78,sc*0.92,sc,c]","a+CAR_ROT,sc*0.72,sc*(/sedan|suv|hatch|taxi|police/.test(n)?0.7:0.88),sc*(/sedan|suv|hatch|taxi|police/.test(n)?0.97:1),c]")
 # 街区中间空着的地方种上树
 h=rep(h,"  if(b.ab)continue;\n  if(b.sp==='farm')","""  if(b.ab)continue;
   if(!lowQ&&!b.sp&&b.zn!=='i'){const ky=net.sver+'|'+city.bld.size+'|'+city.svc.size;if(!b._bk||b._bk.k!==ky){const v=[];for(let k=0;k<Math.max(1,Math.round(W/9));k++){const lx=-W/2+(k+.3+r(k+4)*.4)*9,lz=D/2+3.5+r(k+9)*7,[x,z]=lotXZ(b,lx,lz);if(!city.roadClear({x,z},3)||SIM.lowWet(x,z))continue;let hit=false;for(const o of city.near({x,z},34))if(o!==b&&SIM.inRect({x,z},o,2)){hit=true;break}if(!hit)for(const o of city.svc.values())if(SIM.inRect({x,z},o,2.5)){hit=true;break}if(!hit)v.push([lx,lz,k])}b._bk={k:ky,v}}for(const[lx,lz,k]of b._bk.v){const T=r(k+2)<.65,M=km(T?'nat/tree_oak':'nat/plant_bushLarge');if(!M)continue;const[x,z]=lotXZ(b,lx,lz);DL.push([T?'nat/tree_oak':'nat/plant_bushLarge',x,SIM.height(x,z)-.05,z,r(k)*6,T?4.4+r(k+6)*2:6,T?4.4+r(k+6)*2:6,T?4.4+r(k+6)*2:6])}}
