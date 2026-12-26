@@ -38,6 +38,6 @@ const load=(net,o)=>{const TK=net.TK={id:o.id,T:new Map(),ver:1,m:new Map(o.m),n
 const CP=City.prototype,oS=CP.serialize;CP.serialize=function(){const o=oS.call(this),t=save(this.net);if(t)o.tk=t;return o};
 const oL=City.load;City.load=function(o){const C=oL.call(this,o);if(o.tk){load(C.net,o.tk);C.regen()}return C};
 /* 新地图：进城公路旁边带一条铁路，通到外面 */
-const oF=City.fresh;City.fresh=function(c){const C=oF.call(this,c);if(SIM.GEN)try{const P=SIM.GEN.roads[0],e=P[P.length-1],b=P[P.length-2],a=P[0],u=nrm(V(e[0]-b[0],e[1]-b[1])),n=rt(u);const LL=Math.hypot(e[0]-a[0],e[1]-a[1]);if(P.length===3&&Math.abs(a[1]-e[1])<30)for(const s of[-34,34]){const F=(x,z)=>({kind:'free',x,z,h:0,up:0}),A=F(a[0]-10,a[1]+n.z*s),B=F(e[0]-(e[0]-a[0]>0?60:-60),e[1]+n.z*s),R=plan(C.net,{A,B,k:'rail',free:1});if(R.ok){R.lk=1;commit(C.net,R);C.regen();break}}}catch(x){}return C};
+const oF=City.fresh;City.fresh=function(c){const C=oF.call(this,c);if(SIM.GEN)try{const P=SIM.GEN.roads[0],e=P[P.length-1],b=P[P.length-2],a=P[0],u=nrm(V(e[0]-b[0],e[1]-b[1])),n=rt(u);const LL=Math.hypot(e[0]-a[0],e[1]-a[1]);if(P.length===3&&Math.abs(a[1]-e[1])<30)for(const s of[-52,52,-34,34]){const F=(x,z)=>({kind:'free',x,z,h:0,up:0}),A=F(a[0]-10,a[1]+n.z*s),B=F(e[0]-(e[0]-a[0]>0?60:-60),e[1]+n.z*s),R=plan(C.net,{A,B,k:'rail',free:1});if(R.ok){R.lk=1;commit(C.net,R);C.regen();break}}}catch(x){}return C};
 const T={KD,plan,commit,del,snap,get,pos,hAt,mirror,save,load};G.NTK=T;if(node)module.exports=T;
 })(typeof globalThis!=='undefined'?globalThis:window);
