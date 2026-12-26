@@ -3,7 +3,7 @@
 (function(G){
 const node=typeof module!=='undefined',SIM=node?require('./sim.js').SIM||globalThis.SIM:G.SIM,XR=node?require('../xin/city.js'):G.XR;
 const{Net,City,Traffic,Bz,RT,distPoly,height,isWater}=SIM,{V,add,sub,dot,len,nrm,rt,crs,clamp,at,at0,proj,cut,LW,SH}=XR;
-const CT={1:'small',2:'main',3:'big'},HT={1:'ramp',2:'hwy2',3:'hwy',4:'hwy4'},TS=1.5;
+const CT={1:'small',2:'main',3:'big',1.5:'smallM',2.5:'avenue',3.5:'bigM'},HT={1:'ramp',2:'hwy2',3:'hwy',4:'hwy4'},TS=1.5;
 const wet=p=>isWater(p)||SIM.lowWet(p.x,p.z,-.6);
 /* 路网要知道的：地面多高、水面多高 */const gnd=p=>SIM.GEN?height(p.x,p.z):Math.max(wet(p)?-1.2:0,height(p.x,p.z)),wsf=p=>wet(p)?SIM.wsurf(p)??(SIM.GEN?height(p.x,p.z):-1.2):null,hook=X=>{X.bed=p=>height(p.x,p.z);X.wt=wet;X.gnd=gnd;X.wsf=wsf;return X};
 /* 地跟着路走：路下面和两边修到路面高，再斜着接回原来的地。桥、高架下面不动 */
@@ -30,7 +30,7 @@ function release(net){const X=net.X;for(const id of[...X.lk]){const r=X.R.get(id
 function sync(net){const X=net.X;if(!X)return;release(net);const N=new Map(),S=new Map(),mg=new Map(),nd=(k,p,h)=>{if(!N.has(k))N.set(k,{x:p.x,z:p.z,h:h||0});return k};const M=X.city();
  for(const n of X.nodes.values())if(n.m&&X.R.has(n.m.r))(mg.get(n.m.r)||mg.set(n.m.r,[]).get(n.m.r)).push([n.m.s,'M'+n.id]);
  const lay=(g,pre,kA,kB,type,must,names)=>{const TN=X.tun(g);/* 洞口、坑道的地方切开：地下的不占地，坑道边上不盖房 */const dp=s=>{const q=at(g,s);return height(q.p.x,q.p.z)-q.h},tm=[];if(TN.length)for(const t of TN){for(const[s,d]of[[t.s0,-1],[t.s1,1]]){if(s>6&&s<g.L-6)tm.push(s);let u=s;while(u>3&&u<g.L-3&&dp(u)>1.2)u+=d*2;if(u>6&&u<g.L-6&&Math.abs(u-s)>5)tm.push(u)}}const C=cuts(g,[...must,...tm]);let ka=kA,pa=at(g,0);for(let i=1;i<C.length;i++){const pb=at(g,C[i]),last=i===C.length-1,nm=names&&names.find(q=>Math.abs(q[0]-C[i])<.01),kb=last?kB:nm?nm[1]:pre+':'+i;if(!last)nd(kb,pb.p,pb.h);const up=q=>q.h-gnd(q.p),lv=Math.max(up(pa),up(pb),up(at(g,(C[i]+C[i-1])/2)))>(g.gr||SIM.GEN?1.6:.6)&&!(g.city&&[pa,pb,at(g,(C[i]+C[i-1])/2)].every(q=>up(q)<.6||wet(q.p)&&up(q)<2))?1:0,sm=(C[i]+C[i-1])/2,lv2=TN.some(t=>sm>t.s0&&sm<t.s1)?-1:TN.length&&dp(sm)>.9||!lv&&up(at(g,sm))<-.9?1:lv;const c=ctrl(pa,pb);S.set(pre+'#'+i,{ka,kb,c,type,lv:lv2,x0:C[i-1],x1:C[i],x:pre,lk:X.lk.has(g.id)&&g.city});ka=kb;pa=pb}};
- for(const r of X.R.values()){const a=X.J.get(r.a),b=X.J.get(r.b),ms=(mg.get(r.id)||[]).map(q=>[clamp(q[0],5,r.L-5),q[1]]).sort((p,q)=>p[0]-q[0]),keep=[];for(const q of ms){const l=keep[keep.length-1];if(l&&q[0]-l[0]<3){q[2]=l[1];continue}keep.push(q)}nd('J'+r.a,a,a.h);nd('J'+r.b,b,b.h);lay(r,'R'+r.id,'J'+r.a,'J'+r.b,CT[r.k],keep.map(q=>q[0]),keep);for(const q of ms)if(q[2])N.set(q[1],{same:q[2]})}
+ for(const r of X.R.values()){const a=X.J.get(r.a),b=X.J.get(r.b),ms=(mg.get(r.id)||[]).map(q=>[clamp(q[0],5,r.L-5),q[1]]).sort((p,q)=>p[0]-q[0]),keep=[];for(const q of ms){const l=keep[keep.length-1];if(l&&q[0]-l[0]<3){q[2]=l[1];continue}keep.push(q)}nd('J'+r.a,a,a.h);nd('J'+r.b,b,b.h);lay(r,'R'+r.id,'J'+r.a,'J'+r.b,CT[r.kw],keep.map(q=>q[0]),keep);for(const q of ms)if(q[2])N.set(q[1],{same:q[2]})}
  const kn=n=>{if(n.j&&X.J.has(n.j))return nd('J'+n.j,X.J.get(n.j),X.J.get(n.j).h);if(n.m&&X.R.has(n.m.r)){const q=N.get('M'+n.id);return q&&q.same||'M'+n.id}const k='N'+n.id;if(!N.has(k)){const A=[...X.ins(n.id).map(s=>[s,s.sb]),...X.outs(n.id).map(s=>[s,s.sa])].sort((p,q)=>q[0].n-p[0].n)[0];nd(k,X.endPos(n,A[1],A[0].n),n.h)}return k};
  for(const s of X.segs.values())lay(s,'S'+s.id,kn(X.nodes.get(s.a)),kn(X.nodes.get(s.b)),HT[s.n]||'hwy',[]);
  for(const[k,q]of[...N])if(q.same)N.delete(k);

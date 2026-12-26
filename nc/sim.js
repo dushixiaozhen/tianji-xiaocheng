@@ -21,6 +21,8 @@ const RT={
  tramr:{n:'电车轨道路',d:'四车道，中间电车轨道',w:18,side:3,lanes:4,oneway:false,price:90,minR:16,speed:60,tram:1,med:1.6},
  bike:{n:'自行车道路',d:'两车道 + 自行车道',w:11,side:2.5,lanes:2,oneway:false,price:35,minR:8,speed:40,bike:1},
  avenue:{n:'林荫大道',d:'四车道，中间绿化带',w:19,side:3,lanes:4,oneway:false,price:90,minR:16,speed:60,med:2},
+ smallM:{n:'两车道（带隔离带）',d:'两车道，中间绿化带',w:11.5,side:3,lanes:2,oneway:false,price:45,minR:9,speed:50,med:2},
+ bigM:{n:'大道（带隔离带）',d:'六车道，中间绿化带',w:25.5,side:3.5,lanes:6,oneway:false,price:130,minR:20,speed:70,med:2},
  gravel:{n:'碎石路',d:'便宜，慢，没有人行道',w:7,side:0,lanes:2,oneway:false,price:10,minR:6,speed:30},
  rail:{n:'火车轨道',d:'双线铁路：火车走，汽车不能走；路口就是道岔',w:8,side:0,lanes:2,oneway:false,price:60,minR:60,speed:120,ped:1,rail:1,tracks:2},
  mrail:{n:'地铁轨道',d:'双线地铁轨道：一般修在地下（按 ▼），也可以修在地面或高架',w:7,side:0,lanes:2,oneway:false,price:80,minR:40,speed:90,ped:1,rail:1,metro:1,tracks:2},
@@ -986,7 +988,7 @@ class City{
   for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='coal'&&d<220)v-=20;if(s.type==='oil'&&d<180)v-=12;if(s.type==='nuclear'&&d<350)v-=18;if(s.type==='wind'&&d<40)v-=5}
   if(this.props&&this.props.length){let pv=0;for(const q of this.props){const d=Math.hypot(q.x-b.x,q.z-b.z);if(d<60)pv+=(q.t==='statue'||q.t==='fount'?3:q.t==='tree'?0.5:1)*(1-d/60)}v+=Math.min(10,Math.round(pv))}
   for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='airport'&&d<400)v-=12;if(s.type==='incin'&&d<250)v-=15;if(s.type==='jail'&&d<120)v-=6}
-  const h=this.nearSeg(b,40,false);if(h&&RT[h.s.type].hw)v-=10;if(h&&h.s.type==='avenue')v+=4;if(h&&h.s.type==='bike')v+=2;
+  const h=this.nearSeg(b,40,false);if(h&&RT[h.s.type].hw)v-=10;if(h&&/^(avenue|smallM|bigM)$/.test(h.s.type))v+=4;if(h&&h.s.type==='bike')v+=2;
   const cv=b.cv||{};v+=(cv.fire?4:0)+(cv.police?5:0)+(cv.health?5:0)+(cv.edu?5:0);
   for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='dump'&&d<160)v-=15;if(SV[s.type].park&&d<SV[s.type].park)v+=SV[s.type].lv||8}
   if(k==='R'&&this.wpoll)v-=10;{const d=this.distOf(b);if(d&&d.lvl){if(d.area==='park')v+=2*d.lvl;if(d.area==='ped')v+=6;if(d.area==='campus')v+=d.lvl}}{const sp=this.dspec(b,k);if(sp==='eco')v+=3;if(sp==='organic')v+=4}if(this.dpol(b,'green'))v+=6;if(this.dpol(b,'tour'))v+=4;if(b.dead)v-=10;v-=Math.min(12,(b.crimeH||0)*3);if(k!=='I')v-=Math.round(this.pollAt(b)*15);
@@ -1289,7 +1291,7 @@ class City{
   for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='coal'&&d<300)v+=6*(1-d/300);if(s.type==='oil'&&d<220)v+=3.5*(1-d/220);if(s.type==='dump'&&d<200)v+=4*(1-d/200);if(s.type==='sewer'&&d<120)v+=2*(1-d/120);if(s.type==='incin'&&d<320)v+=7*(1-d/320);if(s.type==='recyc'&&d<100)v+=1*(1-d/100);if((s.type==='refine'||s.type==='smelter')&&d<200)v+=4*(1-d/200);if(s.type==='cargoair'&&d<300)v+=1}return clamp(v/8*this.treeF(b)*(this.monC&&this.monC.eden?0.6:1),0,1)}
  treeF(b){if(!this.props||!this.props.length)return 1;let n=0;for(const q of this.props)if(q.t==='tree'&&Math.abs(q.x-b.x)<50&&Math.abs(q.z-b.z)<50)n++;return Math.max(0.5,1-n*0.05)}
  noiseAt(b){return this.memo('n',b,this.noiseAt0)}
- noiseAt0(b){let v=0;const evk=this.pol&&this.pol.ev?0.6:1;{const d=this.distOf(b);if(d&&d.area==='ped'&&d.lvl)v-=1.5}const h=this.nearSeg(b,70,false);if(h){const t=h.s.type;v+=evk*(h.s.st&1?0.3:1)*(RT[t].hw?4*(1-h.d/70):t==='avenue'?1.2*(1-h.d/40):RT[t].lanes>=4?2*(1-h.d/40):0.5*(1-h.d/20))}
+ noiseAt0(b){let v=0;const evk=this.pol&&this.pol.ev?0.6:1;{const d=this.distOf(b);if(d&&d.area==='ped'&&d.lvl)v-=1.5}const h=this.nearSeg(b,70,false);if(h){const t=h.s.type;v+=evk*(h.s.st&1?0.3:1)*(RT[t].hw?4*(1-h.d/70):/^(avenue|smallM|bigM)$/.test(t)?1.2*(1-h.d/40):RT[t].lanes>=4?2*(1-h.d/40):0.5*(1-h.d/20))}
   for(const o of this.near(b,50)){if(o===b)continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<50&&(ZT[o.zn].k==='C'||o.zn==='i'))v+=0.6*(1-d/50)*(this.dspec(o,'C')==='leisure'?2:1)}for(const s of this.svc.values()){const d=Math.hypot(s.x-b.x,s.z-b.z);if(s.type==='stadium'&&d<220)v+=3;if(s.type==='airport'&&d<500)v+=5*(1-d/500)}return clamp(v/6*this.treeF(b),0,1)}
  /* 水每秒跟城市打一次交道：污水口往水里排污水、水泵看抽上来的水干不干净、房子被水淹、海啸和洪水的水位 */
  waterTick(dt){const W=WAT;if(!W.on||dt<=0)return;this._wt=(this._wt||0)+dt;
