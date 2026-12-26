@@ -184,7 +184,7 @@ for a in ("if(!online||!acct){toast(online?'先在“联机”里登录':'工坊
 for x,y in [('跟天际线一样改地图', '改地图'), ('跟天际线一样自己拼建筑', '自己拼建筑'), ('（跟天际线的无限制修路模组一样，修出来', '（修出来'), ('直接修好（跟天际线一样）', '直接修好'), ('跟天际线2一样，默认全开', '默认全开'), ('把存档发给 Claude', '把存档发出去'), ('选 Claude（或者微信）把', '选微信或者别的，把'), ('到 Claude 的聊天框里长按', '到聊天框里长按'), ('然后粘贴给 Claude', '然后粘贴出去'), ('出错了（请截图发给 Claude）', '出错了，请截个图告诉我们')]:
     h=h.replace(x,y)
 # 大家互相影响：城市数据页、楼、设施的面板
-h=rep(h,"改名</button></div>`+chartsHTML()+","改名</button></div>`+__nc.moodHTML()+chartsHTML()+")
+h=rep(h,"改名</button></div>`+chartsHTML()+","改名</button></div>`+__nc.renewHTML()+__nc.moodHTML()+chartsHTML()+")
 h=rep(h,"""<p><span>地价</span><b>${city.landValue(b)}</b></p>""","${__nc.moodB(b)}<p><span>地价</span><b>${city.landValue(b)}</b></p>")
 h=rep(h,"""<p><span>现在</span><b>${what||T.d2}</b></p>""","<p><span>现在</span><b>${what||T.d2}</b></p>${__nc.moodS(v)}")
 h=rep(h,"const WHYN={","const WHYN={mood:'住得不开心',")

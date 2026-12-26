@@ -14,3 +14,22 @@ NC.moodS=v=>{const T=SIM.SV[v.type],r=T.cv?SIM.svv(v,'rad'):T.park;if(!r||!v.con
 {const NC=window.__nc;NC.landHTML=()=>{const g=new Set();let hi=0,vw=0;for(const c of city.cells)if(c.b)g.add(Math.floor(c.x/100)*1000+Math.floor(c.z/100));for(const b of city.bld.values())if(SIM.ZT[b.zn].k==='R'){hi++;if(city.viewOf(b))vw++}
  const a=g.size/100,own=city.net.unlocked.size,pop=city.st.pop||0,d=a?Math.round(pop/a):0,k=SIM.mileOf(city.peak||0),nx=SIM.MILE[k+1],SVN=SIM.SV,un=nx?Object.entries(SIM.MREQ).filter(e=>e[1]===k+1).map(e=>(SVN[e[0]]&&SVN[e[0]].n)||{rh:'高密住宅',ch:'高密商业',o:'办公区',metro:'地铁',tram:'有轨电车'}[e[0]]).filter(Boolean):[];
  return`<div class="mdx"><b>人口和地盘</b><p>城区 <b>${a.toFixed(2)}</b> 平方公里，已有 ${own} 块地（每块 1 平方公里）<br>每平方公里住 <b>${fmt(d)}</b> 人，${d>18000?'很挤':d>8000?'大城市的样子':d>3000?'小城的样子':'还很空'}${hi&&vw?`<br>${Math.round(vw/hi*100)}% 的住宅看得见山或水，那里更讨人喜欢`:''}</p></div>${nx?`<div class="mdx"><b>下一个目标：${nx[1]}</b><p>人口 ${fmt(pop)} / ${fmt(nx[0])}，到了奖励 ¥${fmt(nx[2])}${un.length?`，还能建：${un.slice(0,8).join('、')}${un.length>8?'等':''}`:''}</p><i class="mdb" style="display:block"><u style="left:0;width:${Math.min(100,pop/nx[0]*100)}%;background:#2f7de1"></u></i></div>`:''}`}}
+
+/* ---------- 老城翻新：先存一份，再分批重盖；不满意能退回去 ---------- */
+{const NC=window.__nc,DB=(m,f)=>new Promise((ok,no)=>{const q=indexedDB.open('zz-renew',1);q.onupgradeneeded=()=>q.result.createObjectStore('b');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('b',m),r=f(t.objectStore('b'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
+let bak=null,sure=0;const look=()=>DB('readonly',s=>s.get('one')).then(v=>{bak=v||null}).catch(()=>{});look();
+const mineBak=()=>bak&&city.rnA&&bak.id===city.rnA;
+NC.renewHTML=()=>{const n=city.slimN(),R=city.rn;let h='';
+ if(R)h=`<p>正在翻新：已经翻了 <b>${Math.round((1-R.left.length/Math.max(1,R.tot))*100)}%</b>。每天翻一小批，暂停的时候不动。</p>`;
+ else if(n>=10&&!(city.rnA>1))h=`<p>有 <b>${fmt(n)}</b> 栋是以前盖的窄房子。翻新会分批按新大小重盖，大约两个月（游戏里的时间）。</p><p>路、学校、医院、历史建筑、你起过名字的楼都不动。人口会先掉一些，盖好就回来。开始前会自动存一份，能退回去。</p><button class="big" data-rnw="go">${sure===1?'再点一次，开始翻新':'开始翻新'}</button>`;
+ if(mineBak())h+=`${R?'':'<p>已经翻新好了。不满意可以退回去，退回后翻新以后做的都会没有。</p>'}<button class="big sec" data-rnw="back" style="margin-top:8px">${sure===2?'再点一次：翻新以后做的都会没有':'退回翻新前的样子'}</button>`;
+ return h?`<div class="mdx" id="rnwBox"><b>老城翻新</b>${h}</div>`:''};
+const draw=()=>{const e=document.getElementById('rnwBox');if(e){const t=document.createElement('div');t.innerHTML=NC.renewHTML();e.replaceWith(...t.childNodes)}};
+document.addEventListener('click',async ev=>{const e=ev.target.closest&&ev.target.closest('[data-rnw]');if(!e)return;const k=e.dataset.rnw;
+ if(k==='go'){if(sure!==1){sure=1;draw();setTimeout(()=>{if(sure===1){sure=0;draw()}},5000);return}sure=0;if(city.rn)return;const C=city,id=Date.now(),o=C.serialize();o.rnA=0;
+  try{await DB('readwrite',s=>s.put({id,o:JSON.stringify(o)},'one'));await look()}catch(x){}
+  if(city!==C)return;if(!bak||bak.id!==id){toast('手机存不下备份，没有开始翻新。先清理一点手机空间再试',true);draw();return}
+  C.rnA=id;C.renewStart();undoStack.length=0;updUndo();save();closeM();toast(spd?'开始翻新了，会一片一片地换':'开始翻新了。现在是暂停，让时间走起来才会动');return}
+ if(k==='back'){if(sure!==2){sure=2;draw();setTimeout(()=>{if(sure===2){sure=0;draw()}},5000);return}sure=0;if(!mineBak())return;const o=JSON.parse(bak.o);city=City.load(o);net=city.net;undoStack.length=0;updUndo();applyMapVisual();afterChange(true);save();closeM();toast('已经退回翻新前的样子')}});
+/* 老城第一次打开说一声；翻完了也说一声 */
+let told=null;setInterval(()=>{if(NC.inTitle&&NC.inTitle())return;if(city.rnEnd){city.rnEnd=0;save();toast('老城翻新好了')}if(told!==city&&!city.rn&&!city.rnA&&(city.st.pop||0)>0){told=city;if(city.slimN()>=30&&city.slimN()>city.bld.size*.4){city.rnA=1;(city.alertQ||(city.alertQ=[])).push({k:'rnw',t:'这座老城可以翻新了',d:'以前盖的房子偏窄。想换成新的大小，去“菜单 → 城市数据”点「开始翻新」。不点就什么都不变。'})}}},3000)}
