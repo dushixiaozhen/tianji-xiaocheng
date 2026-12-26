@@ -464,7 +464,7 @@ body.mini #tip.calm{display:none}
 <div id="nc_pk"><div class="pt"><button id="pk_b" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>选一张地图</h2><button id="pk_old">以前的地图和挑战</button></div><div id="pk_l"></div><div class="pf"><input id="pk_n" maxlength="16" placeholder="给城市起个名字"><button id="pk_s" aria-pressed="false">正常玩：30 万开局</button><p id="pk_w"></p><button id="pk_go">在这里建城</button></div></div>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="nc/maps.js?v=12261105"></script><script src="nc/sim.js?v=12261105"></script><script src="nc/road.js?v=12261105"></script><script src="nc/city.js?v=12261105"></script><script src="nc/link.js?v=12261105"></script><script src="nc/track.js?v=12261105"></script><script src="nc/conf.js?v=12261105"></script><script src="nc/zz.js?v=12261105"></script>
+<script src="nc/maps.js?v=12261227"></script><script src="nc/sim.js?v=12261227"></script><script src="nc/road.js?v=12261227"></script><script src="nc/city.js?v=12261227"></script><script src="nc/link.js?v=12261227"></script><script src="nc/track.js?v=12261227"></script><script src="nc/conf.js?v=12261227"></script><script src="nc/zz.js?v=12261227"></script>
 <script>
 {
 function main(){
@@ -1165,7 +1165,7 @@ const euCache={};function euArch(zn,lv,v){const k=zn+lv+v;if(euCache[k])return e
 /* 外部 3D 模型（Kenney 免费城市模型，MIT/CC0）：按分区和等级挑模型；加载好之后一部分建筑换成模型 */
 /* 地块细节：院子的树和花、商店门口的遮阳伞、工厂的烟囱储罐集装箱、农田庄稼、伐木场木头、矿场石头、废墟碎片；水塔和太阳能电站换模型 */
 const SVCMOD={wtower:s=>[['ind/water-tower',0,0,0,8.5]],solar:s=>{const o=[];for(let i=0;i<3;i++)for(let j=0;j<4;j++)o.push(['ind/solar-panel-landscape-group',(i-1)*(s.W/3.2),0,(j-1.5)*(s.D/4.4),6]);return o}};
-const HTM={rl:[7,7,7.5,8.5,9.5,10.5],rh:[14,14,22,34,46,60],c:[7,7,10,15],ch:[14,14,26,42],i:[9,9,12,16],o:[18,18,34,60]};
+const HTM={rl:[9,9,10,11,12.5,14],rh:[18,18,28,42,56,72],c:[9,9,13,19],ch:[18,18,32,50],i:[11,11,15,20],o:[22,22,42,72]};
 const fitOf=(b,M)=>{const D=b.D-pkOf(b),fit=Math.min(b.W/M.w,D/M.d)*.94,H=((HTM[b.zn]||HTM.c)[b.lv]||12)*(.85+hash(b.id*4.7)*.3),sc=Math.max(fit*.55,Math.min(fit,H*1.3/M.h)),sy=Math.min(clamp(H/M.h,sc*.75,sc*1.4),3.4*M.w*sc/M.h,3.4*M.d*sc/M.h),nx=b.zn==='rl'?1:clamp(Math.floor(b.W*.97/(M.w*sc+2)),1,3);return{sc,sy,nx,gx:b.W/nx}};
 function drawLots(){const DL=[],add=(b,n,lx,lz,a,sc,sy)=>{const M=km(n);if(!M)return;const[x,z]=lotXZ(b,lx,lz);DL.push([n,x,0.1+(b.y||0),z,b.ang+a,sc,sy==null?sc:sy,sc])};
  for(const b of city.bld.values()){const W=b.W,D=b.D,h=b.id*2654435761>>>0,r=k=>((h>>>k)&255)/255;
@@ -1431,7 +1431,7 @@ function drawHelis(){drawPlanes();const F=city.flights||[];while(heliM.length<F.
 const TRAINM={train:'train-electric-city',metro:'train-electric-subway',mono:'train-electric-square',hsr:'train-electric-bullet'};const CARM=['sedan','suv','hatchback-sports','van','sedan','suv-luxury','sedan-sports','suv'],TRKM=['truck','delivery','truck-flat'],SVCM={mail:'delivery',patrol:'police',police:'police',fire:'firetruck',amb:'ambulance',garb:'garbage-truck',hearse:'suv-luxury',road:'delivery-flat'},SVCT={hearse:'#4a4a4e'};
 function drawVehicles(){const T=city.traffic,vs=T.veh;let nc=0,nt=0;const park=[];for(const s of city.svc.values()){const k=PARKK[s.type];if(!k)continue;const idle=Math.max(0,SIM.svv(s,'fleet')-(s.out||0)),slots=Math.max(1,Math.floor((s.W-2.4)/3.2)),n=Math.min(idle,slots),c=Math.cos(s.ang),sn=Math.sin(s.ang);for(let i=0;i<n;i++){const lx=-s.W/2+3.4+i*3.2,lz=-s.D/2+4.4;park.push({k,x:s.x+lx*c+lz*sn,z:s.z-lx*sn+lz*c,a:s.ang+Math.PI,y:s.y||0})}}
  const near=cam.dist<900,KL=[],cm=pool('car',carGeo,vehMat,vs.length+park.length),tm=pool('truck',truckGeo,vehMat,vs.length+park.length);
- let nMod=0;const mdl=(n,x,y,z,a,sc,c)=>{if(!near)return false;const ok=__carOk(x,y,z,nMod);if(ok===0)return true;if(!ok)return false;const M=km('car/'+n);if(!M)return false;nMod++;KL.push(['car/'+n,x,y-0.12,z,a+CAR_ROT,sc*0.78,sc*0.92,sc,c]);return true};
+ let nMod=0;const mdl=(n,x,y,z,a,sc,c)=>{if(!near)return false;const ok=__carOk(x,y,z,nMod);if(ok===0)return true;if(!ok)return false;const M=km('car/'+n);if(!M)return false;nMod++;KL.push(['car/'+n,x,y-0.12,z,a+CAR_ROT,sc*0.72,sc*(/sedan|suv|hatch|taxi|police/.test(n)?0.7:0.88),sc*(/sedan|suv|hatch|taxi|police/.test(n)?0.97:1),c]);return true};
  for(const p of park){const big=p.k==='fire'||p.k==='garb'||p.k==='road';if(mdl(SVCM[p.k],p.x,0.22+p.y,p.z,p.a,big?1.9:1.75,SVCT[p.k]))continue;if(big)putI(tm,nt++,p.x,0.22+p.y,p.z,p.a,0.8,1,0.8,SVCC[p.k]);else putI(cm,nc++,p.x,0.22+p.y,p.z,p.a,1,1,1,SVCC[p.k])}
  const bm=pool('bus',busGeo,vehMat,vs.length),trm=pool('tram',tramGeo,vehMat,vs.length);let nb=0,ntr=0;
  for(const v of vs){const q=T.pos(v);if(!q)continue;let vy=0.22;const sg=net.segs.get(q.seg);if(q.h!=null)vy=q.h+0.22;else if(sg&&sg.lv){const sv=q.u*sg.len;if(hiddenAt(sg,sv))continue;vy+=segY(sg,sv)}else if(sg&&hasG(sg))vy+=gY(sg,q.u*sg.len);
@@ -3876,7 +3876,7 @@ NC.undoOn=()=>undoStack.length>0;NC.undo=()=>undo();NC.flow=()=>flowOn;NC.layer=
 /* 路名贴在路面的高度上 */
 window.__segH=g=>{const X=net&&net.X;if(X&&g.nr&&g.nr[0]!=='T'){const o=g.nr[0]==='R'?X.R.get(+g.nr.slice(1)):X.segs.get(+g.nr.slice(1));if(o)return XR.at(o,(g.x0+g.x1)/2).h}return g.lv>=0?segY(g,g.len/2):0};
 /* 版本：标题上写着；网上有新的就提醒，点一下存好再换 */
-{const V0='12261105',d=document.createElement('div');d.id='nc_ver';d.textContent='1.3.4';document.getElementById('nc_title').appendChild(d);
+{const V0='12261227',d=document.createElement('div');d.id='nc_ver';d.textContent='1.3.5';document.getElementById('nc_title').appendChild(d);
 const b=document.createElement('button');b.id='nc_new';b.textContent='有新版，点这里更新';b.style.display='none';document.body.appendChild(b);const go=v=>{if(!ti())try{save()}catch(e){}const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)};let last=0;const ti=()=>document.body.classList.contains('nc-t');
 const ck=async()=>{if(Date.now()-last<20000||!/^https?:$/.test(location.protocol))return;last=Date.now();try{const r=await fetch('ver.txt?t='+last,{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d{8}$/.test(v)||v===V0)return;let k='';try{k=sessionStorage.getItem('nc-up')||''}catch(e){}if(ti()&&k!==v){try{sessionStorage.setItem('nc-up',v)}catch(e){}go(v);return}b.style.display='';b.onclick=()=>go(v)}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()});setInterval(ck,180000);setTimeout(ck,1500);window.__ck=()=>{last=0;return ck()}}
