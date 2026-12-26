@@ -10,11 +10,20 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.*;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -27,7 +36,8 @@ import java.util.regex.*;
 import java.util.zip.*;
 
 /* 掌中之城：全屏横屏的壳。整个游戏和素材都在安装包里，没网也能玩。
-   打开以后悄悄看一眼有没有新版；有就下载好、验过签名，下次打开时换上。 */
+   打开时先看一眼有没有新版：有就当场下好、验过签名、换上再进；网不好就先进旧版，下好了下次换。
+   新素材做成小包（packs.json），只下多出来的那部分，不用重装。 */
 public class MainActivity extends Activity {
     private static final String BASE = "https://appassets.androidplatform.net/";
     /* 先问自己的服务器，连不上再问 GitHub */
@@ -35,6 +45,14 @@ public class MainActivity extends Activity {
     private static final String PUB = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtpXw2hOR4A6CPyUKE7ch5Dt47DqMoQev9W5M18iJlu4mQoKckUXAcTomjQbs8sYNxqc6dfcGdi/dXKX9zRyCXax8tBHy3EvPBDDkw7Ox9FAngxghD70XTwx5DfwIaqneCqKZcXrcTsosCxzl0WFnpdXJY23g7jztAG6VjwrK7RZOylDXsxP4DFI14kbrNlwIa4RQnR7w29mFa+dlqD0nuYscRaHBcJv4svCJMeB+LlSEVLEgcFeNQbRYXeI9YkxVvO2hUjcf2+3dqjSpnn4FzUK6Ay0zvLwisjnuUAsxe9rlKRMqaQTzsYElpAXCIOAGyYBovrchEFlyARwFz6jUAQIDAQAB";
     private WebView web;
     private File dir;
+    private final List<File> packs = new ArrayList<>();
+    private TextView tip;
+    private View cover;
+    private boolean started;
+    private volatile long lastByte;
+    private volatile boolean loading;
+    private static final java.util.concurrent.atomic.AtomicBoolean BUSY = new java.util.concurrent.atomic.AtomicBoolean();
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences sp;
     private ValueCallback<Uri[]> pick;
 
@@ -61,6 +79,7 @@ public class MainActivity extends Activity {
             if (rel.contains("..")) throw new IOException();
             InputStream in = null;
             if (dir != null) { File f = new File(dir, rel); if (f.isFile()) in = new BufferedInputStream(new FileInputStream(f), 65536); }
+            if (in == null) for (File k : packs) { File f = new File(k, rel); if (f.isFile()) { in = new BufferedInputStream(new FileInputStream(f), 65536); break; } }
             if (in == null) in = getAssets().open("www/" + rel, android.content.res.AssetManager.ACCESS_STREAMING);
             String m = mime(rel);
             return new WebResourceResponse(m, m.startsWith("text") || m.contains("javascript") || m.contains("json") ? "utf-8" : null, 200, "OK", h, in);
@@ -87,17 +106,28 @@ public class MainActivity extends Activity {
         f.delete();
     }
 
+    private static JSONArray packList(File d) {
+        try (InputStream in = new FileInputStream(new File(d, "packs.json"))) { return new JSONArray(new String(all(in), "UTF-8")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    private File packDir(String sha) { return new File(getFilesDir(), "p" + sha.substring(0, 24)); }
+
     /* 选用哪一份游戏：装好的新版，或者安装包里自带的 */
     private int choose() {
         int in = builtIn(), c = sp.getInt("code", 0);
         File d = new File(getFilesDir(), "g" + c);
-        /* 新版连着两次没能打开，就退回安装包里的 */
-        if (c > in && sp.getInt("bad", 0) < 2 && new File(d, "index.html").isFile()) { dir = d; return c; }
+        packs.clear();
         dir = null;
+        /* 新版连着两次没能打开，就退回安装包里的 */
+        if (c > in && sp.getInt("bad", 0) < 2 && new File(d, "index.html").isFile()) {
+            dir = d;
+            JSONArray l = packList(d);
+            for (int i = l.length() - 1; i >= 0; i--) { File k = packDir(l.optJSONObject(i).optString("sha")); if (k.isDirectory()) packs.add(k); }
+        } else if (c != 0) sp.edit().remove("code").putInt("skip", c).putInt("bad", 0).commit();
+        /* 用不着的旧版删掉，不占手机地方；正在下的（t 开头）不动 */
         File[] l = getFilesDir().listFiles();
-        if (l != null) for (File f : l) if (f.getName().matches("g\\d+")) wipe(f);
-        if (c != 0) sp.edit().remove("code").putInt("skip", c).putInt("bad", 0).apply();
-        return in;
+        if (l != null && !loading) for (File f : l) if (f.getName().matches("g\\d+") && !f.equals(dir) || dir != null && f.getName().matches("p[0-9a-f]{24}") && !packs.contains(f)) wipe(f);
+        return dir != null ? c : in;
     }
 
     private static byte[] get(String u) throws IOException {
@@ -111,51 +141,165 @@ public class MainActivity extends Activity {
         } finally { c.disconnect(); }
     }
 
-    private void update(final int cur) {
-        new Thread(() -> {
-            for (String s : SRC) {
-                try {
-                    JSONObject v = new JSONObject(new String(get(s + "game/ver.json?t=" + System.currentTimeMillis()), "UTF-8"));
-                    final int apk = v.optInt("apk", 0);
-                    if (apk > getPackageManager().getPackageInfo(getPackageName(), 0).versionCode && sp.getInt("askapk", 0) != apk) {
-                        final String home = s;
-                        runOnUiThread(() -> {
-                            if (isFinishing()) return;
-                            sp.edit().putInt("askapk", apk).apply();
-                            new AlertDialog.Builder(this).setTitle("有新的安装包").setMessage("加了新素材，要重新下载安装。直接装上就行，城市不会丢。")
-                                .setPositiveButton("去下载", (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(home))); } catch (Exception e) { } })
-                                .setNegativeButton("以后再说", null).show();
-                        });
-                    }
-                    int code = v.getInt("code");
-                    if (code <= cur || code == sp.getInt("skip", 0) || code <= sp.getInt("code", 0) || v.optInt("minapk", 0) > getPackageManager().getPackageInfo(getPackageName(), 0).versionCode) return;
-                    String sha = v.getString("sha");
-                    Signature sg = Signature.getInstance("SHA256withRSA");
-                    sg.initVerify(KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.decode(PUB, Base64.DEFAULT))));
-                    sg.update((code + ":" + sha).getBytes("UTF-8"));
-                    if (!sg.verify(Base64.decode(v.getString("sig"), Base64.DEFAULT))) continue;
-                    byte[] z = get(s + "game/game.zip?c=" + code);
-                    StringBuilder h = new StringBuilder();
-                    for (byte b : MessageDigest.getInstance("SHA-256").digest(z)) h.append(String.format("%02x", b));
-                    if (!h.toString().equals(sha)) continue;
-                    File d = new File(getFilesDir(), "g" + code);
-                    wipe(d);
-                    try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(z))) {
-                        ZipEntry e;
-                        while ((e = in.getNextEntry()) != null) {
-                            File f = new File(d, e.getName());
-                            if (!f.getCanonicalPath().startsWith(d.getCanonicalPath() + File.separator)) throw new IOException("path");
-                            if (e.isDirectory()) continue;
-                            f.getParentFile().mkdirs();
-                            try (FileOutputStream o = new FileOutputStream(f)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
-                        }
-                    }
-                    sp.edit().putInt("code", code).putInt("bad", 0).commit();
-                    runOnUiThread(() -> web.evaluateJavascript("window.__appNew&&__appNew(" + JSONObject.quote(v.optString("v")) + ")", null));
-                    return;
-                } catch (Exception e) { /* 这个地址不通，换下一个 */ }
+    private interface Got { void on(int n); }
+
+    /* 下到文件里，边下边算指纹 */
+    private static String save(String u, File f, Got g) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(20000);
+        c.setUseCaches(false);
+        MessageDigest m = MessageDigest.getInstance("SHA-256");
+        try {
+            if (c.getResponseCode() != 200) throw new IOException("http");
+            try (InputStream in = c.getInputStream(); FileOutputStream o = new FileOutputStream(f)) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) { o.write(b, 0, n); m.update(b, 0, n); g.on(n); }
             }
+        } finally { c.disconnect(); }
+        StringBuilder h = new StringBuilder();
+        for (byte b : m.digest()) h.append(String.format("%02x", b));
+        return h.toString();
+    }
+
+    private static void unzip(File z, File d) throws IOException {
+        wipe(d);
+        d.mkdirs();
+        String root = d.getCanonicalPath() + File.separator;
+        try (ZipInputStream in = new ZipInputStream(new BufferedInputStream(new FileInputStream(z)))) {
+            ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                File f = new File(d, e.getName());
+                if (!f.getCanonicalPath().startsWith(root)) throw new IOException("path");
+                if (e.isDirectory()) continue;
+                f.getParentFile().mkdirs();
+                try (FileOutputStream o = new FileOutputStream(f)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
+            }
+        }
+    }
+
+    private void say(final String t) { ui.post(() -> { if (tip != null) tip.setText(t); }); }
+
+    /* 有新版就下好。返回 true：装好了，可以换 */
+    private boolean update(final int cur) {
+        for (int si = 0; si < SRC.length; si++) {
+            String s = SRC[si];
+            File z = new File(getFilesDir(), "t.zip"), t = new File(getFilesDir(), "t.dir");
+            try {
+                JSONObject v = new JSONObject(new String(get(s + "game/ver.json?t=" + System.currentTimeMillis()), "UTF-8"));
+                final int apk = v.optInt("apk", 0), mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                if (apk > mine && sp.getInt("askapk", 0) != apk) {
+                    final String home = s;
+                    ui.post(() -> {
+                        if (isFinishing()) return;
+                        sp.edit().putInt("askapk", apk).apply();
+                        new AlertDialog.Builder(this).setTitle("App 有新的安装包").setMessage("直接盖着装就行，城市和账号都不会丢。不装也能接着玩。")
+                            .setPositiveButton("去下载", (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(home))); } catch (Exception e) { } })
+                            .setNegativeButton("以后再说", null).show();
+                    });
+                }
+                int code = v.getInt("code");
+                if (code <= cur || code == sp.getInt("skip", 0) || v.optInt("minapk", 0) > mine) return false;
+                /* 版本号就是出版的时间（分钟），比现在还晚的不认 */
+                if (code > System.currentTimeMillis() / 60000 + 1440) continue;
+                String sha = v.getString("sha");
+                Signature sg = Signature.getInstance("SHA256withRSA");
+                sg.initVerify(KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.decode(PUB, Base64.DEFAULT))));
+                sg.update((code + ":" + sha).getBytes("UTF-8"));
+                if (!sg.verify(Base64.decode(v.getString("sig"), Base64.DEFAULT))) continue;
+                lastByte = System.currentTimeMillis();
+                loading = true;
+                final long[] n = {0, Math.max(1, v.optLong("n", 1))};
+                Got g = k -> { n[0] += k; lastByte = System.currentTimeMillis(); say("正在更新 " + Math.min(99, n[0] * 100 / n[1]) + "%"); };
+                if (!save(s + "game/game.zip?c=" + code, z, g).equals(sha)) continue;
+                unzip(z, t);
+                /* 素材包：清单在 game.zip 里，跟着签名走；手机里已经有的不再下 */
+                JSONArray l = packList(t);
+                long need = 0;
+                for (int i = 0; i < l.length(); i++) if (!packDir(l.getJSONObject(i).getString("sha")).isDirectory()) need += l.getJSONObject(i).optLong("n", 0);
+                n[0] = 0;
+                n[1] = Math.max(1, need);
+                boolean ok = true;
+                for (int i = 0; i < l.length() && ok; i++) {
+                    JSONObject o = l.getJSONObject(i);
+                    String h = o.getString("sha"), f = o.getString("f");
+                    if (!h.matches("[0-9a-f]{64}") || !f.matches("[\\w-]+\\.zip")) { ok = false; break; }
+                    if (packDir(h).isDirectory()) continue;
+                    File pz = new File(getFilesDir(), "tp.zip"), pd = new File(getFilesDir(), "tp.dir");
+                    if (!save(s + "game/" + f + "?c=" + h.substring(0, 8), pz, g).equals(h)) { ok = false; break; }
+                    unzip(pz, pd);
+                    pz.delete();
+                    if (!pd.renameTo(packDir(h))) ok = false;
+                }
+                if (!ok) continue;
+                File d = new File(getFilesDir(), "g" + code);
+                wipe(d);
+                if (!t.renameTo(d)) continue;
+                sp.edit().putInt("code", code).putInt("bad", 0).commit();
+                final String nv = v.optString("v");
+                ui.post(() -> { if (started && web != null) web.evaluateJavascript("window.__appNew&&__appNew(" + JSONObject.quote(nv) + ")", null); });
+                return true;
+            } catch (Exception e) { /* 这个地址不通，换下一个 */ } finally { z.delete(); wipe(t); }
+        }
+        return false;
+    }
+
+    /* 进游戏。只会进一次 */
+    private void go() {
+        if (started || isFinishing() || web == null) return;
+        started = true;
+        choose();
+        if (dir != null) sp.edit().putInt("bad", sp.getInt("bad", 0) + 1).commit();
+        if (tip != null) tip.setText("");
+        web.loadUrl(BASE + "index.html?app=1");
+        web.postDelayed(this::uncover, 700);
+    }
+
+    private void uncover() {
+        final View c = cover;
+        cover = null;
+        if (c != null && c.getParent() != null) c.animate().alpha(0).setDuration(250).withEndAction(() -> { if (c.getParent() != null) ((ViewGroup) c.getParent()).removeView(c); }).start();
+    }
+
+    private View makeCover() {
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER);
+        b.setBackgroundColor(0xFF3AA6F2);
+        b.setClickable(true);
+        ImageView i = new ImageView(this);
+        i.setImageResource(R.mipmap.ic_launcher);
+        b.addView(i, new LinearLayout.LayoutParams((int) (96 * d), (int) (96 * d)));
+        tip = new TextView(this);
+        tip.setTextColor(0xFFFFFFFF);
+        tip.setTextSize(16);
+        tip.setGravity(Gravity.CENTER);
+        tip.setPadding(0, (int) (18 * d), 0, 0);
+        tip.setMinWidth((int) (240 * d));
+        b.addView(tip);
+        return b;
+    }
+
+    /* 先查新版：3 秒没查到就先玩；查到了就等它下，十秒没动静、或者一分半还没下完，也先进去，剩下的在后面接着下 */
+    private void check() {
+        final int cur = choose();
+        final long t0 = System.currentTimeMillis();
+        tip.setText("正在看有没有新版");
+        new Thread(() -> {
+            if (BUSY.compareAndSet(false, true)) try { update(cur); } finally { BUSY.set(false); }
+            loading = false;
+            ui.post(this::go);
         }).start();
+        ui.postDelayed(new Runnable() {
+            public void run() {
+                if (started || isFinishing()) return;
+                long t = System.currentTimeMillis();
+                if (!loading && t - t0 > 3000 || loading && (t - lastByte > 10000 || t - t0 > 90000)) { go(); return; }
+                ui.postDelayed(this, 300);
+            }
+        }, 300);
     }
 
     @Override
@@ -164,14 +308,17 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         sp = getSharedPreferences("app", MODE_PRIVATE);
-        final int cur = choose();
-        if (dir != null) sp.edit().putInt("bad", sp.getInt("bad", 0) + 1).commit();
         try { web = new WebView(this); } catch (Exception e) {
             new AlertDialog.Builder(this).setMessage("手机缺少「Android System WebView」，装好或者更新它以后再打开。").setPositiveButton("知道了", (d, w) -> finish()).show();
             return;
         }
         web.setBackgroundColor(0xFF3AA6F2);
-        setContentView(web);
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(0xFF3AA6F2);
+        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        cover = makeCover();
+        box.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(box);
         WebSettings s = web.getSettings();
         Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(s.getUserAgentString());
         if (m.find() && Integer.parseInt(m.group(1)) < 80)
@@ -239,9 +386,8 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("window.__kb&&__kb(" + Math.round(h / d) + ")", null);
             if (h == 0) bars();
         });
-        web.loadUrl(BASE + "index.html?app=1");
         bars();
-        web.postDelayed(() -> update(cur), 6000);
+        check();
     }
 
     @Override
