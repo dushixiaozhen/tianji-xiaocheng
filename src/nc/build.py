@@ -106,7 +106,17 @@ h=rep(h,'<button class="big sec" id="radT">📻 换台：${RADIO[station]}</butt
 h=rep(h,"['sndT','声音',t=>/^关闭/.test(t)],['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]","['musT','音乐',t=>/^关闭/.test(t)],['sndT','音效',t=>/^关闭/.test(t)]]")
 h=rep(h,"${musOn?'关闭':'打开'}电台音乐","${musOn?'关闭':'打开'}音乐")
 h=rep(h,"${sndOn?'关闭':'打开'}声音","${sndOn?'关闭':'打开'}音效")
-h=rep(h,"o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.55)*w.side","o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.82)*w.side")
+h=rep(h,"o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.55)*w.side","o=wlat(w,Tt)")
+h=rep(h,'<b>${Math.round(v.v/2*3.6)} 公里/时</b>','<b>${__nc.kmh(v)} 公里/时</b>')
+h=rep(h,"if(mdl(SVCM[v.kind],q.x,vy,q.z,q.ang,","if(mdl((v.kind==='police'||v.kind==='patrol')&&(performance.now()/280+v.id*.37|0)%2?'police2':SVCM[v.kind],q.x,vy,q.z,q.ang,")
+h=rep(h,"v.emg&&(performance.now()/250|0)%2?'#ffb0b0':SVCT[v.kind]","v.emg&&v.kind!=='police'&&v.kind!=='patrol'&&(performance.now()/250|0)%2?'#ffb0b0':SVCT[v.kind]")
+# 行人：各靠右走，有快有慢；前面的人慢，旁边空着就侧身超过去，不从人身上穿过去
+h=rep(h,"function walkTick(dt,now){",open(O+'walk_in.js',encoding='utf-8').read()+"function walkTick(dt,now){")
+h=rep(h,"side:Math.random()<0.5?1:-1,v:1.2+Math.random()*0.6,","side:Math.random()<0.5?1:-1,lt:0,ln:0,cid:0,v:.95+Math.random()*1.15,")
+h=rep(h,"const WL2=[];let n=0;\n for(const w of walkers){const a=T.arc.get(w.seg);if(!a){Object.assign(w,newWalker());continue}w.s+=w.d*w.v*dt;","const WL2=[];let n=0;walkQ(walkers,dt,w=>w.seg+'|'+w.side,w=>w.s,w=>w.d,w=>w.v);\n for(const w of walkers){const a=T.arc.get(w.seg);if(!a){Object.assign(w,newWalker());continue}w.s+=w.d*(w.cv==null?w.v:w.cv)*dt;")
+h=rep(h,"for(let i=WK.length-1;i>=0;i--){const w=WK[i],g=net.segs.get(w.seg);w.life-=dt;if(!g||w.life<0){WK.splice(i,1);continue}w.t+=w.dir*w.spd*dt/g.len;","walkQ(WK.filter(w=>net.segs.has(w.seg)),dt,w=>w.seg+'|'+w.side+'|'+w.bike,w=>w.t*net.segs.get(w.seg).len,w=>w.dir,w=>w.spd);for(let i=WK.length-1;i>=0;i--){const w=WK[i],g=net.segs.get(w.seg);w.life-=dt;if(!g||w.life<0){WK.splice(i,1);continue}w.t+=w.dir*(w.cv==null?w.spd:w.cv)*dt/g.len;")
+h=rep(h,"o=w.bike?(T.w/2-0.9):g.lv>0&&T.ped?(T.w/4):(T.w/2+T.side*0.5)","o=w.bike?T.w/2-1.05+.42*wk1(w,w.dir):g.lv>0&&T.ped?T.w*(.36+.045*wk1(w,w.dir)):(T.w/2+T.side*0.5)")
+h=rep(h,"spd:bike?4.5:1.3+Math.random()*0.4","spd:bike?3.6+Math.random()*2:1+Math.random()*1")
 h=rep(h,"WL2.push({x:q.x-q.tz*o,y:wy,","WL2.push({x:q.x-q.tz*o,y:g&&g.lv?wy:Math.max(wy,height(q.x-q.tz*o,q.z+q.tx*o)+.12),")
 # 行人：近处少数几个用真人，远了用小人，再远就不画
 h=rep(h,"if(lowQ||cam.dist>230){for(const k of pplUsed)","const NR0=cam.dist<95?14:cam.dist<150?7:0;if(lowQ||!NR0){for(const k of pplUsed)")
@@ -127,7 +137,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m
@@ -138,7 +148,7 @@ rh("sun.color.setHSL(0.09,0.62,0.6+0.29*day)","sun.color.setHSL(0.1,0.62-0.3*day
 rh("cam.tilt=clamp(cam.tilt,-0.62,0.4)","cam.tilt=clamp(cam.tilt,window.__or?-1.4:-0.62,window.__or?1.1:0.4)")
 rh("let dayOn=true,clock=60;","let dayOn=true,clock=88;")
 rh("const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(T.tree","const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(NRL.wet({x,z}))continue;if(T.tree")
-rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*0.55;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P)&&!(g.nr&&g.nr[0]==='R'&&(q=>q&&q.k<Math.floor(q.kw))(net.X&&net.X.R.get(+g.nr.slice(1)))))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")
+rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*.24;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P)&&!(g.nr&&g.nr[0]==='R'&&(q=>q&&q.k<Math.floor(q.kw))(net.X&&net.X.R.get(+g.nr.slice(1)))))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")
 rh("lmet.has(b.id)?heat(lmet.get(b.id)):'#ffffff');bTop","lmet.has(b.id)?heat(lmet.get(b.id)):window.__tint?__tint(b):'#ffffff');bTop")
 # 拆一截：没拆成就直说，别说拆了
 rh("pushUndo();net.cutPart(g.id,h.cut.a,h.cut.b);delDirty=1;","if(g.nr&&g.nr[0]!=='R'){cutA=null;toast(g.nr[0]==='T'?'轨道和小路不能拆一截：用「点选」整段拆':'高速和匝道不能拆一截：用「点选」整段拆',true);return}pushUndo();if(!net.cutPart(g.id,h.cut.a,h.cut.b)){undoStack.pop();updUndo();cutA=null;toast('这一截没拆成，路没有动',true);return}delDirty=1;")
