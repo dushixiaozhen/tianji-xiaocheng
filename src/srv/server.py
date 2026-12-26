@@ -473,15 +473,17 @@ def file_sha(f):
 
 def fetch(u, t, mx=300 * MB):
     h = urlopen(Request(u, headers={'User-Agent': 'zhangzhong', 'Cache-Control': 'no-cache'}), timeout=25)
-    n, end = 0, time.time() + 900
+    n, end = 0, time.time() + 150
     with open(t, 'wb') as o:
         while True:
             x = h.read(65536)
             if not x:
                 break
             n += len(x)
-            if n > mx or time.time() > end:
-                raise Bad('更新包太大，或者太慢了')
+            if n > mx:
+                raise Bad('更新包太大了')
+            if time.time() > end:
+                raise Bad('从 GitHub 取得太慢了，过一会儿再点')
             o.write(x)
 
 
@@ -1114,7 +1116,7 @@ class H(http.server.BaseHTTPRequestHandler):
         tag = '"%x-%x"' % (int(s.st_mtime), s.st_size)
         ex = [('ETag', tag), ('Accept-Ranges', 'bytes'), ('Cache-Control', 'no-cache' if ext in ('.html', '.json', '.js', '.css', '.apk', '.zip', '.sig') else 'max-age=86400')]
         if ext == '.html':
-            ex.append(('Content-Security-Policy', "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'"))
+            ex.append(('Content-Security-Policy', "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://dushixiaozhen.github.io"))
         if name:
             ex.append(('Content-Disposition', 'attachment; filename="%s"' % name))
         if self.headers.get('If-None-Match') == tag and not name:
