@@ -810,6 +810,7 @@ const SV={
  recyc:{n:'回收中心',w:3,d:3,cost:22000,up:500,garbage:80,d2:'处理垃圾 80，回收材料每月有收入，污染很小'},
  hotel:{n:'酒店',w:2,d:3,cost:18000,up:200,rooms:120,d2:'接待 120 位游客；游客有地方住，旅游收入更高'},
  park:{n:'小公园',w:2,d:2,cost:3000,up:50,park:130,lv:10,d2:'周围 130 米地价 +10'},
+ cpark:{n:'城市公园',w:16,d:14,cost:60000,up:700,park:520,lv:16,tour:260,ppt:6,d2:'一整片大公园：湖、桥、茶馆、球场、林子；周围 520 米地价 +16，放在公园区里加很多等级'},
  plaza:{n:'广场',w:3,d:2,cost:6000,up:90,park:160,lv:12,d2:'周围 160 米地价 +12'},
  tower:{n:'观光塔（地标）',w:2,d:2,cost:30000,up:300,park:450,lv:10,d2:'周围 450 米地价 +10'},
  stadium:{n:'体育场（地标）',w:6,d:5,cost:45000,up:700,park:500,lv:14,d2:'周围 500 米地价 +14'},
@@ -925,11 +926,13 @@ const bf=v=>(BUD[DEPT[v.type]]??100)/100;
 const staffOf=v=>{const T=SV[v.type];if(!T||!T.up||T.park||T.deco||T.hide||T.nostaff)return 0;return Math.max(3,Math.round(T.up/12*(1+((v.lv||1)-1)*0.5)))};
 const svv=(v,k)=>{const T=SV[v.type],l=v.lv||1,b0=bf(v),b=k==='up'?b0:b0*(v.eff??1);if(k==='rad')return T.rad?T.rad*LVR[l]*Math.sqrt(b):0;if(k==='up')return v.off?0:Math.round(T.up*0.75*(1+(l-1)*0.7)*b)+(v.extra||0)*30;if(k==='fleet')return FLEET[v.type]?Math.max(1,Math.round((FLEET[v.type]+(l-1)*3)*b)+(v.extra||0)):0;if(k==='cap')return T.cap?T.cap*LVM[l]:0;if(k==='beds')return T.beds?Math.round(T.beds*LVM[l]*b):0;if(k==='power'&&v.type==='wind')return Math.round(T.power*LVM[l]*b*(0.4+1.2*windAt(v.x,v.z))*10)/10;if(k==='power'&&v.crest!=null)return Math.round(clamp((v.flow||0)*(v.head||0)*34,0,900)*(1+.15*(l-1))*b);if(k==='power'&&v.cross)return Math.round(T.power*clamp(v.cross/120,0.3,1.4)*(1+Math.min(2,Math.max(0,v.head||0))*0.2)*LVM[l]*b);return Math.round((T[k]||0)*LVM[l]*(['power','water','sewage','garbage','heat'].includes(k)?b:1))};
 const upCost=v=>{const l=v.lv||1;return l>=3?0:Math.round(SV[v.type].cost*(l===1?1.2:2))};
+/*SZ*/for(const[k,w,d]of[['pump',3,3],['sewer',3,3],['lib',5,5],['cschool',6,5],['policehq',10,9],['intel',10,10],['sauna',5,4],['boiler',5,5],['geoheat',8,7],['firewatch',2,2],['wtrans',7,5],['wproc',14,12],['imain',5,5],['kidclinic',5,4],['heli',6,6],['mheli',6,6],['pheli',6,6],['sawmill',9,7],['flour',8,7],['refine',11,9],['smelter',10,8],['park',5,5],['cpark',16,14],['play',4,4],['plaza',6,5],['pgate',4,3],['dump',10,9],['wtreat',8,7],['recyc',7,6],['incin',10,8],['cem',9,9],['crem',6,7],['jail',12,11],['post',4,4],['postsort',8,7],['roadm',6,5],['child',4,4],['elder',6,5],['garden',10,9],['zoo',14,12],['campus',10,9],['fac',7,6],['arena',12,10],['svcpt',3,3],['bank',5,5],['exch',7,7],['warn',4,4],['shelter',4,4],['dru',8,7],['hotel',5,6],['parking',5,4],['metro',3,2],['train',16,7],['port',16,9],['airport',44,30],['aterm',12,7],['arun',5,40],['astand',5,5],['aconc',8,4],['acargo',10,8],['taxi',6,5],['icbus',8,6],['hub',10,8],['depot',8,6],['lux',9,7],['whouse',8,5],['cargost',14,6],['cargoair',28,16],['fishh',6,4],['fishm',5,3],['solar',10,8],['hydro',8,4],['geo',9,8],['fusion',14,12],['tower',5,5],['stadium',22,18],['univ',18,14],['hall',9,8],['cath',7,10],['mall',16,12],['wheel',8,8],['sci',9,7],['sky',7,7],['expo',18,13],['opera',10,9],['tvtower',8,8],['museum',11,9],['collider',24,24],['eden',18,15],['medcen',16,14],['space',16,16],['hosp',11,8],['high',14,10],['school',10,7],['coal',16,12],['oil',11,9],['nuclear',18,15]])if(SV[k]){SV[k].w=w;SV[k].d=d}/*/SZ*/
 const needWater=T=>(T.water&&!T.inland)||T.fish||T.sewage||T.port||T.pier||T.hydro;
 const segHalf=s=>RT[s.type].w/2+RT[s.type].side;
-function rectPts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[];for(const u of[-0.5,0,0.5])for(const v of[-0.5,0,0.5])o.push({x:b.x+u*b.W*c+v*b.D*s,z:b.z-u*b.W*s+v*b.D*c});return o}
+function rectPts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[];const nu=Math.max(2,Math.ceil(b.W/20)),nv=Math.max(2,Math.ceil(b.D/20));for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu-.5,v=j/nv-.5;o.push({x:b.x+u*b.W*c+v*b.D*s,z:b.z-u*b.W*s+v*b.D*c})}return o}
+/* 查压没压到路：点要密，不然一条路正好从两个点中间穿过去 */function finePts(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),o=[],nu=Math.max(2,Math.ceil(b.W/9)),nv=Math.max(2,Math.ceil(b.D/9));for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=(i/nu-.5)*b.W,v=(j/nv-.5)*b.D;o.push({x:b.x+u*c+v*s,z:b.z-u*s+v*c})}return o}
 function inRect(p,b,m){const dx=p.x-b.x,dz=p.z-b.z,c=Math.cos(b.ang),s=Math.sin(b.ang),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<=b.W/2+m&&Math.abs(lz)<=b.D/2+m}
-const rectHit=(a,b)=>rectPts(a).some(p=>inRect(p,b,-0.3))||rectPts(b).some(p=>inRect(p,a,-0.3));
+const rectHit=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<(Math.hypot(a.W,a.D)+Math.hypot(b.W,b.D))/2+1&&(rectPts(a).some(p=>inRect(p,b,-0.3))||rectPts(b).some(p=>inRect(p,a,-0.3)));
 function arcAt(c,len,off){const n=clamp(Math.ceil(len/2),8,1200),P=[],S=[0];for(let i=0;i<=n;i++){const p=Bz.pt(c,i/n);P.push(p);if(i)S.push(S[i-1]+V.d(P[i-1],p))}
  if(off){const Q=P.map((p,i)=>{const o=off(S[i]);if(!o)return p;const t=Bz.tan(c,i/n);return{x:p.x-t.z*o,z:p.z+t.x*o}});for(let i=0;i<=n;i++)P[i]=Q[i];for(let i=1;i<=n;i++)S[i]=S[i-1]+V.d(P[i-1],P[i])}
  return s=>{let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(S[m]<=s)lo=m;else hi=m}const f=clamp((s-S[lo])/((S[hi]-S[lo])||1),0,1),a=P[lo],b=P[hi],l=V.d(a,b)||1;
@@ -1034,8 +1037,8 @@ class City{
   /* 地用得更满了，每栋住的人相应少一点，总人口跟翻新前差不多，电和水才够用 */if(did){this.occupy();this.dn=Math.round(R.dn*clamp(R.cap/(this.capAll()||1),.5,1.3)*1000)/1000}if(!R.left.length){this.rn=null;this.rnEnd=1}return did}
  /* 跟天际线一样：坡上的房子，按门口（靠路那边）的高度铲平地基；平地上什么都不变 */
  seat(b){const c=Math.cos(b.ang),s=Math.sin(b.ang),fx=b.x-s*b.D/2,fz=b.z-c*b.D/2,y=GEN?height(fx,fz):Math.max(0,height(fx,fz));let mn=1e9,mx=-1e9;for(const p of rectPts(b)){const h=height(p.x,p.z);mn=Math.min(mn,h);mx=Math.max(mx,h)}mn=Math.min(mn,height(b.x,b.z));mx=Math.max(mx,height(b.x,b.z));
-  if(mx<0.3&&y<0.3&&mn>-.3){b.y=0;return}if(b.type&&needWater(SV[b.type])){b.y=+Math.max(y,GEN?-9:0).toFixed(2);return}b.y=+y.toFixed(2);const r=Math.hypot(b.W,b.D)/2+4,i0=Math.floor((b.x-r)/10),i1=Math.ceil((b.x+r)/10),j0=Math.floor((b.z-r)/10),j1=Math.ceil((b.z+r)/10);
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10,lx=(x-b.x)*c-(z-b.z)*s,lz=(x-b.x)*s+(z-b.z)*c,dx=Math.max(0,Math.abs(lx)-b.W/2),dz=Math.max(0,Math.abs(lz)-b.D/2),d=Math.hypot(dx,dz);if(d>10)continue;const k=tk(i,j),bh=baseH(x,z),cur=TERR.get(k)||0,now=bh+cur,w=d<=0.01?1:1-d/10,want=now+(y-0.12-now)*w;if(d<=0.01&&!FLAT.has(k))FLAT.add(k);TERR.set(k,want-bh)}
+  if(mx<0.3&&y<0.3&&mn>-.3){b.y=0;return}const nw=b.type&&needWater(SV[b.type]);b.y=+(nw?Math.max(y,GEN?-9:0):y).toFixed(2);const r=Math.hypot(b.W,b.D)/2+4,i0=Math.floor((b.x-r)/10),i1=Math.ceil((b.x+r)/10),j0=Math.floor((b.z-r)/10),j1=Math.ceil((b.z+r)/10);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=i*10,z=j*10,lx=(x-b.x)*c-(z-b.z)*s,lz=(x-b.x)*s+(z-b.z)*c,dx=Math.max(0,Math.abs(lx)-b.W/2),dz=Math.max(0,Math.abs(lz)-b.D/2),d=Math.hypot(dx,dz);if(d>10)continue;const k=tk(i,j),bh=baseH(x,z),cur=TERR.get(k)||0,now=bh+cur,w=d<=0.01?1:1-d/10,want=now+(y-0.12-now)*w;/* 靠水的：只把高出来的土削平，不往水里填 */if(nw&&(want>now-.02||lowWet(x,z)))continue;if(d<=0.01&&!FLAT.has(k))FLAT.add(k);TERR.set(k,want-bh)}
   (this.terrDirty||(this.terrDirty=[])).push([b.x-r-12,b.z-r-12,b.x+r+12,b.z+r+12])}
  alloc(){let ps=0,ws=0,hs=0;for(const s of this.svc.values()){if(!s.conn)continue;ps+=svv(s,'power');ws+=svv(s,'water');hs+=svv(s,'heat')}
   /* 跟天际线（冰雪）一样：冬季地图要供暖，供暖设施不够的房子用电取暖，多用 60% 的电 */const cold=MAPC.theme==='winter';let hu=0;
@@ -1322,9 +1325,10 @@ class City{
   if(kind==='meteor'||kind==='sinkhole')this.regen();else if(hit)this.occupy();this.event={kind,x:c.x,z:c.z,hit,saved,warn,dru};if(warn&&saved)this.chirp(`预警响了，我们坐撤离大巴躲进了避难所，全家都没事`);return this.event}
  /* 公共设施：贴着最近的道路放 */
  /* 跟天际线一样：火车站贴着自己铺的火车轨道建（车站朝着轨道排开）；附近 150 米内还要有公路让乘客进出 */
- planRailStn(type,p){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost,kill:[]};let best=null;for(const g of this.net.segs.values()){if(!RT[g.type].rail||RT[g.type].metro||g.lv||!g.poly)continue;const bb=g.bb;if(p.x<bb.x0-70||p.x>bb.x1+70||p.z<bb.z0-70||p.z>bb.z1+70)continue;const q=distPoly(p,g.poly);if(q.d<60&&(!best||q.d<best.q.d))best={g,q}}
+ /* 火车站：先放标准大小；轨道弯、地方小就放小一号的 */planRailStn(type,p){let r0=null;for(const k of[1,.7,.45]){const r=this.planRailStn0(type,p,k);if(!r||r.ok)return r;r0=r0||r}return r0}
+ planRailStn0(type,p,kz){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost,kill:[]};let best=null;for(const g of this.net.segs.values()){if(!RT[g.type].rail||RT[g.type].metro||g.lv||!g.poly)continue;const bb=g.bb;if(p.x<bb.x0-70||p.x>bb.x1+70||p.z<bb.z0-70||p.z>bb.z1+70)continue;const q=distPoly(p,g.poly);if(q.d<60&&(!best||q.d<best.q.d))best={g,q}}
   if(!best)return null;const g=best.g,c=this.net.curveOf(g),t=(best.q.i+best.q.f)/g.pn,q=Bz.pt(c,t),tg=Bz.tan(c,t),n={x:-tg.z,z:tg.x},side=Math.sign((p.x-q.x)*n.x+(p.z-q.z)*n.z)||1;
-  const W=T.w*8,D=T.d*8,off=RT[g.type].w/2+1+D/2,b={type,x:q.x+n.x*side*off,z:q.z+n.z*side*off,ang:Math.atan2(n.x*side,n.z*side),W,D,rail:g.id};R.b=b;
+  const W=T.w*8*kz,D=T.d*8*kz,off=RT[g.type].w/2+1+D/2,b={type,x:q.x+n.x*side*off,z:q.z+n.z*side*off,ang:Math.atan2(n.x*side,n.z*side),W,D,rail:g.id};R.b=b;
   for(const pt of rectPts(b)){if(!this.net.inBounds(pt)){R.reason='超出可建区域';return R}if(lowWet(pt.x,pt.z)){R.reason='不能建在水上';return R}if(!this.roadClear(pt,0.3)){R.reason='和道路或轨道重叠';return R}}
   {const ns=this.nearSeg(b,150,true);if(!ns){R.reason=T.n+'旁边 150 米内要有公路';return R}b.seg=ns.s.id}
   for(const o of this.svc.values())if(rectHit(o,b)){R.reason='和其他设施重叠';return R}
@@ -1332,10 +1336,10 @@ class City{
  planSvc(type,p){const T=SV[type],R={ok:false,reason:'',type,cost:T.cost};{const lk=this.unlockOK(type);if(lk){R.reason=lk;return R}}if(type==='train'||type==='cargost'){const rr=this.planRailStn(type,p);if(rr)return rr}const ns=this.nearSeg(p,50,true);if(!ns){R.reason=T.water||T.sewage?T.n+'要建在挨着路的河边或海边：路还没通到水边的话，先修一条路过去':'要建在道路旁边';return R}
   const s=ns.s,c=this.net.curveOf(s),t=(ns.q.i+ns.q.f)/s.pn,q=Bz.pt(c,t),tg=Bz.tan(c,t),n={x:-tg.z,z:tg.x},side=Math.sign((p.x-q.x)*n.x+(p.z-q.z)*n.z)||1;
   const W=T.w*8,D=T.d*8,off=segHalf(s)+0.6+D/2,b={type,x:q.x+n.x*side*off,z:q.z+n.z*side*off,ang:Math.atan2(n.x*side,n.z*side),W,D};R.b=b;
-  const pp=rectPts(b);for(let k=0;k<pp.length;k++){const pt=pp[k];if(!this.net.inBounds(pt)){R.reason='超出可建区域';return R}if(!needWater(T)&&lowWet(pt.x,pt.z)){R.reason='不能建在水上';return R}if(!this.roadClear(pt,0.3)){R.reason='和道路重叠';return R}}
+  const pp=finePts(b);if(needWater(T)&&!T.pier){let w=0;for(const q of pp)if(isWater(q))w++;if(w>pp.length*.45){R.reason='大半都在水里了：往岸上挪一挪，只让背面挨着水';return R}}for(let k=0;k<pp.length;k++){const pt=pp[k];if(!this.net.inBounds(pt)){R.reason='超出可建区域';return R}if(!needWater(T)&&lowWet(pt.x,pt.z)){R.reason='不能建在水上';return R}if(!this.roadClear(pt,0.3)){R.reason='和道路重叠';return R}}
   if(!this.footOK(b)){R.reason=!needWater(T)&&pp.some(pt=>steepAt(pt.x,pt.z))?'这里地太陡了：往平一点的地方挪一挪':'离路太近或压到路了：往旁边挪一点';return R}
   for(const o of this.svc.values())if(o.id!==this.relocId&&rectHit(o,b)){R.reason='和其他设施重叠';return R}
-  if(needWater(T)){let w=GEN&&(T.water||T.sewage)&&WAT.wetNear(b.x,b.z,150)>=0;const cc=Math.cos(b.ang),ss=Math.sin(b.ang);for(let k=-1;k<=6&&!w;k++)for(const u of[-0.5,0,0.5]){const v=0.5+k*6/D;if(lowWet(b.x+u*W*cc+v*D*ss,b.z-u*W*ss+v*D*cc,-0.6)){w=true;break}}if(!w){R.reason='离水太远：'+T.n+'要建在河边或海边的路旁，背面朝水';return R}}
+  if(needWater(T)){let w=GEN&&(T.water||T.sewage)&&WAT.wetNear(b.x,b.z,150)>=0;const cc=Math.cos(b.ang),ss=Math.sin(b.ang);const kM=T.port?3:T.fish||T.pier||T.hydro?2:6;for(let k=-1;k<=kM&&!w;k++){let hit=0;for(const u of[-0.4,0,0.4]){const v=0.5+k*6/D,x=b.x+u*W*cc+v*D*ss,z=b.z-u*W*ss+v*D*cc;if(T.port||T.fish?isWater({x,z})&&(!WAT.on||WAT.depth(x,z)>.8):lowWet(x,z,-0.6))hit++}if(hit>=(T.port||T.fish?2:1))w=true}if(!w){R.reason='离水太远：'+T.n+'要建在河边或海边的路旁，背面朝水';return R}}
   R.kill=[...this.bld.values()].filter(o=>rectHit(o,b)).map(o=>o.id);R.ok=true;return R}
  /* 坝高能调：最低河底上 4 米，最高比矮的那边岸高 8 米（会淹上游） */
  damRange(v){const top=Math.min(height(v.a.x,v.a.z),height(v.b.x,v.b.z));return[+(v.bed+4).toFixed(1),+(top+8).toFixed(1),+(top-.5).toFixed(1)]}
