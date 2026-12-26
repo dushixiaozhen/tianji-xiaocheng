@@ -19,7 +19,7 @@ for d,_,fs in os.walk('/tmp/gb'):
     for x in sorted(fs):p=os.path.join(d,x);i=zipfile.ZipInfo(os.path.relpath(p,'/tmp/gb'),(2026,1,1,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;z.writestr(i,open(p,'rb').read())
 z.close();b=open(f,'rb').read();h=hashlib.sha256(b).hexdigest()
 k=serialization.load_pem_private_key(open('/home/claude/key/zz.pem','rb').read(),None);sg=base64.b64encode(k.sign(f'{c}:{h}'.encode(),padding.PKCS1v15(),hashes.SHA256())).decode()
-A='/home/claude/srv/web/app/zhangzhong.apk';o={'v':V,'code':c,'sha':h,'sig':sg,'n':len(b),'date':time.strftime('%Y-%m-%d',time.localtime(time.time()+28800)),'log':log.split('|')}
+A='/home/claude/srv/web/app/zhangzhong.apk';o={'v':V,'code':c,'sha':h,'sig':sg,'n':len(b),'date':time.strftime('%Y-%m-%d',time.gmtime(time.time()+28800)),'log':log.split('|')}
 if os.path.exists(A):o['size']=os.path.getsize(A);o['apk']=json.load(open('/home/claude/srv/apk.json'))['code']
 json.dump(o,open(G+'ver.json','w'),ensure_ascii=False);json.dump({'code':c},open('/tmp/gb/bundle.json','w'));print(o['v'],c,len(b)//1024,'KB')
 P

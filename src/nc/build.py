@@ -106,6 +106,16 @@ h=rep(h,'<button class="big sec" id="radT">📻 换台：${RADIO[station]}</butt
 h=rep(h,"['sndT','声音',t=>/^关闭/.test(t)],['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]","['musT','音乐',t=>/^关闭/.test(t)],['sndT','音效',t=>/^关闭/.test(t)]]")
 h=rep(h,"${musOn?'关闭':'打开'}电台音乐","${musOn?'关闭':'打开'}音乐")
 h=rep(h,"${sndOn?'关闭':'打开'}声音","${sndOn?'关闭':'打开'}音效")
+h=rep(h,"o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.55)*w.side","o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.82)*w.side")
+h=rep(h,"WL2.push({x:q.x-q.tz*o,y:wy,","WL2.push({x:q.x-q.tz*o,y:g&&g.lv?wy:Math.max(wy,height(q.x-q.tz*o,q.z+q.tx*o)+.12),")
+# 行人：近处少数几个用真人，远了用小人，再远就不画
+h=rep(h,"if(lowQ||cam.dist>230){for(const k of pplUsed)","const NR0=cam.dist<95?14:cam.dist<150?7:0;if(lowQ||!NR0){for(const k of pplUsed)")
+h=rep(h,"const R=Math.max(60,cam.dist*1.1),rest=[],cnt={};let n=0;","const R=Math.max(45,cam.dist*.7),rest=[],cnt={},cx=camera.position.x,cz=camera.position.z;let n=0;L=L.slice().sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));")
+h=rep(h,"if(n<60&&M&&","if(n<NR0&&M&&")
+h=rep(h,"function drawPersons(fam,L,max){L=drawReal(fam,L);","function drawPersons(fam,L,max){if(cam.dist>420)L=[];else if(cam.dist>120){const q=cam.dist*1.25;L=L.filter(p=>Math.abs(p.x-cam.tx)<q&&Math.abs(p.z-cam.tz)<q).slice(0,cam.dist>260?90:160)}L=drawReal(fam,L);")
+h=rep(h,"new THREE.SphereGeometry(0.15,10,8).translate(0,1.62,0)","new THREE.SphereGeometry(0.15,6,5).translate(0,1.62,0)")
+h=rep(h,"new THREE.SphereGeometry(0.16,10,6,0,","new THREE.SphereGeometry(0.16,6,4,0,")
+h=rep(h,"if(wDraw>0.2){wDraw=0;","if(wDraw>(SIM.WAT.surge||cam.dist<160?0.25:0.6)){wDraw=0;")
 m=h.index("(function loop(now){now=now||performance.now();")
 hook=open(O+'track_in.js',encoding='utf-8').read()+ui+'''
 /* 老的画路只画原样保留的城际公路和轨道，其余交给新画法 */
@@ -117,7 +127,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m

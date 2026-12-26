@@ -1,13 +1,13 @@
 # pub.sh "说明1|说明2"：做正式版、更新包，放到 GitHub 的备用主页
 set -e
-bash /home/claude/srv/rel.sh "$1"
+[ -n "$NOREL" ] || bash /home/claude/srv/rel.sh "$1"
 python3 - <<'P'
 import os,json,zipfile,hashlib
 S='/home/claude/srv/';W=S+'web/';apk=W+'app/zhangzhong.apk';v=json.load(open(W+'game/ver.json'));F={}
 for d,_,fs in os.walk(W):
     for f in fs:
         p=os.path.join(d,f)
-        if p!=apk:F['web/'+os.path.relpath(p,W)]=open(p,'rb').read()
+        if p!=apk or os.environ.get('WITHAPK'):F['web/'+os.path.relpath(p,W)]=open(p,'rb').read()
 F['server.py']=open(S+'server.py','rb').read()
 F.pop('web/game/up.sig',None)
 m={'app':'zhangzhong','v':v['v'],'code':v['code'],'files':{k:hashlib.sha256(b).hexdigest() for k,b in F.items()},'apk_sha':hashlib.sha256(open(apk,'rb').read()).hexdigest()}
