@@ -1,6 +1,6 @@
 import re
 O='/home/claude/nc/'
-h=open('/home/claude/tianji-xiaocheng/index.html',encoding='utf-8').read()
+h=open('/home/claude/nc/base.html',encoding='utf-8').read()
 x=open('/home/claude/xin/index.html',encoding='utf-8').read()
 def rep(s,a,b,n=1):
     c=s.count(a)
@@ -183,6 +183,8 @@ for a in ("if(!online||!acct){toast(online?'先在“联机”里登录':'工坊
     h=rep(h,a,"closeM();__zz.up('asset',+b.dataset.aup)" if 'aup' in a else "closeM();__zz.up('map',+b.dataset.mu)")
 for x,y in [('跟天际线一样改地图', '改地图'), ('跟天际线一样自己拼建筑', '自己拼建筑'), ('（跟天际线的无限制修路模组一样，修出来', '（修出来'), ('直接修好（跟天际线一样）', '直接修好'), ('跟天际线2一样，默认全开', '默认全开'), ('把存档发给 Claude', '把存档发出去'), ('选 Claude（或者微信）把', '选微信或者别的，把'), ('到 Claude 的聊天框里长按', '到聊天框里长按'), ('然后粘贴给 Claude', '然后粘贴出去'), ('出错了（请截图发给 Claude）', '出错了，请截个图告诉我们')]:
     h=h.replace(x,y)
+# 楼有变化时隔一会儿再一起重画，不每天都重画全城；自动存档跟月底盘点错开
+h=rep(h,"if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();","if(ch)window.__bd=1;if(window.__bd&&(city.bld.size<150||now-(window.__bt||0)>1500)){window.__bd=0;window.__bt=now;drawBuildings()}else drawMarks();if(city.day%30===15)save();")
 h=h.replace('天际小城','掌中之城').replace('@V',VER).replace('@N',open(O+'vnum').read().strip());open(O+'ver.txt','w').write(VER)
 open(O+'new.html','w',encoding='utf-8').write(h)
 print('写好',len(h))
