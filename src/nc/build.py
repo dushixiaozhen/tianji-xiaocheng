@@ -106,7 +106,6 @@ h=rep(h,"const rd=$('#radT');if(rd)","for(const[i,k]of[['volM','m'],['volA','a']
 h=rep(h,"['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]","['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go'],['volM','音乐大小','go'],['volA','环境声大小','go'],['volF','操作音大小','go']]")
 h=rep(h,"['sndT','声音',","['sndT','环境声和操作音',")
 h=rep(h,"${id==='radT'||id==='snapT'?","${/^vol|^radT|^snapT/.test(id)?")
-i=h.index("const HELP=`<ul>");i=h.index("</ul>",i);h=h[:i]+"<li><b>声音</b>：音乐是为这个游戏写的；乐器音色来自 FluidR3 GM 音色库（Frank Wen，CC BY 3.0）</li>"+h[i:]
 m=h.index("(function loop(now){now=now||performance.now();")
 hook=open(O+'track_in.js',encoding='utf-8').read()+ui+'''
 /* 老的画路只画原样保留的城际公路和轨道，其余交给新画法 */
