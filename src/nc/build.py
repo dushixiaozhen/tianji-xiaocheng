@@ -1,3 +1,4 @@
+import os
 import re
 O='/home/claude/nc/'
 h=open('/home/claude/nc/base.html',encoding='utf-8').read()
@@ -110,6 +111,9 @@ h=rep(h,"o=(Tt.ped?Tt.w*0.22:Tt.w/2+Tt.side*0.55)*w.side","o=wlat(w,Tt)")
 h=rep(h,'<b>${Math.round(v.v/2*3.6)} 公里/时</b>','<b>${__nc.kmh(v)} 公里/时</b>')
 h=rep(h,"if(mdl(SVCM[v.kind],q.x,vy,q.z,q.ang,","if(mdl((v.kind==='police'||v.kind==='patrol')&&(performance.now()/280+v.id*.37|0)%2?'police2':SVCM[v.kind],q.x,vy,q.z,q.ang,")
 h=rep(h,"v.emg&&(performance.now()/250|0)%2?'#ffb0b0':SVCT[v.kind]","v.emg&&v.kind!=='police'&&v.kind!=='patrol'&&(performance.now()/250|0)%2?'#ffb0b0':SVCT[v.kind]")
+h=rep(h,"const lx=-s.W/2+3.4+i*3.2,lz=-s.D/2+4.4;","const PQ=SVPK[s.type],pk=SV[s.type].w*8===s.W?1:s.W/(SV[s.type].w*8);if(PQ&&i>=PQ[2])break;const lx=PQ?(PQ[0]+i*3.2)*pk:-s.W/2+3.4+i*3.2,lz=PQ?PQ[1]*pk:-s.D/2+4.4;")
+h=rep(h,"const PARKK={","const SVPK={dump:[-37,-20,7],recyc:[10,19,5],cem:[14,-31,5],crem:[-2,24,4],roadm:[-20,16.6,8],postsort:[-8,-22.6,9],hosp:[-40,-2,3]};const PARKK={")
+h=rep(h,"off=a.D/2-14,x=a.x","kA=Math.min(a.W/(SV.airport.w*8),a.D/(SV.airport.d*8)),off=a.D/2-34*kA,x=(g.scale.setScalar(.45+.55*kA),a.x)")
 # 行人：各靠右走，有快有慢；前面的人慢，旁边空着就侧身超过去，不从人身上穿过去
 h=rep(h,"function walkTick(dt,now){",open(O+'walk_in.js',encoding='utf-8').read()+"function walkTick(dt,now){")
 h=rep(h,"side:Math.random()<0.5?1:-1,v:1.2+Math.random()*0.6,","side:Math.random()<0.5?1:-1,lt:0,ln:0,cid:0,v:.95+Math.random()*1.15,")
@@ -137,7 +141,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+''.join(open(O+f'des{i}_in.js',encoding='utf-8').read() for i in(1,2,3,4,5) if os.path.exists(O+f'des{i}_in.js'))+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m
