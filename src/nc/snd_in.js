@@ -1,11 +1,10 @@
 /* ================= 声音：音乐、环境声、操作音，三样分开管 =================
    照天际线的做法：音乐是电台；环境声跟着镜头走，看着哪就听见哪，离远了变小；晚上和白天不一样 */
-{const NC=window.__nc,LV=[0,.35,.7,1.1],LN=['关','小','中','大'];let V={m:2,a:2,f:2};try{V={...V,...JSON.parse(localStorage.getItem('tianji-vol')||'{}')}}catch(e){}
+{const NC=window.__nc,LV=[0,.35,.7,1.1],LN=0;const V={m:2,a:2,f:2};/* 大小跟着手机的音量键走，游戏里只有开和关 */
  const BUF=new Map(),U='nc/snd/',get=n=>{if(BUF.has(n))return BUF.get(n);const p=fetch(U+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((k,j)=>AC.decodeAudioData(b,k,j))).catch(()=>{BUF.delete(n);return null});BUF.set(n,p);return p};
  let MS=null,G={},live=0,cur=null,nextT=0,songs=[],lastS='',ld=0,rainS=null;const S=window.__snd={V,G,log:[],env:null,get cur(){return cur&&cur.n}};
- const lv=()=>{if(!AC)return;const t=AC.currentTime;for(const[k,g]of[['m',V.m],['a',V.a],['f',V.f]])G[k].gain.setTargetAtTime((k==='m'?(musOn?1.1:0):sndOn?(k==='a'?1.15:.75):0)*LV[g],t,.12)};
- S.set=(k,x)=>{V[k]=x;try{localStorage.setItem('tianji-vol',JSON.stringify(V))}catch(e){}if(k==='m'&&x&&!musOn){musOn=true;try{localStorage.setItem('tianji-music','1')}catch(e){}}lv()};S.name=k=>LN[V[k]];
- audioInit=()=>{if(AC||!sndOn&&!musOn)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MS=AC.createDynamicsCompressor();MS.threshold.value=-12;MS.ratio.value=5;MS.connect(AC.destination);for(const k of'maf'){G[k]=AC.createGain();G[k].gain.value=0;G[k].connect(MS)}FXG=G.f;AMG=G.a;lv();for(const n of['tap','ok','bad','road','del','build','zone'])get(n)}catch(e){AC=null}};
+ const now0={},lv=()=>{if(!AC)return;for(const k of'maf'){const v=(k==='m'?(musOn?1.1:0):sndOn?(k==='a'?1.15:.75):0)*LV[V[k]];if(now0[k]===v)continue;now0[k]=v;const p=G[k].gain;p.cancelScheduledValues(AC.currentTime);p.setTargetAtTime(v,AC.currentTime,.12)}};document.addEventListener('click',()=>setTimeout(lv,0),true);
+ audioInit=()=>{if(AC)return lv();if(!sndOn&&!musOn)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MS=AC.createDynamicsCompressor();MS.threshold.value=-12;MS.ratio.value=5;MS.connect(AC.destination);for(const k of'maf'){G[k]=AC.createGain();G[k].gain.value=0;G[k].connect(MS)}FXG=G.f;AMG=G.a;lv();for(const n of['tap','ok','bad','road','del','build','zone'])get(n)}catch(e){AC=null}};
  /* 放一声：音量、左右、远近（远了发闷）、音高稍微变一变，免得每次都一样 */
  const play=(n,g,v,o={})=>{if(!AC||AC.state!=='running'||live>14)return;live++;get(n).then(b=>{if(!b||!AC){live--;return}const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=o.r||1;const a=AC.createGain();a.gain.value=v;let q=s;if(o.f){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.f;q.connect(f);q=f}if(o.p&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(o.p,-.85,.85);q.connect(p);q=p}q.connect(a);a.connect(G[g]);s.onended=()=>{live--;a.disconnect()};s.start();S.log.push(n);if(S.log.length>400)S.log.shift()})};S.play=play;
  /* ---- 操作音 ---- */
@@ -13,13 +12,12 @@
  sfx=(k,force)=>{if(!AC||!sndOn)return;const n=performance.now(),x=FX[k]||FX.ok;if(!FX[k]||k==='ok')k='ok';if(n-lf<(force?60:160)||k==='ok'&&n-lf<700)return;lf=n;lk=k;play(x[0],'f',x[1],{r:k==='zone'?[1,1.122,1.26,1.498][Math.random()*4|0]:.97+Math.random()*.06})};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,.u2row,[data-a]');if(b&&!b.disabled&&performance.now()-lf>90){const t0=lf;setTimeout(()=>{if(lf===t0)play('tap','f',.4)},30)}},true);
  /* ---- 音乐：电台 ---- */
- RADIO.splice(0,9,'跟着白天黑夜换','轻快的','安静的');if(station>2)station=0;
- const list=()=>{if(NC.inTitle())return['m0'];const n=!!city.night;return station===1?['m1','m3','m2']:station===2?['m0','m4','m5','m2']:n?['m4','m5']:['m1','m3','m2','m0']};
+ 
+ const list=()=>{if(NC.inTitle())return['m0'];const n=!!city.night;return n?['m4','m5']:['m1','m3','m2','m0']};
  const stop=(f=1.2)=>{if(!cur)return;const c=cur;cur=null;try{c.g.gain.cancelScheduledValues(AC.currentTime);c.g.gain.setTargetAtTime(0,AC.currentTime,f/3);c.s.onended=null;c.s.stop(AC.currentTime+f*1.6)}catch(e){}};
  const song=()=>{if(!AC||AC.state!=='running'||!musOn||!V.m||cur||ld||performance.now()<nextT)return;const L=list();if(!songs.length||songs.some(n=>!L.includes(n)))songs=L.slice().sort(()=>Math.random()-.5);if(songs[0]===lastS&&songs.length>1)songs.push(songs.shift());const n=songs.shift();ld=1;
   fetch(U+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((k,j)=>AC.decodeAudioData(b,k,j))).then(b=>{ld=0;if(!musOn||cur||!list().includes(n))return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=0;g.gain.setTargetAtTime(1,AC.currentTime,.5);s.connect(g);g.connect(G.m);s.onended=()=>{cur=null;nextT=performance.now()+(NC.inTitle()?2500:5000+Math.random()*9000)};s.start();cur={s,g,n};lastS=n}).catch(()=>{ld=0;nextT=performance.now()+20000})};
  radioStart=()=>{lv();nextT=0};musStart=()=>{audioInit();lv();nextT=0};musStop=()=>{stop(.6);lv()};
- radioNext=()=>{station=(station+1)%RADIO.length;musOn=true;try{localStorage.setItem('tianji-radio',station);localStorage.setItem('tianji-music','1')}catch(e){}songs=[];stop(.8);nextT=performance.now()+900;lv();toast('电台：'+RADIO[station])};
  /* ---- 环境声 ---- */
  const vP=new THREE.Vector3(),pan=(x,z)=>{vP.set(x,0,z).project(camera);return clamp(vP.x,-1,1)*.75};let eT=0,E=null,cT=0,sT=0,CARS=[],HW=[];
  const look=()=>{const R=clamp(cam.dist*.75,70,520),x0=cam.tx,z0=cam.tz,e={r:0,c:0,i:0,o:0,cons:null,n:0,sch:null,trn:null,wet:0,emg:null,clk:null};const P={r:null,c:null,i:null};

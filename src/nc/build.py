@@ -32,10 +32,10 @@ rest=rep(rest,"2*cm.d*Math.tan(.366)/H()","2*cm.d*Math.tan(.393)/H()")
 rest=rep(rest,"trees()}\n/* 桥","}\n/* 桥")
 # 原样保留的城际公路由老画法画
 rest=rep(rest,"for(const r of net.R.values()){const o1=M.get(r.a)","for(const r of net.R.values()){if(net.lk&&net.lk.has(r.id)&&!net.gen)continue;const o1=M.get(r.a)")
-rest=rep(rest,"seg(A,r,1,a,b,-w,w,Y.a);","seg(A,r,1,a,b,-w,w,Y.a);{const e=SIDEW[r.k],Z=[];for(let x=a;x<b;x+=4){const y=Math.min(b,x+4),l=Z[Z.length-1];const mq=at(r,(x+y)/2);if(NRL.wet(mq.p)||RL(mq)>.75)continue;l&&Math.abs(l[1]-x)<.01?l[1]=y:Z.push([x,y])}for(const[za,zb]of Z)for(const g of[-1,1])seg(SW,r,1,za,zb,g>0?w+.5:-e,g>0?e:-w-.5,Y.s)}if(o1.m===1&&!o1.A[0].one)cap(K,A,o1,r,1,w);if(o2.m===1&&!o2.A[0].one)cap(K,A,o2,r,-1,w);")
-rest=rep(rest,"function cityRoads(","""const SIDEW={1:6.5,2:10.5,3:14.5};let SW=[];
+rest=rep(rest,"seg(A,r,1,a,b,-w,w,Y.a);","seg(A,r,1,a,b,-w,w,Y.a);{const e=SIDEW[r.kw],Z=[];for(let x=a;x<b;x+=4){const y=Math.min(b,x+4),l=Z[Z.length-1];const mq=at(r,(x+y)/2);if(NRL.wet(mq.p)||RL(mq)>.75)continue;l&&Math.abs(l[1]-x)<.01?l[1]=y:Z.push([x,y])}for(const[za,zb]of Z)for(const g of[-1,1])seg(SW,r,1,za,zb,g>0?w+.5:-e,g>0?e:-w-.5,Y.s)}if(o1.m===1&&!o1.A[0].one)cap(K,A,o1,r,1,w);if(o2.m===1&&!o2.A[0].one)cap(K,A,o2,r,-1,w);")
+rest=rep(rest,"function cityRoads(","""const SIDEW={1:6.5,2:10.5,3:14.5,1.5:8.3,2.5:12.3,3.5:16.3};let SW=[];
 /* 断头路的圆头：车在这里掉头 */
-function cap(K,A,o,r,f,w){const hh=o.n.h||0;if(net.linkList().some(k=>k.r===r))return;const c=net.lanePos(r,f,0,0),d=c.d,n=rt(d),fan=(P,R,y)=>{for(let i=0;i<14;i++){const p=t=>add(add(c.p,n,Math.cos(t)*R),d,-Math.sin(t)*R*.55),u=p(Math.PI*i/14),v=p(Math.PI*(i+1)/14);P.push(c.p.x,hh+y,c.p.z,u.x,hh+y,u.z,v.x,hh+y,v.z)}};if(hh-GD(c.p)<.75&&!NRL.wet(c.p))fan(SW,SIDEW[r.k],Y.s);fan(K,w+.55,Y.k);fan(A,w,Y.a)}
+function cap(K,A,o,r,f,w){const hh=o.n.h||0;if(net.linkList().some(k=>k.r===r))return;const c=net.lanePos(r,f,0,0),d=c.d,n=rt(d),fan=(P,R,y)=>{for(let i=0;i<14;i++){const p=t=>add(add(c.p,n,Math.cos(t)*R),d,-Math.sin(t)*R*.55),u=p(Math.PI*i/14),v=p(Math.PI*(i+1)/14);P.push(c.p.x,hh+y,c.p.z,u.x,hh+y,u.z,v.x,hh+y,v.z)}};if(hh-GD(c.p)<.75&&!NRL.wet(c.p))fan(SW,SIDEW[r.kw],Y.s);fan(K,w+.55,Y.k);fan(A,w,Y.a)}
 function cityRoads(""")
 rest=rep(rest,"if(K.length)road.add(mesh(K,mK,1,1),mesh(A,mA,2,1));","if(SW.length)road.add(mesh(SW,mS,1,1));if(K.length)road.add(mesh(K,mK,1,1),mesh(A,mA,2,1));")
 rest=rep(rest,"function drawRoad(){clr(road);","function drawRoad(){bind();clr(road);SW=[];")
@@ -54,7 +54,7 @@ i=rest.index("function bridge(P,s,w){");j=rest.index("d+=26){",i);j=rest.index("
 assert rest.count('Math.round(Math.atan2(v.z,v.x)/(Math.PI/12))*Math.PI/12')==2
 rest=rest.replace('Math.round(Math.atan2(v.z,v.x)/(Math.PI/12))*Math.PI/12','(window.__gA||0)+Math.round((Math.atan2(v.z,v.x)-(window.__gA||0))/(Math.PI/12))*Math.PI/12')
 rest=rep(rest,"const P=plan;","const P=guard(plan);",0)
-rest=rep(rest,"function updCity(A){","""const PR={c:{1:25,2:60,3:100},h:{1:40,2:90,3:120,4:160}};
+rest=rep(rest,"function updCity(A){","""const PR={c:{1:25,2:60,3:100,1.5:45,2.5:90,3.5:135},h:{1:40,2:90,3:120,4:160}};
 /* 能不能修在这里：地块、水、山、钱 */
 function guard(P){if(!P||P.gd)return P;P.gd=1;const Ls=P.pair?P.pair.map(q=>[q.T,q.n]):Array.isArray(P.T)&&P.T.length&&Array.isArray(P.T[0])?P.T.map((T,i)=>[T,P.W?P.W[i]:1]):P.T?[[P.T,P.n]]:[];let cost=0,why=null;for(const[T,n]of Ls){if(!T)continue;for(let i=1;i<T.length;i++){const q=T[i],hh=q.h||0,g=height(q.p.x,q.p.z),d=Math.max(0,(q.s||0)-(T[i-1].s||0));cost+=d*(P.city?PR.c[P.k]:PR.h[n]||120)*(NRL.wet(q.p)||hh-g>2.4?2.5+Math.min(2,Math.max(0,hh-g-8)/12):hh-g<-5.3?3:hh-g<-3?1.8:1);if(why)continue;if(!NW().inBounds(q.p))why='出了你的地块：去菜单「买地」买旁边的地';}}P.cost=P.hk?Math.round((P.gap||20)*120):Math.round(cost);if(P.ok&&why){P.ok=false;P.reason=why}if(P.ok&&P.cost>city.money){P.ok=false;P.reason=`钱不够：要 ¥${P.cost.toLocaleString()}，现在有 ¥${Math.round(city.money).toLocaleString()}`}return P}
 const NW=()=>city.net;
@@ -73,7 +73,7 @@ $('#undo').onclick=()=>{if(S||E){drop();return}undo();bind();drop()};$('#bye').o
 function bind(){const X=city.net.X;if(net!==X){net=X;gK='-';S=E=C=null;VS=null;plan=null}if(city.traffic){city.traffic.eng&&city.traffic.eng();tr=city.traffic.hw;ct=city.traffic.ct}return net}
 function open(){bind();act=true;document.body.classList.add('nr');mode='line';cls='city';n=2;btn();drop()}
 function close(){if(!act)return;document.body.classList.remove('nr-e');act=false;document.body.classList.remove('nr');VS=null;S=E=C=null;plan=null;clr(ghost);gapUI()}
-return{guard:(P,k)=>{const o=n;n=k;try{return guard(P)}finally{n=o}},open,close,bind,draw:drawRoad,frame(){if(!net||net!==city.net.X)return;if(tunG)tunG.visible=act;if(act){const b=$('#dg'),v=E&&cls!=='tk'&&['line','curve','free'].includes(mode)?'':'none',t=dig?'改走地面':'走地下';if(b.style.display!==v)b.style.display=v;if(b.textContent!==t)b.textContent=t}ct=city.traffic&&city.traffic.ct||ct;if(ct)try{lampsUpd()}catch(e){}if(act)gapUI()},get on(){return act},get st(){return{S,E,plan,mode,cls,n,kd:TKU.kd,ow,pair,snap:snapOn,hv:H0,sel:!!(LB||VS)}},laneEd,laneGo,laneAt,wind(v){if(!v)window.__wd=0;else window.__wd=v;upd()},tryW(mx){if(!S||!E||!plan||!plan.city||!plan.ok||plan.hill||mode==='curve')return null;const o={A:S,B:E,C:null,k:n,ow,mode},p=net.planHill(o,mx);return p&&{p,for:plan.L+'|'+S.x+'|'+E.x+'|'+E.z}},setPair(v){pair=v;if(S&&S.kind==='pair')S=E=C=null;btn();upd()},setOw(v){ow=v;btn();upd()},setKd(v){TKU.kd=v;S=E=C=null;btn();upd()},scr,pt,cm,setCam,get net(){return net}}})();window.__nr=NR;
+return{guard:(P,k)=>{const o=n;n=k;try{return guard(P)}finally{n=o}},open,close,bind,draw:drawRoad,frame(){if(!net||net!==city.net.X)return;if(tunG)tunG.visible=act;if(act){const b=$('#dg'),v=E&&cls!=='tk'&&['line','curve','free'].includes(mode)?'':'none',t=dig?'改走地面':'走地下';if(b.style.display!==v)b.style.display=v;if(b.textContent!==t)b.textContent=t}ct=city.traffic&&city.traffic.ct||ct;if(ct)try{lampsUpd()}catch(e){}if(act)gapUI()},get on(){return act},get st(){return{S,E,plan,mode,cls,n,kd:TKU.kd,ow,md,pair,snap:snapOn,hv:H0,sel:!!(LB||VS)}},laneEd,laneGo,laneAt,wind(v){if(!v)window.__wd=0;else window.__wd=v;upd()},tryW(mx){if(!S||!E||!plan||!plan.city||!plan.ok||plan.hill||mode==='curve')return null;const o={A:S,B:E,C:null,k:n+(md&&!ow?.5:0),ow,mode},p=net.planHill(o,mx);return p&&{p,for:plan.L+'|'+S.x+'|'+E.x+'|'+E.z}},setPair(v){pair=v;if(S&&S.kind==='pair')S=E=C=null;btn();upd()},setMd(v){md=v;btn();upd()},setOw(v){ow=v;btn();upd()},setKd(v){TKU.kd=v;S=E=C=null;btn();upd()},scr,pt,cm,setCam,get net(){return net}}})();window.__nr=NR;
 '''
 # 路口灯：路面上没有车流时
 exec(open(O+'build_nr.py',encoding='utf-8').read())
@@ -83,7 +83,8 @@ css=x[x.index('.bar{'):x.index('</style>')]
 css=css.replace('body{','body.zz{')
 css=re.sub(r'#(bot|top|side|hv|act|hop|tip|gaps)\b',r'#nr_\1',css)
 css='\n'.join(l if l.startswith('@') or 'nr_' in l else l.replace('.bar','.nrb') for l in css.split('\n'))
-css='''.nrb{position:fixed;display:none;gap:6px;background:rgba(28,33,39,.92);padding:6px;border-radius:14px;z-index:30}
+css='''@media(max-width:830px){#nc_rb button{padding:0 6px!important;font-size:13px!important}#nc_rb{gap:4px!important}#nc_rb .sg span{font-size:12.5px!important;padding:0 2px!important}}
+.nrb{position:fixed;display:none;gap:6px;background:rgba(28,33,39,.92);padding:6px;border-radius:14px;z-index:30}
 .nrb button,#nr_gaps button{font:600 14px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;background:rgba(255,255,255,.1);border:0;border-radius:10px;min-height:42px;padding:0 9px;white-space:nowrap}.nrb button{flex:none}.nrb button.on{background:#f2b632;color:#22262b}
 #nr_pad{position:fixed;inset:0;z-index:5;display:none;touch-action:none}body.nr #nr_pad{display:block}
 #nr_tip{display:none;z-index:30;color:#fff;font:14px/1.35 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}body.nr #nr_tip{display:block}body.nr #nr_bot,body.nr #nr_side{display:flex}#nr_side{top:calc(52px + env(safe-area-inset-top))!important}body.nr #u2build,body.nr #u2rcol,body.nr #guide,body.nr #tip{display:none!important}
@@ -101,11 +102,10 @@ h=rep(h,'<script src="sim.js?v=12241330"></script>','<script src="nc/maps.js?v=@
 h=rep(h,"let vy=0.22;const sg=net.segs.get(q.seg);if(sg&&sg.lv){","let vy=0.22;const sg=net.segs.get(q.seg);if(q.h!=null)vy=q.h+0.22;else if(sg&&sg.lv){")
 h=re.sub(r'<button class="big sec" id="tXin".*?</button>','',h,1)
 h=rep(h,"<style>\n/* 顶部信息","<style>"+css+"</style>\n<style>\n/* 顶部信息")
-h=rep(h,'<button class="big sec" id="radT">📻 换台：${RADIO[station]}</button>','<button class="big sec" id="radT">📻 换台：${RADIO[station]}</button>${window.__snd?[["volM","音乐","m"],["volA","环境声","a"],["volF","操作音","f"]].map(([i,n,k])=>`<button class="big sec" id="${i}">${n}：${__snd.name(k)}</button>`).join(""):""}')
-h=rep(h,"const rd=$('#radT');if(rd)","for(const[i,k]of[['volM','m'],['volA','a'],['volF','f']]){const b=$('#'+i);if(b)b.onclick=()=>{__snd.set(k,(__snd.V[k]+1)%4);openMenu('set')}}const rd=$('#radT');if(rd)")
-h=rep(h,"['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]","['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go'],['volM','音乐大小','go'],['volA','环境声大小','go'],['volF','操作音大小','go']]")
-h=rep(h,"['sndT','声音',","['sndT','环境声和操作音',")
-h=rep(h,"${id==='radT'||id==='snapT'?","${/^vol|^radT|^snapT/.test(id)?")
+h=rep(h,'<button class="big sec" id="radT">📻 换台：${RADIO[station]}</button>','')
+h=rep(h,"['sndT','声音',t=>/^关闭/.test(t)],['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]","['musT','音乐',t=>/^关闭/.test(t)],['sndT','音效',t=>/^关闭/.test(t)]]")
+h=rep(h,"${musOn?'关闭':'打开'}电台音乐","${musOn?'关闭':'打开'}音乐")
+h=rep(h,"${sndOn?'关闭':'打开'}声音","${sndOn?'关闭':'打开'}音效")
 m=h.index("(function loop(now){now=now||performance.now();")
 hook=open(O+'track_in.js',encoding='utf-8').read()+ui+'''
 /* 老的画路只画原样保留的城际公路和轨道，其余交给新画法 */
@@ -128,6 +128,7 @@ rh("sun.color.setHSL(0.09,0.62,0.6+0.29*day)","sun.color.setHSL(0.1,0.62-0.3*day
 rh("cam.tilt=clamp(cam.tilt,-0.62,0.4)","cam.tilt=clamp(cam.tilt,window.__or?-1.4:-0.62,window.__or?1.1:0.4)")
 rh("let dayOn=true,clock=60;","let dayOn=true,clock=88;")
 rh("const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(T.tree","const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(NRL.wet({x,z}))continue;if(T.tree")
+rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*0.55;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")
 rh("lmet.has(b.id)?heat(lmet.get(b.id)):'#ffffff');bTop","lmet.has(b.id)?heat(lmet.get(b.id)):window.__tint?__tint(b):'#ffffff');bTop")
 # 拆一截：没拆成就直说，别说拆了
 rh("pushUndo();net.cutPart(g.id,h.cut.a,h.cut.b);delDirty=1;","if(g.nr&&g.nr[0]!=='R'){cutA=null;toast(g.nr[0]==='T'?'轨道和小路不能拆一截：用「点选」整段拆':'高速和匝道不能拆一截：用「点选」整段拆',true);return}pushUndo();if(!net.cutPart(g.id,h.cut.a,h.cut.b)){undoStack.pop();updUndo();cutA=null;toast('这一截没拆成，路没有动',true);return}delDirty=1;")
@@ -141,8 +142,8 @@ h=rep(h,"requestAnimationFrame(loop)})();\n}","requestAnimationFrame(loop)})();\
 h=rep(h,"ambient();\n city.traffic.update(","ambient();NR.frame();\n city.traffic.update(")
 k=h.index('<div id="nr_pad">') if '<div id="nr_pad">' in h else -1
 bi=h.index('<script>window.THREE||document.write')
-h=rep(h,"let u2sub='set';","let u2sub='set';window.__u2sub=k=>u2sub=k;")
-bi=h.index('let u2sub=')<bi and bi+len("window.__u2sub=k=>u2sub=k;") or bi
+h=rep(h,"let u2sub='set';","let u2sub='set';window.__u2sub=k=>u2sub=k;window.__u2key=()=>u2sub;")
+bi=h.index('let u2sub=')<bi and bi+len("window.__u2sub=k=>u2sub=k;window.__u2key=()=>u2sub;") or bi
 h=h[:bi]+html+open(O+'shell.html',encoding='utf-8').read()+h[bi:]
 h=h.replace('</head>','<style>'+open(O+'shell.css',encoding='utf-8').read()+'</style></head>',1) if '</head>' in h else h
 assert 'nc_top{' in h
