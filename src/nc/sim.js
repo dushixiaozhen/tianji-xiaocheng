@@ -780,12 +780,12 @@ class Net{
 
 /* ================= 第 2 步：分区、建筑、水电 ================= */
 const ZT={
- rl:{n:'低密住宅',c:'#7bd389',dep:2,per:[0,3,4,5,6,7],k:'R',max:5},
- rh:{n:'高密住宅',c:'#2e9e57',dep:3,per:[0,12,20,30,38,46],k:'R',max:5},
- c:{n:'低密商业',c:'#5aa8ef',dep:2,per:[0,4,6,8],k:'C',max:3},
- ch:{n:'高密商业',c:'#2f6fd0',dep:3,per:[0,10,16,24],k:'C',max:3},
+ rl:{n:'低密住宅',c:'#7bd389',dep:4,per:[0,3,4,5,6,7],k:'R',max:5},
+ rh:{n:'高密住宅',c:'#2e9e57',dep:4,per:[0,12,20,30,38,46],k:'R',max:5},
+ c:{n:'低密商业',c:'#5aa8ef',dep:3,per:[0,4,6,8],k:'C',max:3},
+ ch:{n:'高密商业',c:'#2f6fd0',dep:4,per:[0,10,16,24],k:'C',max:3},
  i:{n:'工业',c:'#f0c04c',dep:4,per:[0,5,7,9],k:'I',max:3},
- o:{n:'办公',c:'#a58cf0',dep:3,per:[0,7,11,16],k:'O',max:3}
+ o:{n:'办公',c:'#a58cf0',dep:4,per:[0,7,11,16],k:'O',max:3}
 };
 const SV={
  wind:{n:'风力发电机',w:1,d:1,cost:2500,up:80,power:6,d2:'发电 2~10 兆瓦：看“图层 → 风力”，高处和海边风大'},
@@ -977,7 +977,7 @@ class City{
   for(const c of cand){if(!this.frontOK(c,zone,cand))continue;c.zone=zone;n++;if(c.b){const b=this.bld.get(c.b);if(b&&b.zn!==zone)kill.add(b.id)}}
   for(const id of kill)this.bld.delete(id);if(kill.size)this.occupy();return n}
  cap(b){return b.ab||b.cons>0?0:b.occ<1&&ZT[b.zn].k==='R'?Math.round(this.cap0(b)*b.occ):this.cap0(b)}/* 还在盖（工地）的房子没人住 */
- cap0(b){return Math.max(1,Math.round(ZT[b.zn].per[b.lv]*(b.W/8)*(b.D/8)*(this.dn||1)))}
+ cap0(b){let n=(b.W/8)*(b.D/8);if(b.zn==='rl'&&n>4)n=4+(n-4)*.3;/* 院子大不等于住的人多 */return Math.max(1,Math.round(ZT[b.zn].per[b.lv]*n*(this.dn||1)))}
  need(b){const n=this.cap0(b),k=ZT[b.zn].k,e=(this.pol&&this.pol.eco?0.8:1)*(k==='R'&&this.dspec(b,'R')==='eco'?0.7:1);const wv=this.pol&&this.pol.water?0.8:1;/* 节约用水：用水少 20% */return k==='R'?{p:n*0.012*e,w:n*0.015*wv}:{p:n*(k==='I'?0.035:0.025)*e,w:n*0.012*wv}}
  landValue(b){return this.memo('l',b,this.landValue0)}
  landValue0(b){let v=40;const k=ZT[b.zn].k;
@@ -1006,9 +1006,13 @@ class City{
   return{cap,miss}}
  lvCap0(b){const k=ZT[b.zn].k,p=this.st.pop;if(k==='I')return p<300?1:p<1500?2:3;const v=this.landValue(b),cv=b.cv||{},ns=(cv.fire?1:0)+(cv.police?1:0)+(cv.health?1:0)+(cv.edu?1:0);let c=v<40?1:v<55?2:3;if(ns<2)c=Math.min(c,1);else if(ns<4)c=Math.min(c,2);if(p<150)c=1;else if(p<800)c=Math.min(c,2);return c}
  tryBuild(c){const z=ZT[c.zone];if(c.zone==='i'&&this.dpol(c,'noind'))return null;let dep=0;for(let d=1;d<=z.dep;d++){const cc=this.cmap.get(ck(c.seg,c.side,c.i,d));if(!cc||cc.zone!==c.zone||cc.b)break;dep++}
-  if(!dep)return null;if(c.zone==='rl')dep=Math.min(dep,1+(Math.random()<0.6?1:0));
-  let w=1;if(c.zone!=='rl'||Math.random()<0.25){let ok=true;for(let d=1;d<=dep;d++){const cc=this.cmap.get(ck(c.seg,c.side,c.i+1,d));if(!cc||cc.zone!==c.zone||cc.b){ok=false;break}}if(ok&&Math.random()<0.7)w=2}
-  const cs=[];for(let j=0;j<w;j++)for(let d=1;d<=dep;d++)cs.push(this.cmap.get(ck(c.seg,c.side,c.i+j,d)));
+  if(!dep)return null;
+  /* 地块切得像真的：独栋带前后院，公寓、写字楼、厂房占一大块，不再是细长一条贴着路边 */
+  const rd=Math.random,wt={rl:rd()<.3?1:2,rh:2+Math.floor(rd()*3),c:1+Math.floor(rd()*3),ch:2+Math.floor(rd()*2),i:2+Math.floor(rd()*3),o:2+Math.floor(rd()*3)}[c.zone]||1;
+  if(c.zone==='rl'&&dep>2&&rd()<(wt<2?.7:.35))dep--;
+  const col=k=>{const o=[];for(let d=1;d<=dep;d++){const q=this.cmap.get(ck(c.seg,c.side,c.i+k,d));if(!q||q.zone!==c.zone||q.b)return null;const da=Math.abs(Math.atan2(Math.sin(q.ang-c.ang),Math.cos(q.ang-c.ang)));if(da>.07||d===1&&Math.abs((q.x-c.x)*Math.sin(c.ang)+(q.z-c.z)*Math.cos(c.ang))>1.2)return null;o.push(q)}return o};
+  const cs=col(0);if(!cs)return null;let w=1,lo=0,hi=0;while(w<wt){const a=col(hi+1);if(a){hi++;w++;cs.push(...a);continue}const b=col(lo-1);if(b){lo--;w++;cs.push(...b);continue}break}
+  /* 旁边只剩一条窄缝就一起占了，省得留个塞不进东西的空 */if(w>1&&w<5&&c.zone!=='rl'){const a=col(hi+1);if(a&&!col(hi+2)){w++;cs.push(...a)}}
   let x=0,zz=0;for(const q of cs){x+=q.x;zz+=q.z}x/=cs.length;zz/=cs.length;
   const b={id:this.bid++,zn:c.zone,lv:1,x,z:zz,ang:c.ang,W:w*8,D:dep*8,v:Math.floor(Math.random()*4),seg:c.seg,bad:0,ab:0,conn:1,pw:0,wt:0};if(c.zone==='i'){const sp=this.dspec(b,'I');if(sp){b.sp=sp;b.res=resAt(x,zz)===sp?1:0}}
   b.cons=5+Math.floor(Math.random()*4);/* 跟天际线一样：新房子先是工地，盖几天才住人 *//* 压着学校、水塔这些的地方不盖：不然以后一改路就被清掉 */for(const v of this.svc.values())if(Math.abs(v.x-x)<90&&Math.abs(v.z-zz)<90&&rectHit(v,b))return null;this.seat(b);if(!this.footOK(b))return null;this.bld.set(b.id,b);for(const q of cs)q.b=b.id;return b}
@@ -1082,7 +1086,7 @@ class City{
  monthly0(){try{this.scenCheck()}catch(e){}const s=this.st;this.pmLast=this.pm||{nb:0,up:0,dn:0};this.pm={nb:0,up:0,dn:0};if(this.day>0){const H=this.hist||(this.hist=[]);H.push([this.day,s.pop||0,Math.round(this.money),s.inc||0,s.exp||0,s.tour||0,this.traffic.st.flow??100,Math.round((s.happy||0)*100),s.unemp||0]);if(H.length>360)H.splice(0,H.length-360)}this.industry();this.areas();this.mailWarn();this._mm=this._pre||{p:new Map(),n:new Map(),l:new Map()};this._pre=null;for(const b of this.bld.values())if(ZT[b.zn].k==='R')b.pol=this.pollAt(b);this.lives();{const m=mileOf(this.peak||0);if(m>(this.mile||0)){for(let k=(this.mile||0)+1;k<=m;k++){this.money+=MILE[k][2];const un=Object.entries(MREQ).filter(e=>e[1]===k).map(e=>e[0]);this.mileUp={k,un};this.chirp(`我们这里升级成“${MILE[k][1]}”了！`)}this.mile=m}}if(Math.random()<0.7)this.chirpTick();
   /* 节日活动：人口过 300 后偶尔举办，十天里游客多 60%，晚上放烟花 */if((!this.fest||this.day>this.fest.until+200)&&s.pop>300&&Math.random()<0.15){const P=[...this.svc.values()].filter(v=>v.conn&&/park|plaza|stadium|tower|wheel|hall/.test(v.type));const at=P.length?P[Math.floor(Math.random()*P.length)]:[...this.bld.values()].find(b=>ZT[b.zn].k==='C');if(at){const N=['音乐节','美食节','灯光节','啤酒节','烟花大会'];this.fest={until:this.day+10,x:at.x,z:at.z,n:N[Math.floor(Math.random()*N.length)]};this.festNew=1;this.chirp(`${this.fest.n}开始啦！大家都出来玩，晚上还有烟花`)}}(this.lossH||(this.lossH=[])).push(this.lossM||{R:{},J:{}});if(this.lossH.length>2)this.lossH.shift();this.lossLast={R:{},J:{}};for(const m of this.lossH)for(const k of['R','J'])for(const w in m[k])this.lossLast[k][w]=(this.lossLast[k][w]||0)+m[k][w];this.lossM={R:{},J:{}};(this.popHist||(this.popHist=[])).push(s.pop);if(this.popHist.length>12)this.popHist.shift();let up=0;const ub={};for(const v of this.svc.values()){const u=svv(v,'up');up+=u;ub[v.type]=(ub[v.type]||0)+u}s.upBy=ub;let rl=0;for(const g of this.net.segs.values())if(!g.locked)rl+=g.len;
   let tr=0,ti=0;for(const L of this.lines.values()){ti+=this.pol.free?0:Math.round(L.riders*2*(L.fare??1));L.rm=L.riders;L.riders=0;const nv=this.lineVeh(L);tr+=(L.kind==='bus'||L.kind==='tram'?nv*(L.kind==='tram'?90:60):150+this.lineLen(L)*0.05+Math.max(0,nv-this.lineAuto(L))*120)*(L.sch?0.55:1)}s.tInc=ti;s.tExp=Math.round(tr);
-  this.econ();/* 人住得稀，每个人交的税多一些，养得起同样大的一片城 */const yk=(this.dn||1)<1?2.2:1,er=1-(s.unemp||0)/100,rf=b=>(b.rf??1)*this.prodOf(b);
+  this.econ();/* 人住得稀，每个人交的税多一些，养得起同样大的一片城 */const yk=(this.dn||1)<1?2.6:1,er=1-(s.unemp||0)/100,rf=b=>(b.rf??1)*this.prodOf(b);
   const t=this.tax,f=k=>Math.max(.01,t[k])/9,tz=b=>{/* 跟天际线一样：片区可以单独设税率，没设就跟全城 */const d=this.distOf(b),k=ZT[b.zn].k,adj=d&&d.pol?(d.pol['tu'+k]?2:0)-(d.pol['td'+k]?2:0):0;return Math.max(0,(t[b.zn]??t[k])+adj)/9};{let ir=0;for(const b of this.bld.values())if(ZT[b.zn].k==='R')ir+=this.cap(b)*(2.2+0.6*b.lv)*(.85+.3*(b.eduR||0))*tz(b);s.iR=Math.round(ir*(0.6+0.4*er)*yk)}{let ic=0,io=0;const cb=1+[...this.svc.values()].filter(v=>SV[v.type].cbonus).length*0.1,ob=1+[...this.svc.values()].filter(v=>SV[v.type].obonus).length*0.1;for(const b of this.bld.values()){const k=ZT[b.zn].k;if(k==='C'){const sp=this.dspec(b,'C');ic+=this.cap(b)*(3+0.8*b.lv)*(sp==='leisure'?1.3:sp==='tour'?1.2:sp==='organic'?1.15:1)*tz(b)/f('C')*rf(b)}else if(k==='O')io+=this.cap(b)*(3.5+b.lv)*(this.dspec(b,'O')==='it'?1.4:1)*rf(b)*tz(b)/f('O')}s.iC=Math.round(ic*f('C')*cb*yk);s.iO=Math.round(io*f('O')*ob*yk);{let pc=0,fo=0;for(const b of this.bld.values()){const d=this.distOf(b);if(!d||!d.lvl)continue;const k=ZT[b.zn].k;if(d.area==='ped'&&k==='C')pc+=this.cap(b)*(3+0.8*b.lv)*0.25;if(d.area==='fin'&&k==='O')fo+=this.cap(b)*(3.5+b.lv)*0.3}s.iC+=Math.round(pc*f('C'));s.iO+=Math.round(fo*f('O'))}}{let ii=0;for(const b of this.bld.values())if(b.zn==='i')ii+=this.cap(b)*(2.5+0.6*b.lv)*rf(b)*tz(b)/f('I');s.iI=Math.round(ii*f('I')*(0.8+0.4*(s.rawOK??1))*yk)}
   s.eRoad=Math.round(rl*0.02);s.eSvc=Math.round(up);s.ePol=Math.round(s.pop*((this.pol.eco?0.25:0)+(this.pol.recycle?0.3:0)+(this.pol.ev?0.2:0)+(this.pol.water?0.25:0)+(this.pol.nosmoke?0.1:0)+(this.pol.edu?0.4:0)));let lp=0;for(const L of this.loans){lp+=L.pay;L.left--}this.loans=this.loans.filter(L=>L.left>0);s.eLoan=Math.round(lp);
   {let t=0;for(const v of this.svc.values()){if(!v.conn)continue;t+=SV[v.type].tour||{tower:300,stadium:500,univ:80,park:15,plaza:30,port:60}[v.type]||0}for(const b of this.bld.values())if(ZT[b.zn].k==='C'&&b.lv===3)t+=this.dpol(b,'tour')||this.dspec(b,'C')==='tour'?10:5;for(const b of this.bld.values())if(this.dspec(b,'C')==='leisure')t+=1;if(this.lines.size)t*=1.2;if(this.fest&&this.day<=this.fest.until)t*=1.6;t+=this.st.parkT||0;let rooms=0,star=0;for(const v of this.svc.values())if(v.conn&&SV[v.type].rooms){const lv=this.landValue(v);v.stars=Math.max(1,Math.min(5,Math.round(lv/22)));rooms+=svv(v,'rooms');star+=svv(v,'rooms')*v.stars}t*=1+Math.min(0.5,rooms/2000);s.tour=Math.round(t);s.rooms=rooms;s.stay=Math.min(rooms,Math.round(t*0.6));s.iT=Math.round(t*4+s.stay*(rooms?1+star/rooms:3))}
@@ -1417,7 +1421,7 @@ class City{
   for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare,via,sub,nm,sch]of o.lines||[]){const L={id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1};if(nm)L.nm=nm;if(sch)L.sch=sch;if(via)L.via=via;if(sub)L.sub=sub;C.lines.set(id,L)}
   /* 老存档第一次用新规则：先给半年时间补设施，不马上搬走 */C.mg=o.mg||0;if(!o.mg&&(o.b||[]).length>60&&(o.b||[]).every(x=>x[24]==null)){C.mg=(o.day||0)+180;(C.alertQ||(C.alertQ=[])).push({k:'mood',t:'住户开始在意日子过得好不好了',d:'学校、医院、警察、消防、公园、污染、税收，现在都会影响心情：心情好有人抢着搬来，心情差会一点点搬走。给你半年时间慢慢补。去“菜单 → 城市数据”看哪一项最拖后腿。'})}
   C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);if(o.stk)Object.assign(C.st,o.stk);if(C.st.happy==null)try{let h=0,n=0;for(const b of C.bld.values())if(ZT[b.zn].k==='R'&&!b.ab){h+=C.happyOf(b)*C.cap(b);n+=C.cap(b)}C.st.happy=n?h/n:0}catch(e){}return C}
- static fresh(cfg){WAT.USER=[];setMap(cfg);const C=new City(Net.fresh());C.day=90;C.dn=.35;C.regen();C.traffic=new Traffic(C);return C}
+ static fresh(cfg){WAT.USER=[];setMap(cfg);const C=new City(Net.fresh());C.day=90;C.dn=.28;C.regen();C.traffic=new Traffic(C);return C}
 }
 
 /* ================= 第 3 步：车辆寻路和堵车 ================= */
