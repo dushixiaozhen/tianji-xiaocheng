@@ -114,6 +114,13 @@ h=rep(h,"v.emg&&(performance.now()/250|0)%2?'#ffb0b0':SVCT[v.kind]","v.emg&&v.ki
 h=rep(h,"const lx=-s.W/2+3.4+i*3.2,lz=-s.D/2+4.4;","const PQ=SVPK[s.type],pk=SV[s.type].w*8===s.W?1:s.W/(SV[s.type].w*8);if(PQ&&i>=PQ[2])break;const lx=PQ?(PQ[0]+i*3.2)*pk:-s.W/2+3.4+i*3.2,lz=PQ?PQ[1]*pk:-s.D/2+4.4;")
 h=rep(h,"const PARKK={","const SVPK={dump:[-37,-20,7],recyc:[10,19,5],cem:[14,-31,5],crem:[-2,24,4],roadm:[-20,16.6,8],postsort:[-8,-22.6,9],hosp:[-40,-2,3]};const PARKK={")
 h=rep(h,"off=a.D/2-14,x=a.x","kA=Math.min(a.W/(SV.airport.w*8),a.D/(SV.airport.d*8)),off=a.D/2-34*kA,x=(g.scale.setScalar(.45+.55*kA),a.x)")
+h=rep(h,"b.ang,sc,sy,sc,lmet.has(b.id)","b.ang,sc,sy,FT.sz||sc,lmet.has(b.id)")
+h=rep(h,"[['','普通（现代）'],['eu','欧洲老城']]","[['','国内城市'],['us','欧美现代'],['eu','欧洲老城']]")
+h=rep(h,":'普通现代风格'))",":c.value==='us'?'欧美现代风格':'国内城市的样子'))")
+h=rep(h,"const A=[...city.svc.values()].filter(v=>v.type==='airport');","const A=[...city.svc.values()].filter(v=>v.type==='airport'||v.type==='arun'&&v.conn);")
+h=rep(h,"const t=((performance.now()/1000+i*13)%36)/36,","const rw=a.type==='arun';if(rw){const t=((performance.now()/1000+i*17)%40)/40,u=(t-.5)*1500;g.scale.setScalar(1);g.position.set(a.x-Math.sin(a.ang)*u,(a.y||0)+Math.max(2.4,Math.abs(u)*.12-12),a.z-Math.cos(a.ang)*u);g.rotation.y=a.ang+Math.PI;return}const t=((performance.now()/1000+i*13)%36)/36,")
+h=h.replace("shop:'去购物',","shop:'去购物',visit:'去办事',")
+h=rep(h,"const what=T.area?(()=>{const d=city.distOf(v);","const what=['aterm','arun','astand','aconc','acargo'].includes(v.type)&&(city.distOf(v)||{}).area!=='air'?(()=>{if(!v.conn)return'没连上：把航站楼放在路边，其他的贴着它';const A=(city.airs||[])[v.ag];return !A?'下个月结算':A.lvl?`机场 ${A.lvl} 级 · 停机坪 ${A.stand} 个 · 每月游客 ${fmt(A.visit)}${A.why?'（'+A.why+'）':''}`:A.why})():T.area?(()=>{const d=city.distOf(v);")
 # 行人：各靠右走，有快有慢；前面的人慢，旁边空着就侧身超过去，不从人身上穿过去
 h=rep(h,"function walkTick(dt,now){",open(O+'walk_in.js',encoding='utf-8').read()+"function walkTick(dt,now){")
 h=rep(h,"side:Math.random()<0.5?1:-1,v:1.2+Math.random()*0.6,","side:Math.random()<0.5?1:-1,lt:0,ln:0,cid:0,v:.95+Math.random()*1.15,")
@@ -123,7 +130,7 @@ h=rep(h,"o=w.bike?(T.w/2-0.9):g.lv>0&&T.ped?(T.w/4):(T.w/2+T.side*0.5)","o=w.bik
 h=rep(h,"spd:bike?4.5:1.3+Math.random()*0.4","spd:bike?3.6+Math.random()*2:1+Math.random()*1")
 h=rep(h,"WL2.push({x:q.x-q.tz*o,y:wy,","WL2.push({x:q.x-q.tz*o,y:g&&g.lv?wy:Math.max(wy,height(q.x-q.tz*o,q.z+q.tx*o)+.12),")
 # 行人：近处少数几个用真人，远了用小人，再远就不画
-h=rep(h,"if(lowQ||cam.dist>230){for(const k of pplUsed)","const NR0=cam.dist<95?14:cam.dist<150?7:0;if(lowQ||!NR0){for(const k of pplUsed)")
+h=rep(h,"if(lowQ||cam.dist>230){for(const k of pplUsed)","const NR0=(cam.dist<95?14:cam.dist<150?7:0)>>(fam==='svp'?1:0);if(lowQ||!NR0){for(const k of pplUsed)")
 h=rep(h,"const R=Math.max(60,cam.dist*1.1),rest=[],cnt={};let n=0;","const R=Math.max(45,cam.dist*.7),rest=[],cnt={},cx=camera.position.x,cz=camera.position.z;let n=0;L=L.slice().sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));")
 h=rep(h,"if(n<60&&M&&","if(n<NR0&&M&&")
 h=rep(h,"function drawPersons(fam,L,max){L=drawReal(fam,L);","function drawPersons(fam,L,max){if(cam.dist>420)L=[];else if(cam.dist>120){const q=cam.dist*1.25;L=L.filter(p=>Math.abs(p.x-cam.tx)<q&&Math.abs(p.z-cam.tz)<q).slice(0,cam.dist>260?90:160)}L=drawReal(fam,L);")
@@ -141,7 +148,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+''.join(open(O+f'des{i}_in.js',encoding='utf-8').read() for i in(1,2,3,4,5) if os.path.exists(O+f'des{i}_in.js'))+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+''.join(open(O+f'des{i}_in.js',encoding='utf-8').read() for i in(1,2,3,4,5) if os.path.exists(O+f'des{i}_in.js'))+open(O+'cn_in.js',encoding='utf-8').read()+open(O+'gate_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m
@@ -222,9 +229,9 @@ h=rep(h,"WHYF={","WHYF={mood:'学校、医院、公园、警察这些不够，�
 h=rep(h,"const GROWN={","const GROWN={mood:'大家住得不开心，没人想搬来：去“菜单 → 城市数据”看哪项最拖后腿',")
 # 楼的胖瘦：按等级定高度，底下不够宽就不许盖得太高；大地块放两三栋，剩下是院子
 h=rep(h,"function drawLots(){const DL=[]","""const HTM={rl:[9,9,10,11,12.5,14],rh:[18,18,28,42,56,72],c:[9,9,13,19],ch:[18,18,32,50],i:[11,11,15,20],o:[22,22,42,72]};
-const fitOf=(b,M)=>{const D=b.D-pkOf(b),fit=Math.min(b.W/M.w,D/M.d)*.94,H=((HTM[b.zn]||HTM.c)[b.lv]||12)*(.85+hash(b.id*4.7)*.3),sc=Math.max(fit*.55,Math.min(fit,H*1.3/M.h)),sy=Math.min(clamp(H/M.h,sc*.75,sc*1.4),3.4*M.w*sc/M.h,3.4*M.d*sc/M.h),nx=b.zn==='rl'?1:clamp(Math.floor(b.W*.97/(M.w*sc+2)),1,3);return{sc,sy,nx,gx:b.W/nx}};
+const fitOf=(b,M)=>{const D=b.D-pkOf(b);if(M.cn){/* 国内的楼按真尺寸做的：宽和深各自微调，高只差一点点 */const nx=b.W/M.w>1.75?2:1,sc=clamp(b.W*.95/nx/M.w,.45,1.22),sz=clamp(D*.96/M.d,.45,1.18),k=Math.min(sc,sz),sy=(k<.75?.6+k*.5:1)*(.95+hash(b.id*4.7)*.1);return{sc,sz,sy,nx,gx:b.W/nx}}const fit=Math.min(b.W/M.w,D/M.d)*.94,H=((HTM[b.zn]||HTM.c)[b.lv]||12)*(.85+hash(b.id*4.7)*.3),sc=Math.max(fit*.55,Math.min(fit,H*1.3/M.h)),sy=Math.min(clamp(H/M.h,sc*.75,sc*1.4),3.4*M.w*sc/M.h,3.4*M.d*sc/M.h),nx=b.zn==='rl'?1:clamp(Math.floor(b.W*.97/(M.w*sc+2)),1,3);return{sc,sy,nx,gx:b.W/nx}};
 function drawLots(){const DL=[]""")
-h=rep(h,"const M=KM[mn],PK=pkOf(b),bd=D-PK,sc=Math.min(W/M.w,bd/M.d)*0.94,dd=M.d*sc,ww=M.w*sc,back=D/2-(PK/2+dd/2),side=(W-ww)/2;","const M=KM[mn],PK=pkOf(b),bd=D-PK,FT=fitOf(b,M),sc=FT.sc,dd=M.d*sc,ww=M.w*sc*FT.nx,back=D/2-(PK/2+dd/2),side=(W-ww)/2;if((b.zn==='rh'||b.zn==='o')&&back>3.5){const m=Math.max(2,Math.round(W/8));for(let k=0;k<m;k++){const lx=-W/2+(k+.5)*W/m;add(b,r(k+3)<.6?'nat/tree_oak':'nat/plant_bushLarge',lx,D/2-1.8-r(k)*1.2,r(k+5)*6,r(k+3)<.6?4.6+r(k+1)*1.6:6)}if(W>=24)for(const q of[-1,1])add(b,'nat/plant_bush',q*(W/2-1.4),-D/2+1.3,0,6)}")
+h=rep(h,"const M=KM[mn],PK=pkOf(b),bd=D-PK,sc=Math.min(W/M.w,bd/M.d)*0.94,dd=M.d*sc,ww=M.w*sc,back=D/2-(PK/2+dd/2),side=(W-ww)/2;","const M=KM[mn],PK=pkOf(b),bd=D-PK,FT=fitOf(b,M),sc=FT.sc,dd=M.d*(FT.sz||sc),ww=M.w*sc*FT.nx,back=D/2-(PK/2+dd/2),side=(W-ww)/2;if((b.zn==='rh'||b.zn==='o')&&back>3.5){const m=Math.max(2,Math.round(W/8));for(let k=0;k<m;k++){const lx=-W/2+(k+.5)*W/m;add(b,r(k+3)<.6?'nat/tree_oak':'nat/plant_bushLarge',lx,D/2-1.8-r(k)*1.2,r(k+5)*6,r(k+3)<.6?4.6+r(k+1)*1.6:6)}if(W>=24)for(const q of[-1,1])add(b,'nat/plant_bush',q*(W/2-1.4),-D/2+1.3,0,6)}")
 h=rep(h,"已拥有 ${own} 块，人口允许 ${al} 块。","已拥有 ${own} 块，人口允许 ${al} 块。一座城最多 9 块，挑喜欢的地方买。")
 # 小轿车压低到真车的高度
 h=rep(h,"a+CAR_ROT,sc*0.78,sc*0.92,sc,c]","a+CAR_ROT,sc*0.72,sc*(/sedan|suv|hatch|taxi|police/.test(n)?0.7:0.88),sc*(/sedan|suv|hatch|taxi|police/.test(n)?0.97:1),c]")

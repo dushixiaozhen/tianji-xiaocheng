@@ -20,7 +20,7 @@ else if(mx-mn<.17&&l>.30&&l<.66){diffuseColor.rgb=vColor*(.62+l*.72);}
 #endif
 }`)};m.needsUpdate=true};
 const db=drawBuildings;drawBuildings=function(){for(const k of['com','sub','ind'])skin(k);return db()};
-window.__tint=b=>{const L=WALL[b.zn]||WALL.c;return'#'+jitC.set(L[(b.id*7+b.v*3)%L.length]).offsetHSL(0,(hash(b.id*1.7)-.4)*.16,(hash(b.id*2.3)-.6)*.1).getHexString()};
+const tCn=window.__tint;window.__tint=b=>{const M0=KM[modelFor(b)];if(M0&&M0.cn&&tCn)return tCn(b);const L=WALL[b.zn]||WALL.c;return'#'+jitC.set(L[(b.id*7+b.v*3)%L.length]).offsetHSL(0,(hash(b.id*1.7)-.4)*.16,(hash(b.id*2.3)-.6)*.1).getHexString()};
 /* 一部分楼用自己画的样式，和模型混着长，高低样子都拉开 */
-const mf=modelFor;modelFor=function(b){if(b.zn!=='rl'&&b.zn!=='i'&&(b.id*2654435761>>>0)%100<45&&!(ASSET&&ASSET.size&&growAsset(b)))return null;return mf(b)}}
+const mf=modelFor;modelFor=function(b){const m0=mf(b);if(m0&&KM[m0]&&KM[m0].cn)return m0;if(b.zn!=='rl'&&b.zn!=='i'&&(b.id*2654435761>>>0)%100<45&&!(ASSET&&ASSET.size&&growAsset(b)))return null;return mf(b)}}
 window.__scr=(x,z,h)=>{const v=new THREE.Vector3(x,h!=null?h:height(x,z)+.3,z).project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
