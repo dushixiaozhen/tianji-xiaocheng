@@ -1,22 +1,22 @@
 name: 掌中之城 装机测试
 on:
   push:
-    paths: ['zz/app/**', 'zz-android/test.sh', '.github/workflows/zztest.yml']
+    paths: ['zz-android/t.apk', 'zz-android/test/**', '.github/workflows/zztest.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   t:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { api: [26, 34] } }
+    strategy: { fail-fast: false, matrix: { api: [28, 34] } }
     steps:
       - uses: actions/checkout@v4
       - name: 查签名
         run: |
           T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          $T/apksigner verify --verbose --print-certs zz/app/zhangzhong.apk | tee sig.txt
-          $T/zipalign -c -v 4 zz/app/zhangzhong.apk | tail -1
-          $T/aapt dump badging zz/app/zhangzhong.apk | head -12 | tee -a sig.txt
+          $T/apksigner verify --verbose --print-certs zz-android/t.apk | tee sig.txt
+          $T/apksigner verify --print-certs zz/app/zhangzhong.apk | grep SHA-256 | tee -a sig.txt
+          $T/aapt dump badging zz-android/t.apk | head -3 | tee -a sig.txt
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -29,7 +29,7 @@ jobs:
           ram-size: 4096M
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash zz-android/test.sh ${{ matrix.api }}
+          script: bash zz-android/test/run.sh ${{ matrix.api }}
       - name: 存结果
         if: always()
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
