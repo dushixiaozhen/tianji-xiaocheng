@@ -97,10 +97,16 @@ html=html.replace('data-m="view">浏览','data-m="view">移动').replace('<butto
 html=html.replace('data-c="ic">立交</button>','data-c="ic">立交</button><button data-c="tk">轨道</button>');html='<div id="nr_pad"></div><div id="nr_tip" role="status"></div>'+html
 # ---------- 改老游戏 ----------
 h=rep(h,"const SK='tianji-v3'","const SK='tianji-nc1'")
-h=rep(h,'<script src="sim.js?v=12241330"></script>','<script src="nc/maps.js?v=@V"></script><script src="nc/sim.js?v=@V"></script><script src="nc/road.js?v=@V"></script><script src="nc/city.js?v=@V"></script><script src="nc/link.js?v=@V"></script><script src="nc/track.js?v=@V"></script><script src="nc/conf.js?v=@V"></script><script src="nc/zz.js?v=@V"></script>')
+h=rep(h,'<script src="sim.js?v=12241330"></script>','<script src="nc/maps.js?v=@V"></script><script src="nc/sim.js?v=@V"></script><script src="nc/road.js?v=@V"></script><script src="nc/city.js?v=@V"></script><script src="nc/link.js?v=@V"></script><script src="nc/track.js?v=@V"></script><script src="nc/conf.js?v=@V"></script><script src="nc/zz.js?v=@V"></script><script src="nc/gf.js?v=@V"></script>')
 h=rep(h,"let vy=0.22;const sg=net.segs.get(q.seg);if(sg&&sg.lv){","let vy=0.22;const sg=net.segs.get(q.seg);if(q.h!=null)vy=q.h+0.22;else if(sg&&sg.lv){")
 h=re.sub(r'<button class="big sec" id="tXin".*?</button>','',h,1)
 h=rep(h,"<style>\n/* 顶部信息","<style>"+css+"</style>\n<style>\n/* 顶部信息")
+h=rep(h,'<button class="big sec" id="radT">📻 换台：${RADIO[station]}</button>','<button class="big sec" id="radT">📻 换台：${RADIO[station]}</button>${window.__snd?[["volM","音乐","m"],["volA","环境声","a"],["volF","操作音","f"]].map(([i,n,k])=>`<button class="big sec" id="${i}">${n}：${__snd.name(k)}</button>`).join(""):""}')
+h=rep(h,"const rd=$('#radT');if(rd)","for(const[i,k]of[['volM','m'],['volA','a'],['volF','f']]){const b=$('#'+i);if(b)b.onclick=()=>{__snd.set(k,(__snd.V[k]+1)%4);openMenu('set')}}const rd=$('#radT');if(rd)")
+h=rep(h,"['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go']]","['musT','电台音乐',t=>/^关闭/.test(t)],['radT','换电台','go'],['volM','音乐大小','go'],['volA','环境声大小','go'],['volF','操作音大小','go']]")
+h=rep(h,"['sndT','声音',","['sndT','环境声和操作音',")
+h=rep(h,"${id==='radT'||id==='snapT'?","${/^vol|^radT|^snapT/.test(id)?")
+i=h.index("const HELP=`<ul>");i=h.index("</ul>",i);h=h[:i]+"<li><b>声音</b>：音乐是为这个游戏写的；乐器音色来自 FluidR3 GM 音色库（Frank Wen，CC BY 3.0）</li>"+h[i:]
 m=h.index("(function loop(now){now=now||performance.now();")
 hook=open(O+'track_in.js',encoding='utf-8').read()+ui+'''
 /* 老的画路只画原样保留的城际公路和轨道，其余交给新画法 */
@@ -112,7 +118,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m
