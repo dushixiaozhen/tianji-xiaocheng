@@ -31,9 +31,9 @@ rest=rep(rest,"else if(b.city){const k=Math.min(3,n)+(md&&!ow?.5:0);","else if(b
 rest=rest.replace("hist.pop()","(hist.pop(),undoStack.pop(),updUndo(),PAY=0)")
 rest=rep(rest,"`点一段路，把它改成${cls==='city'?CN[KM()]:NAME[n]}`","(cls==='hw'&&pair?`点一段普通路，改成双向${{2:'四',3:'六',4:'八'}[Math.max(2,n)]}车道高速`:`点一段路，把它改成${cls==='city'?CN[KM()]:NAME[n]}`)")
 
-rest=rep(rest,"tip(`${ow?'单行道 · ':''}${CN[KM()]} · ${Math.round(P.L)} 米","tip(`${P.hill?'直着太陡，自动绕弯上去 · ':''}${ow?'单行道 · ':''}${CN[KM()]} · ${Math.round(P.L)} 米")
+rest=rep(rest,"tip(`${ow?'单行道 · ':''}${CN[KM()]} · ${Math.round(P.L)} 米","tip(`${P.pan?'盘山 · ':P.hill?'直着太陡，自动绕弯上去 · ':''}${(d=>d>8&&!P.pan&&!P.dig&&!P.hop?`要挖填 ${Math.round(d)} 米，想顺着山修就点「盘山」 · `:'')(Math.max(0,...(P.T||[]).map(q=>NRL.wet(q.p)?0:Math.abs((q.h||0)-GD(q.p)))))}${ow?'单行道 · ':''}${CN[KM()]} · ${Math.round(P.L)} 米")
 rest=rep(rest,"${P.right?' · 右转也走这个出口':''}，好了点「修」","${P.right?' · 右转也走这个出口':P.noR?' · 地方不够，右转还走路口':''}。好了点「修」")
 
-rest=rep(rest,"plan=net.planCity({A:S,B:E,C:mode==='curve'?C:null,k:KM(),ow,mode,hop,dig});","{const o={A:S,B:E,C:mode==='curve'?C:null,k:KM(),ow,mode,hop,dig};plan=net.planCity(o);if(window.__wd&&!hop&&!dig&&mode!=='curve'&&plan.ok&&!plan.hill){const w=window.__wd.for===plan.L+'|'+S.x+'|'+E.x+'|'+E.z&&window.__wd.p;if(w)plan=w;else window.__wd=0}else window.__wd=0}")
-rest=rep(rest,"${P.hill?'直着太陡，自动绕弯上去 · ':''}","${P.hill?(window.__wd&&P.fw?'绕着山走 · ':'直着太陡，自动绕弯上去 · '):''}")
+rest=rep(rest,"plan=net.planCity({A:S,B:E,C:mode==='curve'?C:null,k:KM(),ow,mode,hop,dig});","{const o={A:S,B:E,C:mode==='curve'?C:null,k:KM(),ow,mode,hop,dig,...(pan&&mode==='line'&&!hop&&!dig?{pan:1}:{})};plan=net.planCity(o);if(window.__wd&&!hop&&!dig&&mode!=='curve'&&plan.ok&&!plan.hill){const w=window.__wd.for===plan.L+'|'+S.x+'|'+E.x+'|'+E.z&&window.__wd.p;if(w)plan=w;else window.__wd=0}else window.__wd=0}")
+rest=rep(rest,"P.hill?'直着太陡，自动绕弯上去 · ':''}","P.hill?(window.__wd&&P.fw?'绕着山走 · ':'直着太陡，自动绕弯上去 · '):''}")
 rest=rep(rest,"const drop=()=>{LB=null;","const drop=()=>{window.__wd=0;LB=null;")

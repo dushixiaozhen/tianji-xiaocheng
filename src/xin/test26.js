@@ -1,0 +1,9 @@
+// 从路中间升起来的高架
+const{sim,F,T,R,nbad}=require('./test9.js');const sn=(N,x,z)=>N.snapCity(()=>({x,z}),8)||F(x,z);
+const road=(N,a,b,k,o={})=>{const p=N.planCity({A:sn(N,...a),B:sn(N,...b),k,mode:'line',...o});if(!p.ok){T('修路 '+a+'→'+b+' '+p.reason,false);return}return N.commitCity(p)};
+const go=(name,k,L,n,cr,gnd)=>{const N=new R.Net();if(gnd){N.gnd=gnd;N.wsf=()=>null}const F0=F;{const E=gnd?200:40,p=N.planCity({A:{...F(-L/2-E,0),h:gnd?gnd({x:-L/2-E}):0},B:{...F(L/2+E,0),h:gnd?gnd({x:L/2+E}):0},k,mode:'line'});N.commitCity(p)};for(const x of cr)road(N,[x,-130],[x,130],1.5);const S0=N.save(),rs=()=>[...N.R.values()].reduce((s,r)=>s+r.L*r.k,0),lane0=rs();const A=sn(N,-L/2,0),B=sn(N,L/2,0),p=N.planVia({A,B,n});T(name+' 架起来',p.ok,(p.reason||'')+' 每边'+(p.q&&p.q.n)+'条 挪'+(p.moved||''));if(!p.ok)return;N.commitVia(p);const v=[...N.vias.values()][0];T(name+' 是中间的',!!v.mid);let w=0;for(const s of N.segs.values())for(const q of s.T)w=Math.max(w,Math.abs(q.p.z)+s.n*1.8);T(name+' 没有外扩',w<=k*3.6+.8,w.toFixed(1)+' 路半宽 '+(k*3.6).toFixed(1));
+ const M=new R.Net();M.load(N.save());T(name+' 存取',M.save()===N.save());sim(N,name,260,7);const g=[...N.segs.values()].find(s=>s.gp===v.id);N.delRoad(g.id);T(name+' 拆了还原',Math.abs(rs()-lane0)<8&&!N.vias.size&&![...N.J.values()].some(j=>j.mf),rs().toFixed(0)+'/'+lane0.toFixed(0)+' 段'+N.R.size);return N};
+go('四车道',2,420,1,[0]);go('四车道带隔离带',2.5,420,1,[-60,60]);go('六车道架两条',3,460,2,[0]);go('六车道带隔离带',3.5,460,1,[0]);go('短的',2,150,1,[]);go('更短',2,125,1,[]);go('坡地',2,420,1,[0],p=>6+p.x*.04);
+go('很短很陡',2,104,1,[]);
+{const N=new R.Net();road(N,[-300,0],[0,0],2);road(N,[0,0],[240,150],2);road(N,[240,150],[520,150],2);const p=N.planVia({A:sn(N,-240,0),B:sn(N,470,150),n:1});T('拐弯的路',p.ok,p.reason||'');if(p.ok){N.commitVia(p);sim(N,'拐弯的路',240,7)}}
+console.log(nbad()?'有'+nbad()+'项不过':'全部通过');

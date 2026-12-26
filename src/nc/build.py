@@ -73,7 +73,7 @@ $('#undo').onclick=()=>{if(S||E){drop();return}undo();bind();drop()};$('#bye').o
 function bind(){const X=city.net.X;if(net!==X){net=X;gK='-';S=E=C=null;VS=null;plan=null}if(city.traffic){city.traffic.eng&&city.traffic.eng();tr=city.traffic.hw;ct=city.traffic.ct}return net}
 function open(){bind();act=true;document.body.classList.add('nr');mode='line';cls='city';n=2;btn();drop()}
 function close(){if(!act)return;document.body.classList.remove('nr-e');act=false;document.body.classList.remove('nr');VS=null;S=E=C=null;plan=null;clr(ghost);gapUI()}
-return{guard:(P,k)=>{const o=n;n=k;try{return guard(P)}finally{n=o}},open,close,bind,draw:drawRoad,frame(){if(!net||net!==city.net.X)return;if(tunG)tunG.visible=act;if(act){const b=$('#dg'),v=E&&cls!=='tk'&&['line','curve','free'].includes(mode)?'':'none',t=dig?'改走地面':'走地下';if(b.style.display!==v)b.style.display=v;if(b.textContent!==t)b.textContent=t}ct=city.traffic&&city.traffic.ct||ct;if(ct)try{lampsUpd()}catch(e){}if(act)gapUI()},get on(){return act},get st(){return{S,E,plan,mode,cls,n,kd:TKU.kd,ow,md,pair,snap:snapOn,hv:H0,sel:!!(LB||VS)}},laneEd,laneGo,laneAt,wind(v){if(!v)window.__wd=0;else window.__wd=v;upd()},tryW(mx){if(!S||!E||!plan||!plan.city||!plan.ok||plan.hill||mode==='curve')return null;const o={A:S,B:E,C:null,k:n+(md&&!ow?.5:0),ow,mode},p=net.planHill(o,mx);return p&&{p,for:plan.L+'|'+S.x+'|'+E.x+'|'+E.z}},setPair(v){pair=v;if(S&&S.kind==='pair')S=E=C=null;btn();upd()},setMd(v){md=v;btn();upd()},setOw(v){ow=v;btn();upd()},setKd(v){TKU.kd=v;S=E=C=null;btn();upd()},scr,pt,cm,setCam,get net(){return net}}})();window.__nr=NR;
+return{guard:(P,k)=>{const o=n;n=k;try{return guard(P)}finally{n=o}},open,close,bind,draw:drawRoad,frame(){if(!net||net!==city.net.X)return;if(tunG)tunG.visible=act;if(act){const b=$('#dg'),v=E&&cls!=='tk'&&['line','curve','free'].includes(mode)?'':'none',t=dig?'改走地面':'走地下';if(b.style.display!==v)b.style.display=v;if(b.textContent!==t)b.textContent=t}ct=city.traffic&&city.traffic.ct||ct;if(ct)try{lampsUpd()}catch(e){}if(act)gapUI()},get on(){return act},get st(){return{S,E,plan,mode,cls,n,kd:TKU.kd,ow,md,pan,pair,snap:snapOn,hv:H0,sel:!!(LB||VS)}},laneEd,laneGo,laneAt,wind(v){if(!v)window.__wd=0;else window.__wd=v;upd()},tryW(mx){if(!S||!E||!plan||!plan.city||!plan.ok||plan.hill||mode==='curve')return null;const o={A:S,B:E,C:null,k:n+(md&&!ow?.5:0),ow,mode},p=net.planHill(o,mx);return p&&{p,for:plan.L+'|'+S.x+'|'+E.x+'|'+E.z}},setPair(v){pair=v;if(S&&S.kind==='pair')S=E=C=null;btn();upd()},setMd(v){md=v;btn();upd()},setPan(v){pan=v;btn();upd()},setOw(v){ow=v;btn();upd()},setKd(v){TKU.kd=v;S=E=C=null;btn();upd()},scr,pt,cm,setCam,get net(){return net}}})();window.__nr=NR;
 '''
 # 路口灯：路面上没有车流时
 exec(open(O+'build_nr.py',encoding='utf-8').read())
@@ -83,7 +83,7 @@ css=x[x.index('.bar{'):x.index('</style>')]
 css=css.replace('body{','body.zz{')
 css=re.sub(r'#(bot|top|side|hv|act|hop|tip|gaps)\b',r'#nr_\1',css)
 css='\n'.join(l if l.startswith('@') or 'nr_' in l else l.replace('.bar','.nrb') for l in css.split('\n'))
-css='''@media(max-width:830px){#nc_rb button{padding:0 6px!important;font-size:13px!important}#nc_rb{gap:4px!important}#nc_rb .sg span{font-size:12.5px!important;padding:0 2px!important}}
+css='''@media(max-width:920px){#nc_rb button{padding:0 6px!important;font-size:13px!important}#nc_rb{gap:4px!important}#nc_rb .sg span{font-size:12.5px!important;padding:0 2px!important}}
 .nrb{position:fixed;display:none;gap:6px;background:rgba(28,33,39,.92);padding:6px;border-radius:14px;z-index:30}
 .nrb button,#nr_gaps button{font:600 14px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;background:rgba(255,255,255,.1);border:0;border-radius:10px;min-height:42px;padding:0 9px;white-space:nowrap}.nrb button{flex:none}.nrb button.on{background:#f2b632;color:#22262b}
 #nr_pad{position:fixed;inset:0;z-index:5;display:none;touch-action:none}body.nr #nr_pad{display:block}
@@ -128,7 +128,7 @@ rh("sun.color.setHSL(0.09,0.62,0.6+0.29*day)","sun.color.setHSL(0.1,0.62-0.3*day
 rh("cam.tilt=clamp(cam.tilt,-0.62,0.4)","cam.tilt=clamp(cam.tilt,window.__or?-1.4:-0.62,window.__or?1.1:0.4)")
 rh("let dayOn=true,clock=60;","let dayOn=true,clock=88;")
 rh("const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(T.tree","const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(NRL.wet({x,z}))continue;if(T.tree")
-rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*0.55;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")
+rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*0.55;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P)&&!(g.nr&&g.nr[0]==='R'&&(q=>q&&q.k<Math.floor(q.kw))(net.X&&net.X.R.get(+g.nr.slice(1)))))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")
 rh("lmet.has(b.id)?heat(lmet.get(b.id)):'#ffffff');bTop","lmet.has(b.id)?heat(lmet.get(b.id)):window.__tint?__tint(b):'#ffffff');bTop")
 # 拆一截：没拆成就直说，别说拆了
 rh("pushUndo();net.cutPart(g.id,h.cut.a,h.cut.b);delDirty=1;","if(g.nr&&g.nr[0]!=='R'){cutA=null;toast(g.nr[0]==='T'?'轨道和小路不能拆一截：用「点选」整段拆':'高速和匝道不能拆一截：用「点选」整段拆',true);return}pushUndo();if(!net.cutPart(g.id,h.cut.a,h.cut.b)){undoStack.pop();updUndo();cutA=null;toast('这一截没拆成，路没有动',true);return}delDirty=1;")
