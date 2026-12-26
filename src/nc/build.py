@@ -112,7 +112,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m
@@ -183,6 +183,13 @@ for a in ("if(!online||!acct){toast(online?'先在“联机”里登录':'工坊
     h=rep(h,a,"closeM();__zz.up('asset',+b.dataset.aup)" if 'aup' in a else "closeM();__zz.up('map',+b.dataset.mu)")
 for x,y in [('跟天际线一样改地图', '改地图'), ('跟天际线一样自己拼建筑', '自己拼建筑'), ('（跟天际线的无限制修路模组一样，修出来', '（修出来'), ('直接修好（跟天际线一样）', '直接修好'), ('跟天际线2一样，默认全开', '默认全开'), ('把存档发给 Claude', '把存档发出去'), ('选 Claude（或者微信）把', '选微信或者别的，把'), ('到 Claude 的聊天框里长按', '到聊天框里长按'), ('然后粘贴给 Claude', '然后粘贴出去'), ('出错了（请截图发给 Claude）', '出错了，请截个图告诉我们')]:
     h=h.replace(x,y)
+# 大家互相影响：城市数据页、楼、设施的面板
+h=rep(h,"改名</button></div>`+chartsHTML()+","改名</button></div>`+__nc.moodHTML()+chartsHTML()+")
+h=rep(h,"""<p><span>地价</span><b>${city.landValue(b)}</b></p>""","${__nc.moodB(b)}<p><span>地价</span><b>${city.landValue(b)}</b></p>")
+h=rep(h,"""<p><span>现在</span><b>${what||T.d2}</b></p>""","<p><span>现在</span><b>${what||T.d2}</b></p>${__nc.moodS(v)}")
+h=rep(h,"const WHYN={","const WHYN={mood:'住得不开心',")
+h=rep(h,"WHYF={","WHYF={mood:'学校、医院、公园、警察这些不够，或者污染、堵车、税高：看“菜单 → 城市数据”哪项最拖后腿',")
+h=rep(h,"const GROWN={","const GROWN={mood:'大家住得不开心，没人想搬来：去“菜单 → 城市数据”看哪项最拖后腿',")
 # 楼有变化时隔一会儿再一起重画，不每天都重画全城；自动存档跟月底盘点错开
 h=rep(h,"if(ch)drawBuildings();else drawMarks();if(city.day%30===0)save();","if(ch)window.__bd=1;if(window.__bd&&(city.bld.size<150||now-(window.__bt||0)>1500)){window.__bd=0;window.__bt=now;drawBuildings()}else drawMarks();if(city.day%30===15)save();")
 h=h.replace('天际小城','掌中之城').replace('@V',VER).replace('@N',open(O+'vnum').read().strip());open(O+'ver.txt','w').write(VER)
