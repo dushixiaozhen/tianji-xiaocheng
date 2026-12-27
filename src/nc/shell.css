@@ -326,3 +326,8 @@ body.nr.nr-e #nr_tip:not(.bad){left:var(--sx,326px)!important;transform:none!imp
 @media (orientation:landscape){html body.ui2 #modal.u2menu #mbox{width:min(690px,94%)!important;max-height:400px!important}}
 @media (orientation:portrait){#modal.u2menu .u2nav,#modal.u2menu .u2body{zoom:.92}}
 #zz .zzb.wd>.zh{zoom:.86;padding:9px 0 7px}#zz .zzb.wd>:not(.zh){zoom:.78}#zz .zw{gap:9px}#zz .cd .ti{aspect-ratio:2/1}@media (orientation:portrait){#zz .zzb.wd>:not(.zh){zoom:.85}}
+
+/* 复刻家乡 */
+#nc_nm{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#nc_nm span{position:absolute;left:0;top:0;white-space:nowrap;color:#fff;font:600 12px var(--nf);text-shadow:0 0 3px #000,0 1px 4px rgba(0,0,0,.9)}#nc_nm .a{font-size:15px;letter-spacing:.06em}
+#nc_tb.wide{max-width:min(720px,calc(100vw - 20px))}#nc_tb .bks{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;max-width:100%;justify-content:flex-start;flex-wrap:nowrap}#nc_tb .bks button{flex:none;height:36px;padding:0 10px;font-size:13px}
+#pk_h{display:none;gap:6px;align-items:center;flex-wrap:wrap}#pk_h.on{display:flex}#pk_h button{height:38px;padding:0 13px;border-radius:10px;border:0;background:var(--fl);color:var(--ld);font:600 14px var(--nf)}#pk_h button.on{background:var(--na);color:#fff}

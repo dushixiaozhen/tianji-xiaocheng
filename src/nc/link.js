@@ -42,11 +42,12 @@ function sync(net){const X=net.X;if(!X)return;release(net);const N=new Map(),S=n
  const kn=n=>{if(n.j&&X.J.has(n.j))return nd('J'+n.j,X.J.get(n.j),X.J.get(n.j).h);if(n.m&&X.R.has(n.m.r)){const q=N.get('M'+n.id);return q&&q.same||'M'+n.id}const k='N'+n.id;if(!N.has(k)){const A=[...X.ins(n.id).map(s=>[s,s.sb]),...X.outs(n.id).map(s=>[s,s.sa])].sort((p,q)=>q[0].n-p[0].n)[0];nd(k,X.endPos(n,A[1],A[0].n),n.h)}return k};
  for(const s of X.segs.values())lay(s,'S'+s.id,kn(X.nodes.get(s.a)),kn(X.nodes.get(s.b)),HT[s.n]||'hwy',[]);
  for(const[k,q]of[...N])if(q.same)N.delete(k);
- /* 只改有变化的，路的编号尽量不变 */
- for(const[k,id]of[...net.sk]){const s=S.get(k),g=net.segs.get(id);if(!s||!g||g.type!==s.type||net.nk.get(s.ka)!==g.a||net.nk.get(s.kb)!==g.b||Math.hypot(g.cx-s.c.x,g.cz-s.c.z)>.05||(N.get(s.ka)&&Math.hypot(N.get(s.ka).x-(net.nodes.get(g.a)||{}).x,N.get(s.ka).z-(net.nodes.get(g.a)||{}).z)>.05)||(N.get(s.kb)&&Math.hypot(N.get(s.kb).x-(net.nodes.get(g.b)||{}).x,N.get(s.kb).z-(net.nodes.get(g.b)||{}).z)>.05)){if(g)net.removeSeg(id,true);net.sk.delete(k)}}
+ /* 只改有变化的，路的编号尽量不变。玩家起的路名跟着路走 */
+ const CN=[];
+ for(const[k,id]of[...net.sk]){const s=S.get(k),g=net.segs.get(id);if(!s||!g||g.type!==s.type||net.nk.get(s.ka)!==g.a||net.nk.get(s.kb)!==g.b||Math.hypot(g.cx-s.c.x,g.cz-s.c.z)>.05||(N.get(s.ka)&&Math.hypot(N.get(s.ka).x-(net.nodes.get(g.a)||{}).x,N.get(s.ka).z-(net.nodes.get(g.a)||{}).z)>.05)||(N.get(s.kb)&&Math.hypot(N.get(s.kb).x-(net.nodes.get(g.b)||{}).x,N.get(s.kb).z-(net.nodes.get(g.b)||{}).z)>.05)){if(g){if(g.cn)CN.push([g.cn,g.poly])}if(g)net.removeSeg(id,true);net.sk.delete(k)}}
  for(const[k,id]of[...net.nk])if(!N.has(k)){const n=net.nodes.get(id);if(n&&!n.segs.size)net.nodes.delete(id);net.nk.delete(k)}
  for(const[k,q]of N){let id=net.nk.get(k),n=id&&net.nodes.get(id);if(!n){id=net.addNode(q.x,q.z);n=net.nodes.get(id);net.nk.set(k,id)}n.x=q.x;n.z=q.z;if(Math.abs(q.h)>.3)n.h=q.h;else delete n.h;n.nr=1;const o=k[0]==='J'&&M.get(+k.slice(1));n.light=0;n.lamp=o&&o.light?1:0}
- for(const[k,s]of S){let g=net.segs.get(net.sk.get(k));if(!g){g=net.addSeg(net.nk.get(s.ka),net.nk.get(s.kb),s.c,s.type,false,s.lv);net.sk.set(k,g.id)}g.lv=s.lv;g.nr=s.x;g.x0=s.x0;g.x1=s.x1;g.lkd=s.lk?1:0;const mid=g.poly[g.poly.length>>1];g.locked=s.lk&&(Math.abs(mid.x)>2500||Math.abs(mid.z)>2500)}
+ for(const[k,s]of S){let g=net.segs.get(net.sk.get(k));if(!g){g=net.addSeg(net.nk.get(s.ka),net.nk.get(s.kb),s.c,s.type,false,s.lv);net.sk.set(k,g.id);if(CN.length){const m=g.poly[g.poly.length>>1],h=CN.find(q=>distPoly(m,q[1]).d<7);if(h)g.cn=h[0]}}g.lv=s.lv;g.nr=s.x;g.x0=s.x0;g.x1=s.x1;g.lkd=s.lk?1:0;const mid=g.poly[g.poly.length>>1];g.locked=s.lk&&(Math.abs(mid.x)>2500||Math.abs(mid.z)>2500)}
  net.sver=(net.sver||0)+1;net.xs=new Map();for(const g of net.segs.values())if(g.nr)(net.xs.get(g.nr)||net.xs.set(g.nr,[]).get(g.nr)).push(g);for(const a of net.xs.values())a.sort((p,q)=>p.x0-q.x0)}
 /* 老游戏自己改路形的那些「自动修理」全部关掉 */
 const NP=Net.prototype;for(const k of['fixShort','tidy','freeIntercity']){const o=NP[k];NP[k]=function(...a){return this.X?0:o.apply(this,a)}}
