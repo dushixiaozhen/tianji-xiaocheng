@@ -17,6 +17,7 @@ vec4 mvPosition=viewMatrix*vec4(twp,1.);gl_Position=projectionMatrix*mvPosition;
    for(let i=0;i<8;i++){const w=AS[k][i]/2,c=i%4,r=i>>2,e=3/2048,u0=c/4+e,u1=(c+1)/4-e,v1=1-r/2-3/1024,v0=1-(r+1)/2+2/1024,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-w,0,0,w,0,0,w,1,0,-w,1,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([u0,v0,u1,v0,u1,v1,u0,v1],2));g.setAttribute('uvF',new THREE.Float32BufferAttribute([u1,v0,u0,v0,u0,v1,u1,v1],2));g.setIndex([0,1,2,0,2,3]);g.boundingBox=new THREE.Box3(new THREE.Vector3(-w,0,-w),new THREE.Vector3(w,1,w));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),.5+w);KM['nat2/p_'+SH[k]+i]={geo:g,mat:m,h:1,w:w*2,d:w*2,pic:k}}
    ST[k]=2;if(k==='green')window.__pt=1;fresh()},undefined,()=>{ST[k]=3;fresh()})};
  const K1={g:'green',f:'flower',a:'fall',p:'pine'},get=n=>{const k=K1[n[0]];if(!ST[k])load(k);return ST[k]===2?'nat2/p_'+n:null};
+ NC.treeGet=get;
  /* 四季：[春,夏,秋,冬]，同一棵树一年四季位置不变，只换样子；松柏、香樟四季常绿 */
  const WILD=[['g0','g0','a1','a6'],['g1','g1','a4','a6'],['g2','g2','a0','a7'],['g3','g3','g3','g3'],['g4','g4','a2','a7'],['g6','g6','a0','a3'],['g7','g7','a5','a7'],['g5','g6','a4','a6'],['g0','g0','a0','a7'],['g1','g1','a4','a6']],
  TOWN=[['f0','g7','a0','a6'],['f0','g0','a1','a6'],['g2','g2','a0','a7'],['f1','g6','a1','a6'],['f2','f2','f2','f2'],['g3','f4','a1','a7'],['f7','f7','f7','f7'],['f6','g6','a2','a6'],['g3','g3','g3','g3'],['f5','f5','f5','a6']],

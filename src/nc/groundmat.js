@@ -6,7 +6,7 @@ varying vec3 vGw;varying float vGn;uniform vec2 g_o,g_c;uniform float g_a,g_r,g_
 float gln(vec2 p,float s,float k){vec2 q=p/s,f=abs(fract(q-.5)-.5)*s,d=fwidth(p);vec2 l=1.-smoothstep(d*k*.5,d*(k*.5+1.),f);return max(l.x,l.y);}`).replace('#include <color_fragment>',`#include <color_fragment>
 if(g_d>.5){/* 真实地面：草、野花、沙土或雪、岩石。只取图片的纹理，颜色还跟着地图走 */
 vec3 c=vColor;c.g-=max(0.,c.g-c.r-.22)*.75;vec2 p=vGw.xz;float gw=smoothstep(-.03,.05,c.g-c.r);
-vec3 a=texture2D(g_tG,p/17.).rgb/vec3(.467,.659,.13),b=texture2D(g_tG,vec2(p.y,-p.x)/61.+.37).rgb/vec3(.467,.659,.13);a=mix(a,b,.42);a=mix(vec3(dot(a,vec3(.33))),a,.5);
+vec3 a=texture2D(g_tG,p/17.).rgb/vec3(.467,.659,.13),b=texture2D(g_tG,vec2(p.y,-p.x)/61.+.37).rgb/vec3(.467,.659,.13);a=mix(a,b,.42);a=mix(vec3(dot(a,vec3(.33))),a,.5);/* 凑近了再加一层细草 */{float fw=max(fwidth(p.x),fwidth(p.y)),nk=1.-smoothstep(.02,.075,fw);if(nk>0.){vec3 e=texture2D(g_tG,vec2(p.x*.83+p.y*.55,p.y*.83-p.x*.55)/5.3).rgb;a*=mix(1.,dot(e,vec3(.33))/.419,.62*nk);}}
 float n1=sin(p.x*.031+sin(p.y*.023)*1.7)+sin(p.y*.037+sin(p.x*.019)*2.1)+.5*sin((p.x+p.y)*.09),fm=smoothstep(.75,1.35,n1)*g_fl*gw;
 vec4 f=texture2D(g_tF,p/15.);vec3 fr=f.rgb/vec3(.467,.634,.14);float fk=smoothstep(.02,.16,f.b-.16+max(0.,f.r-f.g)*.8);/* 花瓣用本来的颜色 */
 vec3 s=texture2D(g_tS,p/19.).rgb/g_mS;s=mix(vec3(1.),s,1.15);
