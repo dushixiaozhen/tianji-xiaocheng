@@ -28,8 +28,8 @@ treeLOD=function(force){const now=performance.now();if(!force&&now-lodT<350)retu
   if(t.k){coneT.setMatrixAt(b,m4);coneT.setColorAt(b++,col.setHSL(0.3+hash(i*2)*0.04,0.35,0.26+hash(i*3)*0.08))}else{ballT.setMatrixAt(c,m4);ballT.setColorAt(c++,col.setHSL(0.24+hash(i*2)*0.06,0.38,0.32+hash(i*3)*0.1))}}
  groundCover(TLm,cx,cz);kmBatch('tree',TLm);doneI(trunk,a);doneI(coneT,b);doneI(ballT,c);lodAt={x:cx,z:cz,d:cam.dist,R}};
 /* 哪些树让开：直接查占地表，不用每棵树去量每条路 */
-updateTrees=function(){treeVis=[];if(!ROCKS)genRocks();buildOcc();const T=[];for(const r of ROCKS){const e=Math.min(12,r.s*.8);if(occAt(r.x,r.z)||occAt(r.x+e,r.z)||occAt(r.x-e,r.z)||occAt(r.x,r.z+e)||occAt(r.x,r.z-e))continue;if(SIM.GEN)r.y=height(r.x,r.z)-.1;if(km(r.n))T.push([r.n,r.x,r.y,r.z,r.a,r.s,r.s*(0.8+hash(r.a)*0.5),r.s])}
- const wet=SIM.GEN&&SIM.WAT.on;for(let i=0;i<treePts.length;i++){const t=treePts[i];if(occAt(t.x,t.z))continue;if(SIM.GEN){t.y=height(t.x,t.z)-.3;if(wet&&SIM.WAT.depth(t.x,t.z)>.6)continue}treeVis.push(i)}rockL=T;treeLOD(true)};
+updateTrees=function(){treeVis=[];/* 自己画过山河的平地图，树也跟着地面走 */const hg=SIM.GEN||city&&(city.hm||city.wtr);if(!ROCKS)genRocks();buildOcc();const T=[];for(const r of ROCKS){const e=Math.min(12,r.s*.8);if(occAt(r.x,r.z)||occAt(r.x+e,r.z)||occAt(r.x-e,r.z)||occAt(r.x,r.z+e)||occAt(r.x,r.z-e))continue;if(hg)r.y=height(r.x,r.z)-.1;if(km(r.n))T.push([r.n,r.x,r.y,r.z,r.a,r.s,r.s*(0.8+hash(r.a)*0.5),r.s])}
+ const wet=hg&&SIM.WAT.on;for(let i=0;i<treePts.length;i++){const t=treePts[i];if(occAt(t.x,t.z))continue;if(hg){t.y=height(t.x,t.z)-(SIM.GEN?.3:.1);if(wet&&SIM.WAT.depth(t.x,t.z)>.6||!SIM.GEN&&t.y<-1)continue}treeVis.push(i)}rockL=T;treeLOD(true)};
 /* ---- 画质：自动的先降清晰度，还卡再关影子 ---- */
 const dpr=Math.min(devicePixelRatio||1,2),LV=[{r:2,sh:2048,d:520,t:700},{r:2,sh:2048,d:420,t:420},{r:1.8,sh:1024,d:340,t:260},{r:1.6,sh:1024,d:280,t:160},{r:1.4,sh:1024,d:230,t:90},{r:1.15,sh:0,d:200,t:50}];let QL={trees:700},lvl=0,qm='auto',fpsOn=false,cur=60,acc=0,n=0,good=0,bad=9,hold=0,l0=0;
 try{qm=localStorage.getItem('tianji-nc-qm')||'auto';lvl=clamp(+(localStorage.getItem('tianji-nc-ql2')||0),0,5);fpsOn=localStorage.getItem('tianji-nc-fps')==='1'}catch(e){}

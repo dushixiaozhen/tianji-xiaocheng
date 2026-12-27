@@ -70,7 +70,7 @@ rh("city=City.load(JSON.parse(s));net=city.net;afterChange(true);updUndo();toast
 rh("['园区和渔业',st.iArea]]","['园区和渔业',st.iArea],['卖电',st.iPow||0]]")
 rh("['贷款还款',st.eLoan]]","['贷款还款',st.eLoan],['买电',st.ePow||0]]")
 rh("`<table style=\"width:100%;font-size:13px;margin-top:10px;border-collapse:collapse\">${[['住宅税'","window.__nc.epw()+`<table style=\"width:100%;font-size:13px;margin-top:10px;border-collapse:collapse\">${[['住宅税'")
-rh("for(let i=0;i<treePts.length;i++){const t=treePts[i];let hide=false;","for(let i=0;i<treePts.length;i++){const t=treePts[i];let hide=false;if(SIM.GEN){t.y=height(t.x,t.z)-.3;if(SIM.WAT.on&&SIM.WAT.depth(t.x,t.z)>.6)continue}")
+rh("for(let i=0;i<treePts.length;i++){const t=treePts[i];let hide=false;","for(let i=0;i<treePts.length;i++){const t=treePts[i];let hide=false;if(SIM.GEN||city&&(city.hm||city.wtr)){t.y=height(t.x,t.z)-.3;if(SIM.WAT.on&&SIM.WAT.depth(t.x,t.z)>.6||!SIM.GEN&&t.y<-1)continue}")
 
 rh("Object.entries(SIM.MAPS).map(([k,m])=>","Object.entries(SIM.MAPS).filter(([,m])=>!m.gen).map(([k,m])=>",h.count("Object.entries(SIM.MAPS).map(([k,m])=>"))
 rh("在路边建风力发电机或电厂","在路边建风力发电机或电厂，或者去「预算」打开「不够就买」",h.count("在路边建风力发电机或电厂"))
