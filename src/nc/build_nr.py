@@ -37,3 +37,4 @@ rest=rep(rest,"${P.right?' · 右转也走这个出口':''}，好了点「修」
 rest=rep(rest,"plan=net.planCity({A:S,B:E,C:mode==='curve'?C:null,k:KM(),ow,mode,hop,dig});","{const o={A:S,B:E,C:mode==='curve'?C:null,k:KM(),ow,mode,hop,dig,...(pan&&mode==='line'&&!hop&&!dig?{pan:1}:{})};plan=net.planCity(o);if(window.__wd&&!hop&&!dig&&mode!=='curve'&&plan.ok&&!plan.hill){const w=window.__wd.for===plan.L+'|'+S.x+'|'+E.x+'|'+E.z&&window.__wd.p;if(w)plan=w;else window.__wd=0}else window.__wd=0}")
 rest=rep(rest,"P.hill?'直着太陡，自动绕弯上去 · ':''}","P.hill?(window.__wd&&P.fw?'绕着山走 · ':'直着太陡，自动绕弯上去 · '):''}")
 rest=rep(rest,"const drop=()=>{LB=null;","const drop=()=>{window.__wd=0;LB=null;")
+rest=rep(rest,"const GH=()=>G0(cam.tx,cam.tz);","const GH=()=>G0(cam.tx,cam.tz);cv.addEventListener('pointerdown',()=>{window.__acd=1},true);for(const t of['pointerup','pointercancel'])cv.addEventListener(t,()=>setTimeout(()=>{window.__acd=0;if(plan&&(plan.ac||S&&E&&cls!=='city'&&cls!=='tk'&&plan.ac!=null))upd()},0));")

@@ -316,3 +316,7 @@ body:not(.nc-t):not(.nc-o).nc-free::after{content:'不受限制';position:fixed;
 #nc_tb.on{width:max-content}#zz .zk button{flex:none;padding:0 12px}#zz .zq{flex-wrap:nowrap}#zz .zq input{flex:1 1 130px;min-width:90px;width:130px}#zz .zk{flex:0 1 auto;min-width:0;scrollbar-width:none}#zz .zq>button{flex:none}
 @media (orientation:portrait){#nc_tb.on{width:calc(100vw - 16px)}#zz .zq{flex-wrap:wrap}#zz .zk{flex:1 1 100%}}
 #zz .zs button{flex:none}@media (orientation:portrait){#zz .zw{grid-template-columns:1fr 1fr!important}#zz .zh .zs button{padding:0 10px;font-size:15px}}
+
+/* 能修的时候：说明只有一行小字，放在最上面，不压着路 */
+body.nr.nr-e #nr_tip:not(.bad){left:var(--sx,326px)!important;transform:none!important;bottom:auto!important;top:calc(var(--st) + 6px)!important;font-size:13px!important;padding:7px 12px!important;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - var(--sx,326px) - 176px - var(--sr))!important}
+@media (orientation:portrait){body.nr.nr-e #nr_tip:not(.bad){left:8px!important;top:calc(var(--st) + 52px)!important;max-width:calc(100vw - 16px)!important}}
