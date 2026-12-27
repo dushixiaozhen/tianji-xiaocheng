@@ -62,7 +62,7 @@ const NW=()=>city.net;
 function updCity(A){""")
 rest=rep(rest,"function tip(t,b){const e=$('#tip');e.textContent=t;","function tip(t,b){const e=$('#tip');if(!b&&plan&&plan.ok&&/好了点「修」/.test(t))t=t.replace(/[。，]?\\s*(可以再拖圆圈微调，)?好了点「修」/,'').replace(/ · 弯道半径 \\d+ 米/,'').replace(/ · [起终]点占[^·，。]*/g,'')+(plan.cost?` · ¥${plan.cost.toLocaleString()}`:'');e.textContent=t;")
 rest=rep(rest,"$('#mgT').style.display=cyE?'':'none';","$('#mgT').style.display=cyE&&!plan.ac?'':'none';")
-rest=rep(rest,"if(!P.ok)tip(P.reason,true);else{const a=where(","if(!P.ok)tip(P.reason,true);else if(P.ac)tip(`${P.up?'下高速':'上高速'} · 从高速上面跨过去 · ${Math.round(P.L)} 米。好了点「修」`);else{const a=where(")
+rest=rep(rest,"if(!P.ok)tip(P.reason,true);else{const a=where(","if(!P.ok)tip(P.reason,true);else if(P.ac)tip(`${P.up?'下高速':'上高速'} · ${P.nr?'对着车道顺着'+(P.up?'并进来':'开出去'):'从高速上面跨过去'} · ${Math.round(P.L)} 米。好了点「修」`);else{const a=where(")
 rest=rep(rest,"$('#ok').onclick=()=>{if(!plan||!plan.ok)return;","$('#ok').onclick=()=>{if(!plan||!plan.ok)return;const fee=plan.cost||0;PAY=fee;")
 rest=rep(rest,"const push=()=>{hist.push(net.save());if(hist.length>60)hist.shift()},done=()=>{drawRoad();save();$('#undo').disabled=!hist.length};","let PAY=0;const push=()=>pushUndo(1),done=()=>{city.money-=PAY;PAY=0;NRL.level(city.net,city);NRL.sync(city.net);bind();afterChange(false,true)};")
 rest=rest.replace("const b0=net.save()","const b0=(pushUndo(1),net.save())").replace("b0=net.save(),id=VS","b0=(pushUndo(1),net.save()),id=VS").replace("net.load(b0);","net.load(b0);undoStack.pop();PAY=0;")
