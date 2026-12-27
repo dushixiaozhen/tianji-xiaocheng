@@ -148,7 +148,7 @@ const st=setTool;setTool=function(t){if(t==='road'&&!visiting){st('view');docume
 '''
 h=rep(h,"sp.visible=!!it&&tool!=='zone'","sp.visible=!!it&&!window.__ncT&&tool!=='zone'")
 m=h.index("(function loop(now)") if False else m+len("!window.__ncT&&")*(h.index("!window.__ncT&&")<m)
-hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+''.join(open(O+f'des{i}_in.js',encoding='utf-8').read() for i in(1,2,3,4,5) if os.path.exists(O+f'des{i}_in.js'))+open(O+'cn_in.js',encoding='utf-8').read()+open(O+'gate_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
+hook+=open(O+'shell_in.js',encoding='utf-8').read()+open(O+'svc_in.js',encoding='utf-8').read()+''.join(open(O+f'des{i}_in.js',encoding='utf-8').read() for i in(1,2,3,4,5) if os.path.exists(O+f'des{i}_in.js'))+open(O+'cn_in.js',encoding='utf-8').read()+open(O+'gate_in.js',encoding='utf-8').read()+open(O+'mood_in.js',encoding='utf-8').read()+open(O+'look_in.js',encoding='utf-8').read()+open(O+'water_in.js',encoding='utf-8').read()+open(O+'perf_in.js',encoding='utf-8').read()+open(O+'gfx_in.js',encoding='utf-8').read()+open(O+'car_in.js',encoding='utf-8').read()+open(O+'cop_in.js',encoding='utf-8').read()+open(O+'hill_in.js',encoding='utf-8').read()+open(O+'tree_in.js',encoding='utf-8').read()+open(O+'msg_in.js',encoding='utf-8').read()+open(O+'lane_in.js',encoding='utf-8').read()+open(O+'cross_in.js',encoding='utf-8').read()+open(O+'idle_in.js',encoding='utf-8').read()+open(O+'tool_in.js',encoding='utf-8').read()+open(O+'mdl_in.js',encoding='utf-8').read()+open(O+'net_in.js',encoding='utf-8').read()+open(O+'snd_in.js',encoding='utf-8').read()+open(O+'far_in.js',encoding='utf-8').read()+open(O+'fpv_in.js',encoding='utf-8').read()
 n0=len(h[:m])
 def rh(a,b,n=1):
     global h,m
@@ -156,7 +156,7 @@ def rh(a,b,n=1):
 rh("isB=/^(b_|k_|km_)/.test(k)","isB=/^(b_|k_|km_)/.test(k)&&!/nat2?\\//.test(k)")
 rh("[0.42,0.44,0.5]","(/^km_/.test(k)?[.86,.86,.88]:[0.42,0.44,0.5])")
 rh("sun.color.setHSL(0.09,0.62,0.6+0.29*day)","sun.color.setHSL(0.1,0.62-0.3*day,0.6+0.29*day)")
-rh("cam.tilt=clamp(cam.tilt,-0.62,0.4)","cam.tilt=clamp(cam.tilt,window.__or?-1.4:-0.62,window.__or?1.1:0.4)")
+rh("cam.tilt=clamp(cam.tilt,-0.62,0.4)","cam.tilt=clamp(cam.tilt,window.__or?-1.4:(cam.dist<90?0.03+0.19*clamp((cam.dist-14)/76,0,1):0.22)-.42-f*.82,window.__or?1.1:1.03-f*.82)")
 rh("let dayOn=true,clock=60;","let dayOn=true,clock=88;")
 rh("const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(T.tree","const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(NRL.wet({x,z}))continue;if(T.tree")
 rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*.24;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P)&&!(g.nr&&g.nr[0]==='R'&&(q=>q&&q.k<Math.floor(q.kw))(net.X&&net.X.R.get(+g.nr.slice(1)))))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")

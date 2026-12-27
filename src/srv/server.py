@@ -15,7 +15,7 @@ VER = '1.0.0'
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary', '.zip': 'application/zip', '.sig': 'application/octet-stream', '.apk': 'application/vnd.android.package-archive', '.txt': 'text/plain; charset=utf-8'}
 NAME_RE = re.compile(r'^[0-9A-Za-z_\u4e00-\u9fff]{2,16}$')
 MB = 1024 * 1024
-KINDS = {'city': 4 * MB, 'map': 3 * MB, 'junc': 400 * 1024, 'asset': 200 * 1024, 'mod': 100 * 1024, 'pic': 700 * 1024}
+KINDS = {'city': 4 * MB, 'map': 3 * MB, 'junc': 400 * 1024, 'asset': 200 * 1024, 'mod': 100 * 1024, 'pic': 700 * 1024, 'tool': 40 * 1024, 'model': 3 * MB}
 MAX_BODY = 6 * MB
 lock = threading.RLock()
 local = threading.local()
@@ -351,6 +351,17 @@ def check_ws(kind, data):
         durl(d.get('img'), 500 * 1024, '图片')
     elif kind == 'map' and not isinstance(o.get('cfg'), dict):
         raise Bad('地图不对')
+    elif kind == 'tool':
+        if not isinstance(d, dict) or not (isinstance(d.get('code'), str) and 0 < len(d['code']) <= 20000 or isinstance(d.get('def'), dict) and isinstance(d['def'].get('do'), list) and 0 < len(d['def']['do']) <= 6):
+            raise Bad('这个工具没说要干什么')
+    elif kind == 'model':
+        g = d.get('geo') if isinstance(d, dict) else None
+        if not isinstance(g, dict) or g.get('v') != 1 or not isinstance(d.get('meta'), dict) or not all(isinstance(g.get(k), str) and re.match(r'^[A-Za-z0-9+/=]+$', g[k]) for k in 'pncti'):
+            raise Bad('模型格式不对')
+        if len(g['i']) > 24000 * 3 * 4 * 4 // 3 + 4000 or len(g['p']) > 80000 * 6 * 4 // 3:
+            raise Bad('模型的面太多，会卡手机')
+        if g.get('x'):
+            durl(g['x'], 1100 * 1024, '贴图')
     elif kind == 'mod' and not isinstance(d, dict):
         raise Bad('规则包不对')
     return o
@@ -979,6 +990,15 @@ def a_wsget(r, b):
         q('update ws set dl=dl+1 where id=?', i)
         bump('dl')
     return {'data': gzip.decompress(fread(fpath('ws', '%d.gz' % i))).decode(), 'title': w['title'], 'kind': w['kind']}
+
+
+@api('ws/dead')
+def a_wsdead(r, b):
+    I = [int(i) for i in (b.get('ids') or [])[:60] if str(i).isdigit()]
+    if not I:
+        return {'dead': []}
+    ok = {x['id'] for x in q('select id from ws where st=1 and id in (%s)' % ','.join('?' * len(I)), *I)}
+    return {'dead': [i for i in I if i not in ok]}
 
 
 @api('ws/like')
