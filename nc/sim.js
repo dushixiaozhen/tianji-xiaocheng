@@ -107,13 +107,18 @@ const MTN=[...MTN0];const MTN_UNUSED=[{x:-1020,z:980,r:330,h:50},{x:760,z:1130,r
 const ridge=(x,z)=>{let v=0,a=1,f=1/90;for(let k=0;k<4;k++){const n=Math.sin(x*f+k*1.7)*Math.cos(z*f*1.13-k*2.3)+0.5*Math.sin((x*0.7-z*0.9)*f*1.3+k);v+=a*(1-Math.abs(n)/1.5);a*=0.5;f*=2.07}return v/1.875};
 function mtnH(x,z){let h=0;for(const m of MTN){const d=Math.hypot(x-m.x,z-m.z)/m.r;if(d<1){const t=1-d,core=t*t*(3-2*t),r=ridge(x+m.x*0.37,z-m.z*0.29);h=Math.max(h,m.h*2.1*core*(0.45+0.75*r*r)*(0.75+0.25*core))}}return h}
 /* 玩家改的地形：10 米一格，存高度差，双线性插值 */
-const TERR=new Map();const tk=(i,j)=>i+','+j;
-function terrD(x,z){if(!TERR.size)return 0;const fx=x/10,fz=z/10,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=(a,b)=>TERR.get(tk(a,b))||0;return g(i,j)*(1-u)*(1-v)+g(i+1,j)*u*(1-v)+g(i,j+1)*(1-u)*v+g(i+1,j+1)*u*v}
+/* 名字照旧当 Map 用（存档要），另外抄一份在数组里：查高度是全游戏最多的活，用文字当钥匙太慢 */
+const GO=330,GW=661,gix=k=>{const c=k.indexOf(','),i=+k.slice(0,c)+GO,j=+k.slice(c+1)+GO;return i<0||j<0||i>=GW||j>=GW?-1:i*GW+j};
+const TA=new Float64Array(GW*GW),FA=new Uint8Array(GW*GW);
+class TMap extends Map{set(k,v){if(this.log&&!this.log.has(k))this.log.set(k,this.get(k));const i=gix(k);if(i>=0)TA[i]=v;return super.set(k,v)}delete(k){if(this.log&&!this.log.has(k))this.log.set(k,this.get(k));const i=gix(k);if(i>=0)TA[i]=0;return super.delete(k)}clear(){this.log=null;TA.fill(0);super.clear()}}
+class FSet extends Set{add(k){if(this.log&&!this.log.has(k))this.log.set(k,this.has(k));const i=gix(k);if(i>=0)FA[i]=1;return super.add(k)}delete(k){if(this.log&&!this.log.has(k))this.log.set(k,this.has(k));const i=gix(k);if(i>=0)FA[i]=0;return super.delete(k)}clear(){this.log=null;FA.fill(0);super.clear()}}
+const TERR=new TMap();const tk=(i,j)=>i+','+j;const tg=(a,b)=>a>-GO&&b>-GO&&a<GO&&b<GO?TA[(a+GO)*GW+b+GO]:TERR.get(tk(a,b))||0;
+function terrD(x,z){if(!TERR.size)return 0;const fx=x/10,fz=z/10,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,g=tg;return g(i,j)*(1-u)*(1-v)+g(i+1,j)*u*(1-v)+g(i,j+1)*(1-u)*v+g(i+1,j+1)*u*v}
 /* 路下面铲平过的格子：四个角直接按格点高度插值，地面跟路面严丝合缝（不会从路中间冒出来） */
-const FLAT=new Set();
+const FLAT=new FSet();const fg=(a,b)=>a>-GO&&b>-GO&&a<GO&&b<GO?FA[(a+GO)*GW+b+GO]===1:FLAT.has(tk(a,b));
 /* 太陡的地方不能划分区、盖房子（坡度超过 25%） */
 const steepAt=(x,z)=>{const a=height(x+4,z),b=height(x-4,z),c=height(x,z+4),d=height(x,z-4);return Math.hypot(a-b,c-d)/8>0.25}
-function height(x,z){if(FLAT.size){const i=Math.floor(x/10),j=Math.floor(z/10);if(FLAT.has(tk(i,j))||FLAT.has(tk(i+1,j))||FLAT.has(tk(i,j+1))||FLAT.has(tk(i+1,j+1))){const u=x/10-i,v=z/10-j,c=(a,b)=>baseH(a*10,b*10)+(TERR.get(tk(a,b))||0);return c(i,j)*(1-u)*(1-v)+c(i+1,j)*u*(1-v)+c(i,j+1)*(1-u)*v+c(i+1,j+1)*u*v}}return baseH(x,z)+terrD(x,z)}
+function height(x,z){if(FLAT.size){const i=Math.floor(x/10),j=Math.floor(z/10);if(fg(i,j)||fg(i+1,j)||fg(i,j+1)||fg(i+1,j+1)){const u=x/10-i,v=z/10-j,c=(a,b)=>baseH(a*10,b*10)+tg(a,b);return c(i,j)*(1-u)*(1-v)+c(i+1,j)*u*(1-v)+c(i,j+1)*(1-u)*v+c(i+1,j+1)*u*v}}return baseH(x,z)+terrD(x,z)}
 function baseH(x,z){if(GEN)return genH(x,z);let h=0;
  const dr=Math.abs(x-riverX(z));if(dr<50)h=Math.min(h,-4*sm01((50-dr)/14));for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);if(d<L.r)h=Math.min(h,-4.5*sm01((L.r-d)/40))}
  const ds=x-coastX(z);if(ds>-10)h=Math.min(h,-5*sm01((ds+10)/50));
@@ -942,9 +947,12 @@ class City{
  constructor(net){this.net=net;this.cells=[];this.cmap=new Map();this.cgrid=new Map();this.bld=new Map();this.svc=new Map();this.bid=1;this.day=0;this.money=150000;this.lastNet=0;
   this.tax={R:9,C:9,I:9,O:9};this.bud={};this.props=[];TERR.clear();FLAT.clear();RUSE.clear();BUD=this.bud;this.pol={};this.loans=[];this.stops=new Map();this.lines=new Map();this.dem={R:1,C:1,I:1,O:-1};this.st={pop:0,jC:0,jI:0,jO:0,pwS:0,pwU:0,wtS:0,wtU:0,inc:0,exp:0};this.conn=new Set();this.cit=new Map();this.cid=1;this.workers=[];this.citArr=[];this.ach=[];this.tut=0;this.rounds=0;this.calls=[];this.dists=new Map();this.dgrid=new Map();this.dis=1;this.yr={births:0,deaths:0,crimes:0}}
  seg(id){return this.net.segs.get(id)}
- roadClear(p,m){for(const s of this.net.segs.values()){if(s.lv===-1)continue;const h=segHalf(s)+m;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;if(distPoly(p,s.poly).d<h)return false}return true}
- nearSeg(p,r,noHwy){let best=null,bd=r;for(const s of this.net.segs.values()){if((noHwy&&RT[s.type].hw)||s.lv||RT[s.type].ped)continue;const h=segHalf(s)+bd;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;const q=distPoly(p,s.poly),d=q.d-segHalf(s);if(d<bd){bd=d;best={s,q,d}}}return best}
- inSvc(p,m){for(const b of this.svc.values())if(inRect(p,b,m||0))return b;return null}
+ /* 重算地块时，路和设施先按 64 米一格分好，每个点只看身边的，不用整城找一遍 */
+ idxOn(){const R=new Map(),V=new Map(),put=(M,x0,x1,z0,z1,o)=>{for(let i=Math.floor(x0/64);i<=Math.floor(x1/64);i++)for(let j=Math.floor(z0/64);j<=Math.floor(z1/64);j++){const k=i*4096+j;(M.get(k)||M.set(k,[]).get(k)).push(o)}};for(const s of this.net.segs.values()){const h=segHalf(s)+6;put(R,s.bb.x0-h,s.bb.x1+h,s.bb.z0-h,s.bb.z1+h,s)}for(const b of this.svc.values()){const r=Math.hypot(b.W,b.D)/2+3;put(V,b.x-r,b.x+r,b.z-r,b.z+r,b)}this._ix={R,V}}
+ _at(M,p){return M.get(Math.floor(p.x/64)*4096+Math.floor(p.z/64))||[]}
+ roadClear(p,m){for(const s of this._ix&&m<=6?this._at(this._ix.R,p):this.net.segs.values()){if(s.lv===-1)continue;const h=segHalf(s)+m;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;if(distPoly(p,s.poly).d<h)return false}return true}
+ nearSeg(p,r,noHwy){let best=null,bd=r;for(const s of this._ix&&r<=6?this._at(this._ix.R,p):this.net.segs.values()){if((noHwy&&RT[s.type].hw)||s.lv||RT[s.type].ped)continue;const h=segHalf(s)+bd;if(p.x<s.bb.x0-h||p.x>s.bb.x1+h||p.z<s.bb.z0-h||p.z>s.bb.z1+h)continue;const q=distPoly(p,s.poly),d=q.d-segHalf(s);if(d<bd){bd=d;best={s,q,d}}}return best}
+ inSvc(p,m){for(const b of this._ix&&(m||0)<=2.6?this._at(this._ix.V,p):this.svc.values())if(inRect(p,b,m||0))return b;return null}
 /* 机场零件的路，跟着它贴着的那一块走 */
  footOK(b){/* 玩家选了「不受限制」摆的：不管压没压到路，只要还在自己的地里就留着 */if(b.fx){if(!this.net.inBounds(b))return false;const ns=this.nearSeg(b,60,true);b.seg=ns?ns.s.id:0;return true}if(b.air!=null&&AIRP.has(b.type)){const pts=rectPts(b);for(const p of pts)if(!this.net.inBounds(p)||!this.roadClear(p,-.8))return false;let o=this.svc.get(b.air);if(!o||o.id===b.id)o=[...this.svc.values()].find(q=>q!==b&&AIRP.has(q.type)&&(q.air==null||q.id<b.id)&&airTouch(q,b));if(o){b.air=o.id;b.seg=o.seg}else b.seg=0;return true}if((b.type==='dam'||b.type==='quay')&&b.a)return true;if(b.rail){if(!this.net.segs.has(b.rail))return false;const ns=this.nearSeg(b,150,true);if(!ns)return false;b.seg=ns.s.id;return true}/* 贴着轨道的火车站：轨道还在、150 米内有公路就行 *//* 横跨河的大坝本来就在水上 */const pp=rectPts(b);for(let k=0;k<pp.length;k++){const p=pp[k];if(!this.net.inBounds(p)||(!needWater(SV[b.type]||{})&&lowWet(p.x,p.z))||(b.y==null&&!needWater(SV[b.type]||{})&&steepAt(p.x,p.z))||!this.roadClear(p,-0.8))return false}
   const c=Math.cos(b.ang),s=Math.sin(b.ang),f={x:b.x-0.5*b.D*s,z:b.z-0.5*b.D*c},ns=this.nearSeg(f,4,true);if(!ns)return false;b.seg=ns.s.id;return true}
@@ -953,11 +961,12 @@ class City{
   this.conn=conn;/* 火车站、货运火车站：轨道有没有连到地图边上的铁路出口 */{const ex=net.railExt&&net.railExt();for(const v of this.svc.values())if(v.type==='cargost'||v.type==='train')v.railOut=ex?(this.railLeg(v,{x:ex.x,z:ex.z},false)?1:0):0}for(const b of this.bld.values())b.conn=conn.has(b.seg)?1:0;for(const b of this.svc.values())b.conn=(conn.has(b.seg)||b.crest!=null)&&!b.off?1:0}/* 关掉的设施：跟断了路一样不干活 */
  trimOf(nd){let m=0;for(const id of nd.segs)m=Math.max(m,segHalf(this.seg(id)));return m+3}
  /* 沿路生成分区格子；道路变化后调用，旧分区按位置继承 */
- regen(){const net=this.net,old=new Map(),gk=(x,z)=>Math.floor(x/8)*4096+Math.floor(z/8);
+ regen(){this._ix=null;this.idxOn();try{this.regen0()}finally{this._ix=null}this.occupy();this.connect();this.fixStops();if(this.traffic)this.traffic.rebuild()}
+ regen0(){const net=this.net,old=new Map(),gk=(x,z)=>Math.floor(x/8)*4096+Math.floor(z/8);
   for(const c of this.cells)if(c.zone){const k=gk(c.x,c.z);(old.get(k)||old.set(k,[]).get(k)).push(c)}
   const findOld=(x,z)=>{let best=null,bd=5;const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=old.get((gx+a)*4096+gz+b);if(arr)for(const c of arr){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}return best};
-  for(const[id,b]of this.svc)if(!this.footOK(b))this.svc.delete(id);
-  for(const[id,b]of this.bld)if(!this.footOK(b)||!b.ov&&!b.fx&&[...this.svc.values()].some(v=>rectHit(v,b))){this.lose('roads',b);this.bld.delete(id)}
+  for(const[id,b]of this.svc)if(!this.footOK(b))this.svc.delete(id);this.idxOn();const sv=(()=>{const S=[...this.svc.values()].map(v=>({v,r:Math.hypot(v.W,v.D)/2}));return b=>{const r=Math.hypot(b.W,b.D)/2+1;for(const o of S)if(Math.abs(o.v.x-b.x)<o.r+r&&Math.abs(o.v.z-b.z)<o.r+r&&rectHit(o.v,b))return true;return false}})();
+  for(const[id,b]of this.bld)if(!this.footOK(b)||!b.ov&&!b.fx&&sv(b)){this.lose('roads',b);this.bld.delete(id)}
   const cells=[],cmap=new Map(),grid=new Map();
   const near=(x,z)=>{const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const arr=grid.get((gx+a)*4096+gz+b);if(arr)for(const c of arr)if(Math.hypot(c.x-x,c.z-z)<7.2)return true}return false};
   for(const s of net.segs.values()){if(RT[s.type].hw||s.lv||RT[s.type].ped)continue;const T=RT[s.type],at=arcAt(net.curveOf(s),s.len),na=net.nodes.get(s.a),nb=net.nodes.get(s.b);
@@ -967,7 +976,7 @@ class City{
      if(!net.inBounds(P)||lowWet(x,z)||steepAt(x,z)||lowWet(x+nx*side*3.5,z+nz*side*3.5)||near(x,z)||!this.roadClear(P,3.6)||this.inSvc(P,1)||WAT.on&&WAT.depth(x,z)>0.3)break;
      const cell={x,z,ang:Math.atan2(nx*side,nz*side),seg:s.id,side,i,d,zone:0,b:0},o=findOld(x,z);if(o)cell.zone=o.zone;
      cells.push(cell);cmap.set(ck(s.id,side,i,d),cell);const k=gk(x,z);(grid.get(k)||grid.set(k,[]).get(k)).push(cell)}}}
-  this.cells=cells;this.cmap=cmap;this.cgrid=grid;this.occupy();this.connect();this.fixStops();if(this.traffic)this.traffic.rebuild()}
+  this.cells=cells;this.cmap=cmap;this.cgrid=grid}
  cellsNear(p,r){const o=[],g=Math.ceil(r/8),gx=Math.floor(p.x/8),gz=Math.floor(p.z/8);for(let a=-g;a<=g;a++)for(let b=-g;b<=g;b++){const arr=this.cgrid.get((gx+a)*4096+gz+b);if(arr)for(const c of arr)if(Math.hypot(c.x-p.x,c.z-p.z)<=r)o.push(c)}return o}
  occupy(){for(const c of this.cells)c.b=0;for(const b of this.bld.values()){for(const c of this.cellsNear(b,Math.hypot(b.W,b.D)/2+1))if(inRect(c,b,-0.5))c.b=b.id}}
  /* 涂分区：zone 为 0 表示清除 */
@@ -1459,7 +1468,7 @@ class City{
   for(const[id,v]of[...C.svc])if(!SV[v.type])C.svc.delete(id);/* 素材被删了：对应的建筑也去掉，免得出错 */
   for(const[id,x,z,side,ang]of o.stops||[])C.stops.set(id,{id,kind:'bus',x,z,side,ang,seg:0});for(const[id,kind,stops,color,no,rm,nv,fare,via,sub,nm,sch]of o.lines||[]){const L={id,kind,stops,color,no,rm:rm||0,riders:0,nv:nv||0,fare:fare??1};if(nm)L.nm=nm;if(sch)L.sch=sch;if(via)L.via=via;if(sub)L.sub=sub;C.lines.set(id,L)}
   /* 老存档第一次用新规则：先给半年时间补设施，不马上搬走 */C.mg=o.mg||0;if(!o.mg&&(o.b||[]).length>60&&(o.b||[]).every(x=>x[24]==null)){C.mg=(o.day||0)+180;(C.alertQ||(C.alertQ=[])).push({k:'mood',t:'住户开始在意日子过得好不好了',d:'学校、医院、警察、消防、公园、污染、税收，现在都会影响心情：心情好有人抢着搬来，心情差会一点点搬走。给你半年时间慢慢补。去“菜单 → 城市数据”看哪一项最拖后腿。'})}
-  C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);if(o.stk)Object.assign(C.st,o.stk);if(C.st.happy==null)try{let h=0,n=0;for(const b of C.bld.values())if(ZT[b.zn].k==='R'&&!b.ab){h+=C.happyOf(b)*C.cap(b);n+=C.cap(b)}C.st.happy=n?h/n:0}catch(e){}return C}
+  /* 路要由外面接着装的，装完再算一次就够，别先白算 */const fin=()=>{C.regen();C.alloc();C.stats();C.syncCit();C.traffic=new Traffic(C);if(o.stk)Object.assign(C.st,o.stk);if(C.st.happy==null)try{let h=0,n=0;for(const b of C.bld.values())if(ZT[b.zn].k==='R'&&!b.ab){h+=C.happyOf(b)*C.cap(b);n+=C.cap(b)}C.st.happy=n?h/n:0}catch(e){}};if(City.hold)C._fin=fin;else fin();return C}
  static fresh(cfg){WAT.USER=[];setMap(cfg);const C=new City(Net.fresh());C.day=90;C.dn=.28;C.regen();C.traffic=new Traffic(C);return C}
 }
 

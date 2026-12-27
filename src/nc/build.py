@@ -64,8 +64,8 @@ rest=rep(rest,"function tip(t,b){const e=$('#tip');e.textContent=t;","function t
 rest=rep(rest,"$('#mgT').style.display=cyE?'':'none';","$('#mgT').style.display=cyE&&!plan.ac?'':'none';")
 rest=rep(rest,"if(!P.ok)tip(P.reason,true);else{const a=where(","if(!P.ok)tip(P.reason,true);else if(P.ac)tip(`${P.up?'下高速':'上高速'} · 从高速上面跨过去 · ${Math.round(P.L)} 米。好了点「修」`);else{const a=where(")
 rest=rep(rest,"$('#ok').onclick=()=>{if(!plan||!plan.ok)return;","$('#ok').onclick=()=>{if(!plan||!plan.ok)return;const fee=plan.cost||0;PAY=fee;")
-rest=rep(rest,"const push=()=>{hist.push(net.save());if(hist.length>60)hist.shift()},done=()=>{drawRoad();save();$('#undo').disabled=!hist.length};","let PAY=0;const push=()=>pushUndo(),done=()=>{city.money-=PAY;PAY=0;NRL.level(city.net,city);NRL.sync(city.net);bind();afterChange(false,true)};")
-rest=rest.replace("const b0=net.save()","const b0=(pushUndo(),net.save())").replace("b0=net.save(),id=VS","b0=(pushUndo(),net.save()),id=VS").replace("net.load(b0);","net.load(b0);undoStack.pop();PAY=0;")
+rest=rep(rest,"const push=()=>{hist.push(net.save());if(hist.length>60)hist.shift()},done=()=>{drawRoad();save();$('#undo').disabled=!hist.length};","let PAY=0;const push=()=>pushUndo(1),done=()=>{city.money-=PAY;PAY=0;NRL.level(city.net,city);NRL.sync(city.net);bind();afterChange(false,true)};")
+rest=rest.replace("const b0=net.save()","const b0=(pushUndo(1),net.save())").replace("b0=net.save(),id=VS","b0=(pushUndo(1),net.save()),id=VS").replace("net.load(b0);","net.load(b0);undoStack.pop();PAY=0;")
 rest=rest.replace("document.querySelectorAll('[data-c]')","qa('[data-c]')").replace("document.querySelectorAll('[data-n]')","qa('[data-n]')").replace("document.querySelectorAll('[data-m]')","qa('[data-m]')")
 rest=rest.replace("document.createElement('button');b.textContent=GN","document.createElement('button');b.textContent=GN")
 # 按钮：撤销、完成
@@ -164,7 +164,7 @@ rh("const x=P.x+nx*o*sg,z=P.z+nz*o*sg;if(T.tree","const x=P.x+nx*o*sg,z=P.z+nz*o
 rh("o=T.w/2+T.side*0.55;for(const sg of[1,-1])","o=T.w/2+T.side*.24;if(/^(avenue|smallM|bigM)$/.test(g.type)&&!NRL.wet(P)&&!(g.nr&&g.nr[0]==='R'&&(q=>q&&q.k<Math.floor(q.kw))(net.X&&net.X.R.get(+g.nr.slice(1)))))tr.push([P.x,P.z,(g.id*3+i)%5]);for(const sg of[1,-1])")
 rh("lmet.has(b.id)?heat(lmet.get(b.id)):'#ffffff');bTop","lmet.has(b.id)?heat(lmet.get(b.id)):window.__tint?__tint(b):'#ffffff');bTop")
 # 拆一截：没拆成就直说，别说拆了
-rh("pushUndo();net.cutPart(g.id,h.cut.a,h.cut.b);delDirty=1;","if(g.nr&&g.nr[0]!=='R'){cutA=null;toast(g.nr[0]==='T'?'轨道和小路不能拆一截：用「点选」整段拆':'高速和匝道不能拆一截：用「点选」整段拆',true);return}pushUndo();if(!net.cutPart(g.id,h.cut.a,h.cut.b)){undoStack.pop();updUndo();cutA=null;toast('这一截没拆成，路没有动',true);return}delDirty=1;")
+rh("pushUndo();net.cutPart(g.id,h.cut.a,h.cut.b);delDirty=1;","if(g.nr&&g.nr[0]!=='R'){cutA=null;toast(g.nr[0]==='T'?'轨道和小路不能拆一截：用「点选」整段拆':'高速和匝道不能拆一截：用「点选」整段拆',true);return}pushUndo(1);if(!net.cutPart(g.id,h.cut.a,h.cut.b)){undoStack.pop();updUndo();cutA=null;toast('这一截没拆成，路没有动',true);return}delDirty=1;")
 rh("y=(g.lv>=0?segY(g,g.len/2):0)+0.3,a=sp","y=(window.__segH?__segH(g):g.lv>=0?segY(g,g.len/2):0)+0.3,a=sp")
 exec(open(O+'build_terr.py',encoding='utf-8').read())
 
@@ -209,7 +209,7 @@ h=rep(h,"toast(`🎆 ${f.n}开始了","(window.__mini||toast)(`🎆 ${f.n}开始
 h=rep(h,"icoList=L.slice(0,cam.dist>600?30:60)","{const S=[],mg=clamp(cam.dist*.028,4.5,20)*2.6;for(const q of L){if(q[2]!=='fire'&&S.some(o=>o[2]===q[2]&&Math.hypot(o[1].x-q[1].x,o[1].z-q[1].z)<mg))continue;S.push(q);if(S.length>=(cam.dist>600?24:40))break}icoList=S}")
 h=rep(h,"if(b.ab||!prob)continue;putI(mm","if(1)continue;putI(mm")
 h=h.replace("居民需要电：选“水电”","居民需要电：选“设施”")
-h=rep(h,"function undo(){const s=undoStack.pop();if(!s)return;","function undo(){const s=undoStack.pop();if(!s)return;{const d=[0,JSON.parse(s).day];if(d&&city.day-d[1]>45){undoStack.length=0;updUndo();toast('过去太久了，撤销会把整座城一起退回去，所以不能撤了。不要的路用「拆除」',true);return}}")
+h=rep(h,"function undo(){const s=undoStack.pop();if(!s)return;","function undo(){const s=undoStack.pop();if(!s)return;SIM.TERR.log=SIM.FLAT.log=null;if(s.lite)return undoLite(s);{const d=[0,JSON.parse(s).day];if(d&&city.day-d[1]>45){undoStack.length=0;updUndo();toast('过去太久了，撤销会把整座城一起退回去，所以不能撤了。不要的路用「拆除」',true);return}}")
 h=rep(h,"garbcap:'垃圾场的处理量不够了：升级垃圾场或多建一个（菜单 → 预算里能看到用量）'","garbcap:'垃圾场满了，或者处理不过来：点开垃圾场看一眼，满了就再建一个；有钱就建垃圾焚化厂，不会满'")
 # 载入画面：先出一张城市图，进度条按真的载了几个文件走；等开机画面后面的城市画好才撤
 import base64
