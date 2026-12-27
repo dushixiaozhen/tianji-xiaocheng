@@ -35,7 +35,7 @@ pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);const 
 pad.addEventListener('pointermove',e=>{const a=P.get(e.pointerId);if(!a)return;const dx=e.clientX-a.x,dy=e.clientY-a.y;a.x=e.clientX;a.y=e.clientY;if(P.size===2&&pin){const[p,q]=[...P.values()],d=Math.hypot(p.x-q.x,p.y-q.y);if(pv)cam.dist*=pv/(d||1);pv=d;updCam();return}(a.l?walk:look)(dx,dy);updCam()});
 const up=e=>{P.delete(e.pointerId);pv=null;if(P.size<2)pin=false};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);pad.addEventListener('wheel',e=>{cam.dist*=e.deltaY>0?1.1:.91;updCam()},{passive:true});
 let lt=0;NC.tick=now=>{const dt=Math.min(.1,(now-lt)/1000||0);lt=now;if(tOn){dayNight();for(const f of fxL)if(f.o)f.o.visible=false}if(orb&&tOn){ot+=dt;cam.yaw=yaw0+Math.sin(ot*.07)*.3;updCam()}else if(window.__or&&!P.size&&(Math.abs(vy)+Math.abs(vt)>.0006||Math.abs(vx)+Math.abs(vz)>cam.dist*.0004)){vy*=.92;vt*=.88;vx*=.92;vz*=.92;const r=OB();cam.yaw+=vy;cam.tilt=clamp(cam.tilt+vt,r[0],r[1]);cam.tx+=vx;cam.tz+=vz;updCam()}};
-NC.tool=t=>setTool(t);
+NC.tool=t=>setTool(t);NC.say=t=>toast(t);NC.shot=()=>{photoMode(true);const q=document.querySelector('#phshot');q&&q.click();photoMode(false)};
 const hub=document.getElementById('nc_hub');NC.hub=on=>{hub.classList.toggle('on',!!on);if(on){hub.querySelector('#nh_n').textContent=city.name||'天际小城';hub.querySelector('#nh_s').textContent=`第 ${Math.floor(city.day/360)+1} 年 · 人口 ${fmt(city.st.pop||0)} · ¥${fmt(city.money)}`}};
 /* 菜单里点了一项，页面会重画一遍：记住刚才滑到哪，画完放回去；从小窗口回来也一样 */
 {const PS=new Map(),MB=document.getElementById('mbox');let K='',hold=0;const box=()=>[MB,...MB.querySelectorAll('.u2body,.u2nav')],put=()=>{const L=PS.get(K);if(L)box().forEach((e,i)=>{if(L[i]!=null&&Math.abs(e.scrollTop-L[i])>1)e.scrollTop=L[i]})};
@@ -53,3 +53,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()});set
 
 /* 两条进城的路各带一片城、中间没连上：提醒一次 */
 {let told=null;setInterval(()=>{if(!city||visiting||told===city||!city.entComp||city.entComp.size<2)return;const S=[...city.entComp.values()].map(q=>{let n=0;for(const b of city.bld.values())if(q.has(b.seg))n++;return n}).filter(n=>n>=12);if(S.length<2)return;told=city;(city.alertQ||(city.alertQ=[])).push({t:'两片城区还没连上',d:'两条高速各带一片城，中间没有路，两边的人和车过不去，上班、送货、救护车都只能在自己那一片。修一条路把两边接起来就通了。'})},15000)}
+
+/* 随便玩、现成的大城：东西都解锁了，不用新手引导 */
+{const gu=guideUpd;guideUpd=function(){gu();const g=document.getElementById('guide');if(g&&city&&city.sb)g.style.display='none'}}
+
+/* 加钱（测试用）：放在预算最下面；钱花不完的城不用 */
+{const om=openMenu;openMenu=function(t){om(t);if(t!=='budget'||!city||city.sb||visiting)return;const b=document.querySelector('#mbox .u2body')||document.querySelector('#mbox');if(!b||b.querySelector('#ncAdd'))return;const q=document.createElement('button');q.id='ncAdd';q.className='big sec';q.style.cssText='width:100%;margin-top:14px';q.textContent='加 ¥1,000 万（测试用）';q.onclick=()=>{city.money+=1e7;hud();save();toast('加了 ¥1,000 万')};b.appendChild(q)}}
