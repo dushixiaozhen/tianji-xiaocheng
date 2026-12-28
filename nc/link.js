@@ -106,7 +106,7 @@ TP.update=function(dt){if(!on(this))return oUp.call(this,dt);if(dt<=0)return;thi
  this.veh=keep;if(kill.size){this.hw.cars=this.hw.cars.filter(c=>!kill.has(c));this.ct.cars=this.ct.cars.filter(c=>!kill.has(c))}{const A=new Set(keep);const f=c=>!c.trip||A.has(c.trip.v);this.hw.cars=this.hw.cars.filter(f);this.ct.cars=this.ct.cars.filter(f)}
  let stp=0;for(const v of keep)if(v.type!=='svc'&&(v.v||0)<.6&&(v.wait||0)>25)stp++;/* 等一轮红灯不算堵 */this.st.flow=keep.length?Math.round(100*(1-stp/keep.length)):100;this.segSt=seg;this.nodeQ=nq;{let w=null;const J=new Map();for(const o of jq.values()){const R=RT[(net.segs.get(o.seg)||{}).type]||{lanes:2},l=Math.max(1,R.oneway?R.lanes:R.lanes/2);o.q=o.n/l;if(o.q>=7){J.set(o.node,(J.get(o.node)||0)+o.n);if(!w||o.n>w.n)w=o}}this.worstJam=w;this.jamN=J;this.st.jams=J.size}};
 /* 车没了：该还的数要还 */
-TP.lost=function(v){v.gone=1;if(v.type==='svc'){const h=this.city.svc.get(v.home);if(h)h.out=Math.max(0,(h.out||1)-1);if(v.call&&v.phase==='go')v.call.veh=0}};
+TP.lost=function(v){v.gone=1;if(v.lp&&v._bp&&v.type!=='bus'&&G.__gt&&G.__gt.curb)try{G.__gt.curb(v,v.lp)}catch(e){}if(v.type==='svc'){const h=this.city.svc.get(v.home);if(h)h.out=Math.max(0,(h.out||1)-1);if(v.call&&v.phase==='go')v.call.veh=0}};
 TP.xPos=function(c){const p=c.seg!=null?this.hw.pos(c):this.ct.pos(c);return{x:p.x,z:p.z,ang:Math.atan2(p.d.x,p.d.z),h:p.h,g:p.g}};
 TP.pos=function(v){if(!on(this))return oP.call(this,v);if(!v.lp||v._bp==null)return null;const g=this.city.net.segs.get(v.gs);return{...v.lp,seg:v.gs,u:v.gu||0,s:v.s,h:g&&g.lkd?null:v.lp.h}};
 /* 工厂、仓库、车站、医院这些设施，也有真的车来车往 */
