@@ -249,7 +249,7 @@ h=rep(h,"b.zn==='rl'?'#7c9f5c':b.zn==='i'","b.bb&&(b.zn==='rl'||b.zn==='rm')?'#a
 # 行人都放在镜头附近的街上，看得见
 h=rep(h,"return g&&g.lv!==-1&&(!g.lv||RT[g.type].ped)&&(RT[g.type].side>0||RT[g.type].ped)})}","return g&&g.lv!==-1&&(!g.lv||RT[g.type].ped)&&(RT[g.type].side>0||RT[g.type].ped)&&(m=>Math.hypot(m.x-cam.tx,m.z-cam.tz)<cam.dist*.9+90+g.len/2)(g.poly[g.poly.length>>1])});{const S=new Set(walkSeg.map(x=>x[0]));for(let i=walkers.length-1;i>=0;i--)if(!S.has(walkers[i].seg))walkers.splice(i,1)}window.__wk=[cam.tx,cam.tz]}")
 h=rep(h,"if(now-walkT>3000){walkT=now;","if(now-walkT>3000||window.__wk&&now-walkT>400&&Math.hypot(cam.tx-__wk[0],cam.tz-__wk[1])>cam.dist*.4){walkT=now;")
-h=rep(h,"Math.round(city.st.pop/8)+10):0","Math.round(city.st.pop/6)+10,walkSeg.length*14):0")
+h=rep(h,"Math.min(lowQ?120:320,Math.round(city.st.pop/8)+10):0","Math.min(lowQ?80:200,Math.round(city.st.pop/40)+3,walkSeg.length*3):0")
 # 建议里说最拖后腿的一项
 h=rep(h," const rt=city.traffic.ratio;if(rt>1.8)return"," {const M=st.mood,T={edu:'孩子没学上：建学校、中学',health:'住户身体不好：建诊所或医院，让住宅离工厂电厂远一点',police:'有的地方没警察：建警察局',fire:'有的地方没消防：建消防局',park:'没地方休闲：在住宅旁边建小公园',poll:'空气太脏：把工厂、燃煤电厂搬远，或者换成干净的电',death:'没有墓地：建墓地或火葬场',tax:'税太高：去预算里调低一点',job:'工作难找：多刷商业、工业、办公'};if(M&&st.pop>300){const w=Object.entries(M).filter(([k,o])=>T[k]&&o.v<-.03).sort((a,b)=>a[1].v-b[1].v)[0];if(w)return T[w[0]]}}\n const rt=city.traffic.ratio;if(rt>1.8)return")
 # 楼有变化时隔一会儿再一起重画，不每天都重画全城；自动存档跟月底盘点错开
