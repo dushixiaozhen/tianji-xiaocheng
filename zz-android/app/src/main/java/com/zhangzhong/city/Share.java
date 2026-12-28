@@ -33,6 +33,7 @@ public class Share extends ContentProvider {
     public String getType(Uri u) {
         String n = u.getLastPathSegment();
         if (n != null && n.endsWith(".png")) return "image/png";
+        if (n != null && n.endsWith(".apk")) return "application/vnd.android.package-archive";
         return "text/plain";
     }
 

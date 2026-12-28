@@ -189,15 +189,9 @@ public class MainActivity extends Activity {
             try {
                 JSONObject v = new JSONObject(new String(get(s + "game/ver.json?t=" + System.currentTimeMillis()), "UTF-8"));
                 final int apk = v.optInt("apk", 0), mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-                if (apk > mine && sp.getInt("askapk", 0) != apk) {
+                if (apk > mine && (sp.getInt("askapk", 0) != apk || System.currentTimeMillis() - sp.getLong("askat", 0) > 86400000L)) {
                     final String home = s;
-                    ui.post(() -> {
-                        if (isFinishing()) return;
-                        sp.edit().putInt("askapk", apk).apply();
-                        new AlertDialog.Builder(this).setTitle("App 有新的安装包").setMessage("直接盖着装就行，城市和账号都不会丢。不装也能接着玩。")
-                            .setPositiveButton("去下载", (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(home))); } catch (Exception e) { } })
-                            .setNegativeButton("以后再说", null).show();
-                    });
+                    ui.post(() -> askApk(home, apk));
                 }
                 int code = v.getInt("code");
                 if (code <= cur || code == sp.getInt("skip", 0) || v.optInt("minapk", 0) > mine) return false;
@@ -245,11 +239,77 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /* ---------- 安装包也自己更新：在 App 里下好，直接弹出安装 ---------- */
+    private void askApk(final String home, final int apk) {
+        if (isFinishing()) return;
+        sp.edit().putInt("askapk", apk).putLong("askat", System.currentTimeMillis()).apply();
+        new AlertDialog.Builder(this).setTitle("App 有新版").setMessage("点「现在更新」，下好会自动弹出安装。城市和账号都不会丢。")
+            .setPositiveButton("现在更新", (d, w) -> getApk(home, apk)).setNegativeButton("以后再说", null).show();
+    }
+
+    private File apkFile() { File d = new File(getCacheDir(), "share"); d.mkdirs(); return new File(d, "zhangzhong.apk"); }
+
+    /* 真的是我们的安装包，而且比现在新。签名由手机系统在安装时核对，不对装不上 */
+    private boolean goodApk(File f, int apk) {
+        try {
+            android.content.pm.PackageInfo i = getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+            return i != null && getPackageName().equals(i.packageName) && i.versionCode >= apk;
+        } catch (Exception e) { return false; }
+    }
+
+    private void getApk(final String home, final int apk) {
+        final AlertDialog a = new AlertDialog.Builder(this).setTitle("正在下载新版").setMessage("0 MB").setCancelable(false)
+            .setNegativeButton("后台下，接着玩", null).show();
+        new Thread(() -> {
+            File f = apkFile();
+            boolean ok = goodApk(f, apk);
+            for (int k = 0; k < 3 && !ok; k++) try {
+                final long[] n = {0, 0};
+                save(home + "app/zhangzhong.apk?c=" + apk, f, q -> {
+                    n[0] += q;
+                    if (n[0] - n[1] < 500000) return;
+                    n[1] = n[0];
+                    ui.post(() -> { if (a.isShowing()) a.setMessage(n[0] / 1048576 + " MB"); });
+                });
+                ok = goodApk(f, apk);
+            } catch (Exception e) { /* 断了再来一次 */ }
+            final boolean good = ok;
+            ui.post(() -> {
+                try { if (a.isShowing()) a.dismiss(); } catch (Exception e) { }
+                if (isFinishing()) return;
+                if (good) { install(); return; }
+                new AlertDialog.Builder(this).setMessage("没下好，可能是网不稳。").setPositiveButton("再试一次", (d, w) -> getApk(home, apk))
+                    .setNeutralButton("用浏览器下", (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(home))); } catch (Exception e) { } })
+                    .setNegativeButton("以后再说", null).show();
+            });
+        }).start();
+    }
+
+    private void install() {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(Uri.parse("content://com.zhangzhong.city.share/zhangzhong.apk"), "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) { new AlertDialog.Builder(this).setMessage("手机没让打开安装，请到主页下载安装。").setPositiveButton("知道了", null).show(); }
+    }
+
+    /* 离开一会儿再回来：也看一眼有没有新版，悄悄下好，游戏里会有个按钮，点了就换上 */
+    private int curCode;
+    private long away;
+    private void again() {
+        if (!started || away == 0 || System.currentTimeMillis() - away < 1200000L) return;
+        away = 0;
+        new Thread(() -> {
+            if (BUSY.compareAndSet(false, true)) try { update(Math.max(curCode, sp.getInt("code", 0))); } finally { BUSY.set(false); loading = false; }
+        }).start();
+    }
+
     /* 进游戏。只会进一次 */
     private void go() {
         if (started || isFinishing() || web == null) return;
         started = true;
-        choose();
+        curCode = choose();
         if (dir != null) sp.edit().putInt("bad", sp.getInt("bad", 0) + 1).commit();
         if (tip != null) tip.setText("");
         web.loadUrl(BASE + "index.html?app=1" + why());
@@ -404,9 +464,9 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) bars(); }
     @Override
-    protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+    protected void onPause() { super.onPause(); away = System.currentTimeMillis(); if (web != null) web.onPause(); }
     @Override
-    protected void onResume() { super.onResume(); if (web != null) web.onResume(); bars(); }
+    protected void onResume() { super.onResume(); if (web != null) web.onResume(); bars(); again(); }
     @Override
     protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
 
@@ -444,6 +504,10 @@ public class MainActivity extends Activity {
         /* 游戏真的打开了，才算这个版本是好的 */
         @JavascriptInterface
         public void ready() { sp.edit().putInt("bad", 0).apply(); }
+
+        /* 新版下好了，玩家点了换上：重新打开这一页 */
+        @JavascriptInterface
+        public void restart() { ui.post(() -> { if (!isFinishing()) recreate(); }); }
 
         /* 把存档、作品写成文件，用系统的「分享」发出去 */
         @JavascriptInterface
