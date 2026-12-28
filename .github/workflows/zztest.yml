@@ -11,15 +11,17 @@ jobs:
     strategy: { fail-fast: false, matrix: { api: [34] } }
     steps:
       - uses: actions/checkout@v4
-      - name: 下载要测的
-        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
-        run: cd zz-android && gh release download zz-build -p t.apk -p t5.apk
-      - name: 查签名
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: 编两个版本，用临时钥匙签（只为测试，跟正式钥匙没关系）
         run: |
-          T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-          $T/apksigner verify --verbose --print-certs zz-android/t.apk | tee sig.txt
-          $T/apksigner verify --print-certs zz/app/zhangzhong.apk | grep SHA-256 | tee -a sig.txt
-          $T/aapt dump badging zz-android/t.apk | head -3 | tee -a sig.txt
+          W=zz-android/app/src/main/assets/www
+          mkdir -p $W && unzip -q zz-android/game.zip -d $W && cp zz-android/bundle.json $W/ && cp GLTFLoader.js $W/ && cp -r models $W/models
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o $W/three.min.js
+          T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); keytool -genkeypair -keystore /tmp/k.jks -storepass test123 -keypass test123 -alias t -keyalg RSA -validity 30 -dname CN=test
+          for c in 4 5; do sed -i "s/versionCode [0-9]*;/versionCode $c;/" zz-android/app/build.gradle; (cd zz-android && gradle assembleRelease --no-daemon -q); $T/zipalign -f 4 zz-android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/a.apk; $T/apksigner sign --ks /tmp/k.jks --ks-pass pass:test123 --out zz-android/t$c.apk /tmp/a.apk; done; ls -la zz-android/*.apk; echo ok > sig.txt
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
