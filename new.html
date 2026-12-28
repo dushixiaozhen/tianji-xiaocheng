@@ -617,7 +617,7 @@ body.mini #tip.calm{display:none}
 <div id="nc_pk"><div class="pt"><button id="pk_b" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>选一张地图</h2><button id="pk_old">以前的地图和挑战</button></div><div id="pk_l"></div><div class="pf"><input id="pk_n" maxlength="16" placeholder="给城市起个名字"><div id="pk_h"><button data-h="r">有条河</button><button data-h="m">靠着山</button><button data-h="s">靠海</button></div><button id="pk_s" aria-pressed="false">正常玩：30 万开局</button><p id="pk_w"></p><button id="pk_go">在这里建城</button></div></div>
 <script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>document.write('<script src="GLTFLoader.js"><\/script>')</script>
-<script src="nc/maps.js?v=12281549"></script><script src="nc/sim.js?v=12281549"></script><script src="nc/road.js?v=12281549"></script><script src="nc/city.js?v=12281549"></script><script src="nc/link.js?v=12281549"></script><script src="nc/track.js?v=12281549"></script><script src="nc/conf.js?v=12281549"></script><script src="nc/zz.js?v=12281549"></script><script src="nc/gf.js?v=12281549"></script>
+<script src="nc/maps.js?v=12281611"></script><script src="nc/sim.js?v=12281611"></script><script src="nc/road.js?v=12281611"></script><script src="nc/city.js?v=12281611"></script><script src="nc/link.js?v=12281611"></script><script src="nc/track.js?v=12281611"></script><script src="nc/conf.js?v=12281611"></script><script src="nc/zz.js?v=12281611"></script><script src="nc/gf.js?v=12281611"></script>
 <script type="text/x-later">
 {
 function main(){
@@ -4072,7 +4072,7 @@ NC.undoOn=()=>undoStack.length>0;NC.undo=()=>undo();NC.flow=()=>flowOn;NC.layer=
 /* 路名贴在路面的高度上 */
 window.__segH=g=>{const X=net&&net.X;if(X&&g.nr&&g.nr[0]!=='T'){const o=g.nr[0]==='R'?X.R.get(+g.nr.slice(1)):X.segs.get(+g.nr.slice(1));if(o)return XR.at(o,(g.x0+g.x1)/2).h}return g.lv>=0?segY(g,g.len/2):0};
 /* 版本：标题上写着；网上有新的就提醒，点一下存好再换 */
-{const V0='12281549',d=document.createElement('div');d.id='nc_ver';d.textContent='1.5.8';document.getElementById('nc_title').appendChild(d);
+{const V0='12281611',d=document.createElement('div');d.id='nc_ver';d.textContent='1.5.9';document.getElementById('nc_title').appendChild(d);
 const b=document.createElement('button');b.id='nc_new';b.textContent='有新版，点这里更新';b.style.display='none';document.body.appendChild(b);const go=v=>{if(!ti())try{save()}catch(e){}const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.href)};let last=0;const ti=()=>document.body.classList.contains('nc-t');
 const ck=async()=>{if(Date.now()-last<20000||!/^https?:$/.test(location.protocol))return;last=Date.now();try{const r=await fetch('ver.txt?t='+last,{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^\d{8}$/.test(v)||v===V0)return;let k='';try{k=sessionStorage.getItem('nc-up')||''}catch(e){}if(ti()&&k!==v){try{sessionStorage.setItem('nc-up',v)}catch(e){}go(v);return}b.style.display='';b.onclick=()=>go(v)}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()});setInterval(ck,180000);setTimeout(ck,1500);window.__ck=()=>{last=0;return ck()}}
