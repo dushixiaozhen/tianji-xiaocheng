@@ -138,9 +138,16 @@ class Net{
  /* 把重合的两个点合成一个 */
  weld(keep,drop){if(keep===drop)return;for(const s of this.segs.values()){if(s.a===drop)s.a=keep;if(s.b===drop)s.b=keep}this.nodes.delete(drop);for(const s of this.segs.values())if(s.a===keep||s.b===keep)this.geom(s);this.ver++}
  /* 升级：换车道数。优先让开旁边已经分出去的路占的车道，这样 4 就能变成 2+2 */
- upgrade(id,n){const s0=this.segs.get(id);if(!s0||s0.n===n)return null;const old=s0.n;/* 匝道是好几小段：整条一起改 */
+ /* 改车道数。双向高速：隔离带那边不动，只往外加；匝道口跟着挪到最外边。匝道口两边只宽一边时，过了匝道口再变宽 */
+ upgrade(id,n){let s=this.segs.get(id);if(!s||s.n===n)return null;if(!s.tw)return this.up0(id,n);
+  const main=(nid,io)=>this[io](nid).find(x=>x.tw&&x.ord===s.ord),rmp=(nid,io)=>this[io](nid).filter(x=>!x.tw),R=x=>x.sa+x.n,E=x=>x.sb+x.n;
+  if(n>s.n){const cut=Math.min(70,s.L*.35);let y=main(s.a,'ins');if(cut>25&&y&&y.n<n&&rmp(s.a,'outs').length){const m=this.split(s.id,cut/s.L);if(m)s=main(m.id,'outs')||s}y=main(s.b,'outs');if(cut>25&&y&&y.n<n&&rmp(s.b,'ins').length){const m=this.split(s.id,1-cut/s.L);if(m)s=main(m.id,'ins')||s}}
+  /* 原来就靠着最外边的匝道，改完还靠着最外边 */const A=s.a,B=s.b,fix=[];for(const q of rmp(A,'ins'))if(q.sb+q.n===R(s))fix.push([q,'sb',()=>R(s)]);for(const q of rmp(B,'outs'))if(q.sa+q.n===E(s))fix.push([q,'sa',()=>E(s)]);
+  const z=this.up0(s.id,n);for(const[q,k,f]of fix){q[k]=f()-q.n;this.geom(q)}this.ver++;
+  for(const[nid,io]of[[A,'ins'],[B,'outs']]){const y=main(nid,io);if(!y||y.n>=n||y.L>90)continue;const o=main(io==='ins'?y.a:y.b,io);if(o&&o.n>=n)this.upgrade(y.id,n)}return z}
+ up0(id,n){const s0=this.segs.get(id);if(!s0||s0.n===n)return null;const old=s0.n;/* 匝道是好几小段：整条一起改 */
   let L=[s0];if(s0.gp){const S=[...this.segs.values()].filter(x=>x.gp===s0.gp&&x.n===old);let f=s0;for(let q;(q=S.find(x=>x.b===f.a&&x!==f))&&q!==s0;)f=q;L=[f];for(let q;(q=S.find(x=>x.a===L[L.length-1].b))&&!L.includes(q);)L.push(q)}
-  const F=L[0],E=L[L.length-1],me=new Set(L),kk=(x,nid)=>x.a===nid?x.sa:x.sb;const pick=(nid,k0,io)=>{const sib=(io==='out'?this.outs(nid):this.ins(nid)).filter(x=>!me.has(x)),opp=(io==='out'?this.ins(nid):this.outs(nid)).filter(x=>!me.has(x)),oc=(k,Q)=>{let t=0;for(let l=k;l<k+n;l++)if(Q.some(x=>l>=kk(x,nid)&&l<kk(x,nid)+x.n))t++;return t};const c=[];for(let k=Math.min(k0,k0+old-n);k<=Math.max(k0,k0+old-n);k++)c.push(k);/* 先保证每条车道都有路接，再让开旁边的路 */return c.sort((a,b)=>oc(b,opp)-oc(a,opp)||oc(a,sib)-oc(b,sib)||a-b)[0]};
+  const F=L[0],E=L[L.length-1],me=new Set(L),kk=(x,nid)=>x.a===nid?x.sa:x.sb;const pick=(nid,k0,io)=>{const sib=(io==='out'?this.outs(nid):this.ins(nid)).filter(x=>!me.has(x)),opp=(io==='out'?this.ins(nid):this.outs(nid)).filter(x=>!me.has(x)),oc=(k,Q)=>{let t=0;for(let l=k;l<k+n;l++)if(Q.some(x=>l>=kk(x,nid)&&l<kk(x,nid)+x.n))t++;return t};/* 双向高速：靠隔离带的那条边，跟前后接着的主路对齐，只往外加，绝不往对面长 */if(s0.tw){const y=[...this.ins(nid),...this.outs(nid)].find(x=>!me.has(x)&&x.tw===s0.tw&&x.ord===s0.ord);if(y)return kk(y,nid);const L=[...this.ins(nid),...this.outs(nid)].filter(x=>!me.has(x)&&x.tw);return L.length?kk(L[0],nid):k0}const c=[];for(let k=Math.min(k0,k0+old-n);k<=Math.max(k0,k0+old-n);k++)c.push(k);/* 先保证每条车道都有路接，再让开旁边的路 */return c.sort((a,b)=>oc(b,opp)-oc(a,opp)||oc(a,sib)-oc(b,sib)||/* 双向高速：靠隔离带那边不动，只往外加 */(s0.tw?Math.abs(a-k0)-Math.abs(b-k0):a-b))[0]};
   const fa=this.ins(F.a).length+this.outs(F.a).length>1,fb=this.ins(E.b).length+this.outs(E.b).length>1;let sa=pick(F.a,F.sa,'out'),sb=pick(E.b,E.sb,'in');if(!fb)sb=E.sb+(sa-F.sa);else if(!fa)sa=F.sa+(sb-E.sb);
   const da=sa+n/2-F.sa-old/2,db=sb+n/2-E.sb-old/2;for(let i=0;i<L.length-1;i++){const d=da+(db-da)*(i+1)/L.length,k=Math.round(L[i].sb+old/2+d-n/2);L[i].sb=k;L[i+1].sa=k}F.sa=sa;E.sb=sb;for(const x of L){x.n=n;this.geom(x)}this.ver++;return s0}
  /* 前后车道数不一样多时，窄的那边慢慢加宽过去，不留断头。返回每段路两头左右各要多宽几条车道 */
