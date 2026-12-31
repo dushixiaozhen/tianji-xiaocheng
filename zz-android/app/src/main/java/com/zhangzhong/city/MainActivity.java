@@ -36,7 +36,7 @@ import java.util.regex.*;
 import java.util.zip.*;
 
 /* 掌中之城：全屏横屏的壳。整个游戏和素材都在安装包里，没网也能玩。
-   打开时先看一眼有没有新版：有就等它下好、验过签名、换上再进；没网、下不动、或者自己点了「先玩老版」才进旧版。
+   打开时先看一眼有没有新版：有就等它下好、验过签名、换上再进；没网、或者实在下不动才进旧版。
    新素材做成小包（packs.json），只下多出来的那部分，不用重装。 */
 public class MainActivity extends Activity {
     private static final String BASE = "https://appassets.androidplatform.net/";
@@ -46,7 +46,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private File dir;
     private final List<File> packs = new ArrayList<>();
-    private TextView tip, old;
+    private TextView tip;
+    private boolean road;
     private View cover;
     private boolean started;
     private volatile long lastByte;
@@ -118,8 +119,8 @@ public class MainActivity extends Activity {
         File d = new File(getFilesDir(), "g" + c);
         packs.clear();
         dir = null;
-        /* 新版连着两次没能打开，就退回安装包里的 */
-        if (c > in && sp.getInt("bad", 0) < 2 && new File(d, "index.html").isFile()) {
+        /* 新版连着四次没能打开，就退回安装包里的 */
+        if (c > in && sp.getInt("bad", 0) < 4 && new File(d, "index.html").isFile()) {
             dir = d;
             JSONArray l = packList(d);
             for (int i = l.length() - 1; i >= 0; i--) { File k = packDir(l.optJSONObject(i).optString("sha")); if (k.isDirectory()) packs.add(k); }
@@ -179,7 +180,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void say(final String t) { ui.post(() -> { if (tip != null) tip.setText(t); }); }
+    private void say(final String t) { ui.post(() -> { if (tip != null) tip.setText(t); if (road && !started && web != null) web.evaluateJavascript("window.P&&P(" + JSONObject.quote(t) + ")", null); }); }
+
+    /* 有新版在下：换成「小车跟着进度往前开」的画面。画面还没出来时，底下那层照样写着百分之几 */
+    private void showRoad() { if (road || started || isFinishing() || web == null) return; road = true; web.loadUrl(BASE + "up.html"); }
 
     /* 有新版就下好。返回 true：装好了，可以换 */
     private boolean update(final int cur) {
@@ -341,30 +345,14 @@ public class MainActivity extends Activity {
         tip.setPadding(0, (int) (18 * d), 0, 0);
         tip.setMinWidth((int) (240 * d));
         b.addView(tip);
-        old = new TextView(this);
-        old.setText("先玩老版");
-        old.setTextColor(0xFFFFFFFF);
-        old.setTextSize(15);
-        old.setGravity(Gravity.CENTER);
-        old.setPadding((int) (22 * d), (int) (11 * d), (int) (22 * d), (int) (11 * d));
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(0x33000000);
-        g.setCornerRadius(10 * d);
-        old.setBackground(g);
-        old.setVisibility(View.INVISIBLE);
-        old.setOnClickListener(v -> go());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-        p.topMargin = (int) (18 * d);
-        b.addView(old, p);
         return b;
     }
 
     /* 先查新版：最多等 8 秒（没网马上就进）；查到了就等它下完再进。
-       下了 6 秒还没好，出来一个「先玩老版」；半分钟一点动静都没有，才自己先进去，剩下的在后面接着下 */
+       半分钟一点动静都没有，才自己先进去，剩下的在后面接着下 */
     private void check() {
         final int cur = choose();
         final long t0 = System.currentTimeMillis();
-        final long[] t0dl = {0};
         tip.setText("正在看有没有新版");
         new Thread(() -> {
             if (BUSY.compareAndSet(false, true)) try { update(cur); } finally { BUSY.set(false); }
@@ -376,8 +364,7 @@ public class MainActivity extends Activity {
                 if (started || isFinishing()) return;
                 long t = System.currentTimeMillis();
                 if (!loading && t - t0 > 8000 || loading && t - lastByte > 30000) { go(); return; }
-                if (loading && t0dl[0] == 0) t0dl[0] = t;
-                if (t0dl[0] > 0 && t - t0dl[0] > 6000 && old != null) old.setVisibility(View.VISIBLE);
+                if (loading) showRoad();
                 ui.postDelayed(this, 300);
             }
         }, 300);
@@ -429,6 +416,8 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String u) { if (road && !started && u.endsWith("/up.html")) { if (tip != null) v.evaluateJavascript("window.P&&P(" + JSONObject.quote(tip.getText().toString()) + ")", null); v.postDelayed(MainActivity.this::uncover, 150); } }
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {
                 String u = q.getUrl().toString();
