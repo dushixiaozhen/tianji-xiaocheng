@@ -1000,7 +1000,7 @@ class City{
   for(const c of cand){if(!this.frontOK(c,zone,cand))continue;c.zone=zone;n++;if(c.b){const b=this.bld.get(c.b);if(b&&b.zn!==zone)kill.add(b.id)}}
   for(const id of kill)this.bld.delete(id);if(kill.size)this.occupy();return n}
  cap(b){return b.ab||b.cons>0||b.bb&&b.lk[0]==='x'&&!/^x_(wa|tu|xmb|gxs|zhan|wei|v[sthq]f|vph|vyd|vcs|vws|vs3j|vs5j|v5t|vhw|vlan|v2[lhw]|vcao|vsz|vmu|vdj|vtl2|vmgb|vzang|vmn|vsihe|vfan|vli|vwj|vnz|vkd|vxc|vqp|vdf|vyao2|vsj)$/.test(b.lk)?0:b.occ<1&&ZT[b.zn].k==='R'?Math.round(this.cap0(b)*b.occ):this.cap0(b)}/* 还在盖（工地）的房子没人住 */
- cap0(b){let n=(b.W/8)*(b.D/8);if(b.zn==='rl'&&n>4)n=4+(n-4)*.3;/* 院子大不等于住的人多 */return Math.max(1,Math.round(ZT[b.zn].per[b.lv]*n*(this.dn||1)*(b.zn==='rh'?this.dh||1:1)))}
+ cap0(b){let n=(b.W/8)*(b.D/8);if(b.zn==='rl'&&n>4)n=4+(n-4)*.3;/* 院子大不等于住的人多 */return Math.max(1,Math.round((ZT[b.zn].per[b.lv]||ZT[b.zn].per[ZT[b.zn].max]||1)*n*(this.dn||1)*(b.zn==='rh'?this.dh||1:1)))}
  need(b){const n=this.cap0(b),k=ZT[b.zn].k,e=(this.pol&&this.pol.eco?0.8:1)*(k==='R'&&this.dspec(b,'R')==='eco'?0.7:1);const wv=this.pol&&this.pol.water?0.8:1;/* 节约用水：用水少 20% */return k==='R'?{p:n*0.012*e,w:n*0.015*wv}:{p:n*(k==='I'?0.035:0.025)*e,w:n*0.012*wv}}
  landValue(b){return this.memo('l',b,this.landValue0)}
  landValue0(b){let v=40;const k=(ZT[b.zn]||{}).k;
