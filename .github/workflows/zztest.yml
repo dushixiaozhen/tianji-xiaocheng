@@ -18,7 +18,7 @@ jobs:
       - name: 编两个版本，用临时钥匙签（只为测试，跟正式钥匙没关系）
         run: |
           W=zz-android/app/src/main/assets/www
-          mkdir -p $W && unzip -q zz-android/game.zip -d $W && cp zz-android/bundle.json $W/ && cp GLTFLoader.js $W/ && cp -r models $W/models
+          mkdir -p $W && unzip -q zz-android/game.zip -d $W && echo '{"code":29000000}' > $W/bundle.json && cp GLTFLoader.js $W/ && cp -r models $W/models
           curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o $W/three.min.js
           T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); keytool -genkeypair -keystore /tmp/k.jks -storepass test123 -keypass test123 -alias t -keyalg RSA -validity 30 -dname CN=test
           for c in 4 5; do sed -i "s/versionCode [0-9]*;/versionCode $c;/" zz-android/app/build.gradle; (cd zz-android && gradle assembleRelease --no-daemon -q); $T/zipalign -f 4 zz-android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/a.apk; $T/apksigner sign --ks /tmp/k.jks --ks-pass pass:test123 --out zz-android/t$c.apk /tmp/a.apk; done; ls -la zz-android/*.apk; echo ok > sig.txt

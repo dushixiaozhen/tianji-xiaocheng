@@ -36,7 +36,7 @@ import java.util.regex.*;
 import java.util.zip.*;
 
 /* 掌中之城：全屏横屏的壳。整个游戏和素材都在安装包里，没网也能玩。
-   打开时先看一眼有没有新版：有就当场下好、验过签名、换上再进；网不好就先进旧版，下好了下次换。
+   打开时先看一眼有没有新版：有就等它下好、验过签名、换上再进；没网、下不动、或者自己点了「先玩老版」才进旧版。
    新素材做成小包（packs.json），只下多出来的那部分，不用重装。 */
 public class MainActivity extends Activity {
     private static final String BASE = "https://appassets.androidplatform.net/";
@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private File dir;
     private final List<File> packs = new ArrayList<>();
-    private TextView tip;
+    private TextView tip, old;
     private View cover;
     private boolean started;
     private volatile long lastByte;
@@ -183,7 +183,9 @@ public class MainActivity extends Activity {
 
     /* 有新版就下好。返回 true：装好了，可以换 */
     private boolean update(final int cur) {
+        int again = 0;
         for (int si = 0; si < SRC.length; si++) {
+            boolean mid = false;
             String s = SRC[si];
             File z = new File(getFilesDir(), "t.zip"), t = new File(getFilesDir(), "t.dir");
             try {
@@ -203,10 +205,10 @@ public class MainActivity extends Activity {
                 sg.update((code + ":" + sha).getBytes("UTF-8"));
                 if (!sg.verify(Base64.decode(v.getString("sig"), Base64.DEFAULT))) continue;
                 lastByte = System.currentTimeMillis();
-                loading = true;
+                loading = mid = true;
                 final long[] n = {0, Math.max(1, v.optLong("n", 1))};
                 Got g = k -> { n[0] += k; lastByte = System.currentTimeMillis(); say("正在更新 " + Math.min(99, n[0] * 100 / n[1]) + "%"); };
-                if (!save(s + "game/game.zip?c=" + code, z, g).equals(sha)) continue;
+                if (!save(s + "game/game.zip?c=" + code, z, g).equals(sha)) throw new IOException("sha");
                 unzip(z, t);
                 /* 素材包：清单在 game.zip 里，跟着签名走；手机里已经有的不再下 */
                 JSONArray l = packList(t);
@@ -226,7 +228,7 @@ public class MainActivity extends Activity {
                     pz.delete();
                     if (!pd.renameTo(packDir(h))) ok = false;
                 }
-                if (!ok) continue;
+                if (!ok) throw new IOException("pack");
                 File d = new File(getFilesDir(), "g" + code);
                 wipe(d);
                 if (!t.renameTo(d)) continue;
@@ -234,7 +236,7 @@ public class MainActivity extends Activity {
                 final String nv = v.optString("v");
                 ui.post(() -> { if (started && web != null) web.evaluateJavascript("window.__appNew&&__appNew(" + JSONObject.quote(nv) + ")", null); });
                 return true;
-            } catch (Exception e) { /* 这个地址不通，换下一个 */ } finally { z.delete(); wipe(t); }
+            } catch (Exception e) { /* 下到一半断了：同一个地址再来两次；不通就换下一个 */ if (mid && again++ < 2) { si--; try { Thread.sleep(800); } catch (InterruptedException x) { } } } finally { z.delete(); wipe(t); }
         }
         return false;
     }
@@ -339,13 +341,30 @@ public class MainActivity extends Activity {
         tip.setPadding(0, (int) (18 * d), 0, 0);
         tip.setMinWidth((int) (240 * d));
         b.addView(tip);
+        old = new TextView(this);
+        old.setText("先玩老版");
+        old.setTextColor(0xFFFFFFFF);
+        old.setTextSize(15);
+        old.setGravity(Gravity.CENTER);
+        old.setPadding((int) (22 * d), (int) (11 * d), (int) (22 * d), (int) (11 * d));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0x33000000);
+        g.setCornerRadius(10 * d);
+        old.setBackground(g);
+        old.setVisibility(View.INVISIBLE);
+        old.setOnClickListener(v -> go());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.topMargin = (int) (18 * d);
+        b.addView(old, p);
         return b;
     }
 
-    /* 先查新版：3 秒没查到就先玩；查到了就等它下，十秒没动静、或者一分半还没下完，也先进去，剩下的在后面接着下 */
+    /* 先查新版：最多等 8 秒（没网马上就进）；查到了就等它下完再进。
+       下了 6 秒还没好，出来一个「先玩老版」；半分钟一点动静都没有，才自己先进去，剩下的在后面接着下 */
     private void check() {
         final int cur = choose();
         final long t0 = System.currentTimeMillis();
+        final long[] t0dl = {0};
         tip.setText("正在看有没有新版");
         new Thread(() -> {
             if (BUSY.compareAndSet(false, true)) try { update(cur); } finally { BUSY.set(false); }
@@ -356,7 +375,9 @@ public class MainActivity extends Activity {
             public void run() {
                 if (started || isFinishing()) return;
                 long t = System.currentTimeMillis();
-                if (!loading && t - t0 > 3000 || loading && (t - lastByte > 10000 || t - t0 > 90000)) { go(); return; }
+                if (!loading && t - t0 > 8000 || loading && t - lastByte > 30000) { go(); return; }
+                if (loading && t0dl[0] == 0) t0dl[0] = t;
+                if (t0dl[0] > 0 && t - t0dl[0] > 6000 && old != null) old.setVisibility(View.VISIBLE);
                 ui.postDelayed(this, 300);
             }
         }, 300);
