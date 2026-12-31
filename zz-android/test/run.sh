@@ -8,7 +8,9 @@ adb install zz-android/t5.apk | tail -1
 echo "ok 4" > /tmp/mode; GO 热身; sleep 25; adb shell pm clear $P
 echo "slow 4" > /tmp/mode; GO A慢; sleep 4; S a1; sleep 6; S a2; sleep 22; S a3
 adb shell pm clear $P; echo "cut 4" > /tmp/mode; GO B断一次; sleep 14; S b1
-adb shell pm clear $P; echo "slow 4" > /tmp/mode; GO C点老版; sleep 7; TAP 先玩老版; sleep 25; S c1; echo "ok 4" > /tmp/mode; GO C再开; sleep 10; S c2
+adb shell pm clear $P; echo "slow 4" > /tmp/mode; GO C点老版; sleep 8; S c0; adb shell input tap $(python3 -c "
+import struct
+b=open('out/c0.png','rb').read(24);w,h=struct.unpack('>II',b[16:24]);print(int(w*.5),int(h*.70))"); sleep 3; S c1; sleep 25; S c1b; echo "ok 4" > /tmp/mode; GO C再开; sleep 10; S c2
 adb shell pm clear $P; echo "hang 4" > /tmp/mode; GO D不回话; sleep 6; S d1; sleep 22; S d2
 adb shell pm clear $P; adb shell svc wifi disable; adb shell svc data disable; sleep 4; GO E没网; sleep 20; S e1
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | tail -20 >> out/r.txt; echo 完 >> out/r.txt
